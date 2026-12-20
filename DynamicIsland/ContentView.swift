@@ -715,6 +715,7 @@ struct ContentView: View {
             && coordinator.currentView == .home
             && musicManager.hasActiveSession
             && !showsWeatherBackdrop
+            && !vm.homeGitHubPageIsCurrent
     }
 
     /// The weather page paints its sky across the whole open notch.

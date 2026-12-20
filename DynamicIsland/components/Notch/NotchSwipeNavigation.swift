@@ -193,20 +193,41 @@ struct NotchSwipeNavigator: NSViewRepresentable {
     }
 }
 
+/// A page's icon: an SF Symbol, or an image from the asset catalog for a
+/// brand mark SF Symbols does not have.
+enum NotchPageIcon: Equatable {
+    case symbol(String)
+    case asset(String)
+
+    @ViewBuilder
+    func image(size: CGFloat) -> some View {
+        switch self {
+        case .symbol(let name):
+            Image(systemName: name)
+                .font(.system(size: size, weight: .semibold))
+        case .asset(let name):
+            Image(name)
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+        }
+    }
+}
+
 /// A short column of page icons beside the Home pages, Apple-style. Each
 /// icon is a button too, for a mouse with no trackpad.
 struct NotchPageDots: View {
-    let symbols: [String]
+    let icons: [NotchPageIcon]
     @Binding var selection: Int
 
     var body: some View {
         VStack(spacing: 4) {
-            ForEach(Array(symbols.enumerated()), id: \.offset) { index, symbol in
+            ForEach(Array(icons.enumerated()), id: \.offset) { index, icon in
                 Button {
                     withAnimation(DynamicIslandViewModel.homePageAnimation) { selection = index }
                 } label: {
-                    Image(systemName: symbol)
-                        .font(.system(size: index == selection ? 12 : 10, weight: .semibold))
+                    icon.image(size: index == selection ? 12 : 10)
                         .foregroundStyle(Color.white.opacity(index == selection ? 0.95 : 0.35))
                         .frame(width: 15, height: 15)
                         .padding(1)

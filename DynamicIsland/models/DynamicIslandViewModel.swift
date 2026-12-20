@@ -50,6 +50,9 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     /// True while the weather page is the Home page on screen; its sky then
     /// becomes the notch's whole background.
     @Published var homeWeatherPageIsCurrent = false
+    /// True while the GitHub page is on screen; the album-art wash then
+    /// steps aside so the list reads on plain black.
+    @Published var homeGitHubPageIsCurrent = false
     /// Bumped when the calendar page comes on or leaves the screen, since
     /// that page may need a taller notch than the others.
     @Published private(set) var homeCalendarPageGeneration = 0

@@ -3977,6 +3977,15 @@ struct CalendarSettings: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Defaults.Toggle(key: .showGitHubHomePage) {
+                Text("Show GitHub page")
+            }
+            .settingsHighlight(id: highlightID("Show GitHub page"))
+            Text("Adds a page of your open and draft pull requests, read with the GitHub CLI's sign-in (`gh auth login`). A badge beside the closed notch shows pull requests with new reviews, comments, check results, or that were merged or closed, until you open the page.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
             if calendarManager.access.canShowSettings {
                 Defaults.Toggle(key: .showCalendar) {
                     Text("Show calendar")

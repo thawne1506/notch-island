@@ -1,0 +1,474 @@
+//
+//  NotchGitHubPage.swift
+//  DynamicIsland
+//
+//  The Home tab's GitHub page: the user's open and draft pull requests, in
+//  the style of a native macOS list.
+//
+
+import AppKit
+import Defaults
+import SwiftUI
+
+/// Secondary text on the notch's black, which stays dark whatever the
+/// system appearance: `.secondary` would follow Light mode and vanish.
+private let notchSecondaryText = Color.white.opacity(0.6)
+
+struct NotchGitHubPage: View {
+    @ObservedObject private var github = GitHubPRManager.shared
+    @EnvironmentObject private var vm: DynamicIslandViewModel
+    /// The repository to show, as "owner/name"; empty for all of them.
+    @Default(.githubRepositoryFilter) private var repositoryFilter
+    @State private var pageIndex = 0
+    @State private var menuToken = UUID()
+    fileprivate static let secondaryText = notchSecondaryText
+
+    /// Pull requests per page: as many as the page's height holds.
+    static let pageSize = 6
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            header
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .foregroundStyle(.white)
+        .onChange(of: repositoryFilter) { _, _ in pageIndex = 0 }
+        .onChange(of: rows.count) { _, _ in pageIndex = min(pageIndex, pageCount - 1) }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 6) {
+            Image("Github")
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 15, height: 15)
+
+            repositoryPicker
+
+            if !rows.isEmpty {
+                Text("\(rows.count)")
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(Self.secondaryText)
+            }
+
+            Spacer(minLength: 8)
+
+            if pageCount > 1 {
+                pager
+            }
+
+            Button {
+                github.refresh()
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Self.secondaryText)
+                    .rotationEffect(.degrees(github.status == .loading ? 360 : 0))
+                    .animation(
+                        github.status == .loading
+                            ? .linear(duration: 1).repeatForever(autoreverses: false)
+                            : .default,
+                        value: github.status == .loading
+                    )
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Refresh")
+        }
+    }
+
+    /// The repository in view, with a chevron like a pop-up button; clicking
+    /// opens a native menu of every repository with an open pull request.
+    private var repositoryPicker: some View {
+        Button {
+            showRepositoryMenu()
+        } label: {
+            HStack(spacing: 4) {
+                Text(repositoryFilter.isEmpty ? String(localized: "All Repositories") : Self.shortName(repositoryFilter))
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Self.secondaryText)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color.white.opacity(0.08))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(repositoryFilter.isEmpty ? String(localized: "All Repositories") : repositoryFilter)
+    }
+
+    /// "‹ 1 of 3 ›", like Preview's page controls.
+    private var pager: some View {
+        HStack(spacing: 2) {
+            pagerButton(symbol: "chevron.left", enabled: pageIndex > 0) {
+                pageIndex -= 1
+            }
+            Text("\(pageIndex + 1) of \(pageCount)")
+                .font(.system(size: 11, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(Self.secondaryText)
+                .frame(minWidth: 38)
+            pagerButton(symbol: "chevron.right", enabled: pageIndex < pageCount - 1) {
+                pageIndex += 1
+            }
+        }
+    }
+
+    private func pagerButton(symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.smooth(duration: 0.25)) { action() }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(enabled ? Color.white : Color.white.opacity(0.25))
+        .disabled(!enabled)
+    }
+
+    // MARK: Content
+
+    @ViewBuilder
+    private var content: some View {
+        switch github.status {
+        case .missingCLI:
+            placeholder(
+                symbol: "terminal",
+                title: String(localized: "GitHub CLI not found"),
+                detail: String(localized: "Install it with `brew install gh`, then run `gh auth login`.")
+            )
+        case .signedOut:
+            placeholder(
+                symbol: "person.crop.circle.badge.exclamationmark",
+                title: String(localized: "Not signed in to GitHub"),
+                detail: String(localized: "Run `gh auth login` in Terminal, then refresh.")
+            )
+        case .failed(let message) where github.pullRequests.isEmpty:
+            placeholder(
+                symbol: "exclamationmark.triangle",
+                title: String(localized: "Couldn't load pull requests"),
+                detail: message
+            )
+        case .loading where github.pullRequests.isEmpty:
+            ProgressView()
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        default:
+            if rows.isEmpty {
+                placeholder(
+                    symbol: "checkmark.circle",
+                    title: String(localized: "No open pull requests"),
+                    detail: repositoryFilter.isEmpty
+                        ? String(localized: "Your open and draft pull requests appear here.")
+                        : String(localized: "Nothing open in \(Self.shortName(repositoryFilter)).")
+                )
+            } else {
+                list
+            }
+        }
+    }
+
+    /// Every repository with a pull request listed, for the menu.
+    private var repositories: [String] {
+        Array(Set((github.recentlyFinished + github.pullRequests).map(\.repository)))
+            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private var rows: [GitHubPullRequest] {
+        let all = github.recentlyFinished + github.pullRequests
+        guard !repositoryFilter.isEmpty else { return all }
+        return all.filter { $0.repository == repositoryFilter }
+    }
+
+    private var pageCount: Int {
+        max(1, (rows.count + Self.pageSize - 1) / Self.pageSize)
+    }
+
+    private var pageRows: [GitHubPullRequest] {
+        let start = min(pageIndex, pageCount - 1) * Self.pageSize
+        return Array(rows.dropFirst(start).prefix(Self.pageSize))
+    }
+
+    private var list: some View {
+        let shown = pageRows
+        return VStack(spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, pr in
+                GitHubPullRequestRow(
+                    pullRequest: pr,
+                    event: github.latestEvent(for: pr.id),
+                    isHighlighted: github.highlightedIDs.contains(pr.id),
+                    showsRepository: repositoryFilter.isEmpty
+                )
+                if index < shown.count - 1 {
+                    Divider()
+                        .overlay(Color.white.opacity(0.08))
+                        .padding(.leading, 30)
+                }
+            }
+        }
+        .id(pageIndex)
+        .transition(.opacity)
+    }
+
+    private func placeholder(symbol: String, title: String, detail: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(Self.secondaryText)
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+            Text(.init(detail))
+                .font(.system(size: 11))
+                .foregroundStyle(Self.secondaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: 320)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Repository menu
+
+    /// A native menu at the pointer. Holds the notch open while it is up,
+    /// as the weather page's location picker does.
+    private func showRepositoryMenu() {
+        let menu = NSMenu()
+        let target = MenuActionTarget()
+        menu.autoenablesItems = false
+
+        let all = NSMenuItem(title: String(localized: "All Repositories"), action: #selector(MenuActionTarget.perform(_:)), keyEquivalent: "")
+        all.target = target
+        all.representedObject = ""
+        all.state = repositoryFilter.isEmpty ? .on : .off
+        menu.addItem(all)
+
+        let repos = repositories
+        if !repos.isEmpty { menu.addItem(.separator()) }
+        for repo in repos {
+            let count = (github.recentlyFinished + github.pullRequests).filter { $0.repository == repo }.count
+            let item = NSMenuItem(title: repo, action: #selector(MenuActionTarget.perform(_:)), keyEquivalent: "")
+            item.target = target
+            item.representedObject = repo
+            item.state = repositoryFilter == repo ? .on : .off
+            item.badge = NSMenuItemBadge(count: count)
+            menu.addItem(item)
+        }
+
+        target.handler = { value in repositoryFilter = value }
+        vm.setMediaOutputPopoverActive(true, token: menuToken)
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        vm.setMediaOutputPopoverActive(false, token: menuToken)
+        withExtendedLifetime(target) {}
+    }
+
+    static func shortName(_ repository: String) -> String {
+        repository.split(separator: "/").last.map(String.init) ?? repository
+    }
+}
+
+/// Runs a closure for the chosen menu item's represented string.
+private final class MenuActionTarget: NSObject {
+    var handler: ((String) -> Void)?
+
+    @objc func perform(_ sender: NSMenuItem) {
+        handler?(sender.representedObject as? String ?? "")
+    }
+}
+
+// MARK: - Row
+
+private struct GitHubPullRequestRow: View {
+    fileprivate static let secondaryText = notchSecondaryText
+    let pullRequest: GitHubPullRequest
+    let event: GitHubPREvent?
+    let isHighlighted: Bool
+    /// Off when one repository is picked: its name would repeat on every row.
+    var showsRepository = true
+    @State private var isHovering = false
+
+    var body: some View {
+        Button {
+            NSWorkspace.shared.open(pullRequest.url)
+        } label: {
+            HStack(alignment: .center, spacing: 8) {
+                // Mail's unread dot.
+                Circle()
+                    .fill(Color.accentColor)
+                    .frame(width: 7, height: 7)
+                    .opacity(isHighlighted ? 1 : 0)
+                    .frame(width: 8)
+
+                Image(systemName: stateSymbol)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(stateColor)
+                    .frame(width: 16)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(pullRequest.title)
+                            .font(.system(size: 13, weight: isHighlighted ? .semibold : .medium))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        if pullRequest.isDraft && pullRequest.state == .open {
+                            tag(String(localized: "Draft"), color: .gray)
+                        }
+                    }
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(isHighlighted ? Color.white.opacity(0.85) : Self.secondaryText)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 6)
+
+                trailingStatus
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color.white.opacity(isHovering ? 0.08 : 0))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(pullRequest.url.absoluteString)
+    }
+
+    private var subtitle: String {
+        let place = showsRepository
+            ? "\(NotchGitHubPage.shortName(pullRequest.repository)) #\(pullRequest.number)"
+            : "#\(pullRequest.number)"
+        if let event, isHighlighted {
+            return "\(event.summary) · \(place)"
+        }
+        let relative = Self.relativeFormatter.localizedString(for: pullRequest.updatedAt, relativeTo: Date())
+        return "\(place) · \(relative)"
+    }
+
+    @ViewBuilder
+    private var trailingStatus: some View {
+        HStack(spacing: 8) {
+            switch pullRequest.review {
+            case .approved:
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(.green)
+                    .help("Approved")
+            case .changesRequested:
+                Image(systemName: "exclamationmark.bubble.fill")
+                    .foregroundStyle(.orange)
+                    .help("Changes requested")
+            case .reviewRequired, .none:
+                EmptyView()
+            }
+
+            if pullRequest.commentCount > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "bubble.left")
+                    Text("\(pullRequest.commentCount)")
+                        .monospacedDigit()
+                }
+                .foregroundStyle(Self.secondaryText)
+            }
+
+            switch pullRequest.checks {
+            case .success:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .help("Checks passed")
+            case .failure:
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.red)
+                    .help("Checks failed")
+            case .pending:
+                Image(systemName: "clock.fill")
+                    .foregroundStyle(.yellow)
+                    .help("Checks running")
+            case .none:
+                EmptyView()
+            }
+        }
+        .font(.system(size: 11, weight: .medium))
+    }
+
+    private func tag(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .semibold))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(color.opacity(0.3)))
+            .foregroundStyle(.white.opacity(0.85))
+    }
+
+    private var stateSymbol: String {
+        switch pullRequest.state {
+        case .merged: return "arrow.triangle.merge"
+        case .closed: return "xmark.circle"
+        case .open: return "arrow.triangle.pull"
+        }
+    }
+
+    /// GitHub's own colours: green open, grey draft, purple merged, red closed.
+    private var stateColor: Color {
+        switch pullRequest.state {
+        case .merged: return .purple
+        case .closed: return .red
+        case .open: return pullRequest.isDraft ? .gray : .green
+        }
+    }
+
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return formatter
+    }()
+}
+
+// MARK: - Closed notch badge
+
+/// Beside the closed notch while a pull request has unseen news: the pull
+/// request symbol and how many have news. Opening the GitHub page clears it.
+struct GitHubNotchBadge: View {
+    @ObservedObject private var github = GitHubPRManager.shared
+
+    var body: some View {
+        let count = github.unreadPullRequestCount
+        HStack(spacing: 4) {
+            Image("Github")
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 11, height: 11)
+            Text("\(count)")
+                .font(.system(size: 11, weight: .semibold))
+                .monospacedDigit()
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 7)
+        .frame(height: 18)
+        .background(Capsule().fill(Color.accentColor))
+        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+        .opacity(count > 0 ? 1 : 0)
+        .scaleEffect(count > 0 ? 1 : 0.6)
+        .animation(.spring(duration: 0.35, bounce: 0.3), value: count)
+        .contentTransition(.numericText())
+        .accessibilityLabel(Text("\(count) pull requests with updates"))
+    }
+}

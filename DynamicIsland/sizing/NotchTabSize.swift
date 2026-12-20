@@ -88,6 +88,8 @@ func notchTabContentSize(
             // computes the expanded target and applies it before it sets
             // `notchState`.
             size.height = max(size.height, Defaults[.calendarViewMode].notchHeight)
+        } else if isNotchOpen, HomePagingState.githubPageIsCurrent {
+            size.height = max(size.height, HomePagingState.githubPageNotchHeight)
         }
     case .camera:
         // Sized like a FaceTime window: the user picks the height by dragging,

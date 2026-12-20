@@ -1442,6 +1442,63 @@ private struct PetSleepZs: View {
     }
 }
 
+// MARK: - Overlay
+
+/// Everything drawn outside the notch window: the pet, and the GitHub badge
+/// beside the closed notch.
+struct NotchOverlayLayer: View {
+    @ObservedObject var vm: DynamicIslandViewModel
+    @ObservedObject private var shape = NotchShapeTracker.shared
+    @ObservedObject private var lockScreenManager = LockScreenManager.shared
+    @ObservedObject private var github = GitHubPRManager.shared
+    @Default(.showGitHubHomePage) private var showGitHub
+    @Default(.showNotchPet) private var showNotchPet
+    @Default(.notchPetSize) private var petSize
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            NotchPetLayer(vm: vm)
+            GeometryReader { geometry in
+                if showsBadge {
+                    GitHubNotchBadge()
+                        .fixedSize()
+                        .position(badgeCenter(in: geometry.size))
+                        .transition(.opacity)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .animation(.easeInOut(duration: 0.25), value: showsBadge)
+    }
+
+    private var showsBadge: Bool {
+        showGitHub
+            && github.unreadPullRequestCount > 0
+            && vm.notchState == .closed
+            && !vm.hideOnClosed
+            && !lockScreenManager.isLocked
+    }
+
+    /// Just right of the closed notch, centred in the menu bar, clear of a
+    /// pet clinging to that wall.
+    private func badgeCenter(in size: CGSize) -> CGPoint {
+        let measured = shape.shapeFrame
+        let right: CGFloat
+        if measured.width > 0, shape.windowSize.width > 0 {
+            right = size.width / 2 + (measured.maxX - shape.windowSize.width / 2)
+        } else {
+            right = size.width / 2 + vm.closedNotchSize.width / 2
+        }
+        let pixel = CGFloat((min(max(petSize, 0.5), 2.5) * 2).rounded() / 2)
+        let petClearance = showNotchPet ? CGFloat(PetArt.climbWidth - PetArt.climbPad) * pixel : 0
+        let badgeHalfWidth: CGFloat = 20
+        return CGPoint(
+            x: right + petClearance + 8 + badgeHalfWidth,
+            y: max(vm.effectiveClosedNotchHeight, 24) / 2
+        )
+    }
+}
+
 // MARK: - Notch geometry
 
 /// Where the notch's black shape actually is, as ContentView lays it out.
@@ -1500,7 +1557,7 @@ final class NotchPetWindowController {
         let panel = self.panel ?? makePanel()
         if self.viewModel !== viewModel {
             self.viewModel = viewModel
-            let host = NSHostingView(rootView: NotchPetLayer(vm: viewModel))
+            let host = NSHostingView(rootView: NotchOverlayLayer(vm: viewModel))
             host.sizingOptions = []
             panel.contentView = host
         }

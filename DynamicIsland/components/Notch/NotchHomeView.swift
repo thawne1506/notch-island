@@ -999,6 +999,7 @@ struct NotchHomeView: View {
     @Default(.showCalendarBesideMusicPlayer) private var showCalendarBesideMusicPlayer
     @Default(.enableLyrics) private var enableLyrics
     @Default(.showWeatherHomePage) private var showWeatherHomePage
+    @Default(.showGitHubHomePage) private var showGitHubHomePage
     @Default(.lyricsPanelWidth) private var lyricsPanelWidth
     @Default(.lyricsPanelOffset) private var lyricsPanelOffset
     @State private var showCalendarDeferred = false
@@ -1027,13 +1028,15 @@ struct NotchHomeView: View {
         /// The day's events on their own.
         case calendar
         case weather
+        case github
 
         /// SF Symbol for the page's indicator beside the Home pages.
-        var symbol: String {
+        var icon: NotchPageIcon {
             switch self {
-            case .music: return "music.note"
-            case .calendar: return "calendar"
-            case .weather: return "cloud.fill"
+            case .music: return .symbol("music.note")
+            case .calendar: return .symbol("calendar")
+            case .weather: return .symbol("cloud.fill")
+            case .github: return .asset("Github")
             }
         }
     }
@@ -1048,6 +1051,7 @@ struct NotchHomeView: View {
             pages.append(.calendar)
         }
         if showWeatherHomePage { pages.append(.weather) }
+        if showGitHubHomePage { pages.append(.github) }
         return pages
     }
 
@@ -1142,7 +1146,7 @@ struct NotchHomeView: View {
         }
         .overlay(alignment: .trailing) {
             // Centred in the home view's 8pt margin: 9pt wide, its middle 4pt past the edge.
-            NotchPageDots(symbols: pages.map(\.symbol), selection: $vm.homePage)
+            NotchPageDots(icons: pages.map(\.icon), selection: $vm.homePage)
                 .offset(x: 8.5)
         }
         .onAppear {
@@ -1158,11 +1162,17 @@ struct NotchHomeView: View {
         .onChange(of: vm.homePage) { _, newIndex in
             syncCalendarPageState(pages: pages, index: min(newIndex, pages.count - 1))
         }
+        .onChange(of: vm.notchState) { _, _ in
+            syncCalendarPageState(pages: pages, index: min(vm.homePage, pages.count - 1))
+        }
         .onDisappear {
+            GitHubPRManager.shared.setPageVisible(false)
+            vm.homeGitHubPageIsCurrent = false
             vm.homePageCount = 0
             vm.homeWeatherPageIsCurrent = false
-            if HomePagingState.calendarPageIsCurrent {
+            if HomePagingState.calendarPageIsCurrent || HomePagingState.githubPageIsCurrent {
                 HomePagingState.calendarPageIsCurrent = false
+                HomePagingState.githubPageIsCurrent = false
                 vm.homeCalendarPageChanged()
             }
             vm.isHoveringCalendar = false
@@ -1172,6 +1182,13 @@ struct NotchHomeView: View {
     /// Tells the sizing code whether the calendar page is the one on screen,
     /// so a month grid gets the notch height it has without the player.
     private func syncCalendarPageState(pages: [HomePage], index: Int) {
+        let isGitHub = pages.indices.contains(index) && pages[index] == .github
+        GitHubPRManager.shared.setPageVisible(isGitHub && vm.notchState == .open)
+        if vm.homeGitHubPageIsCurrent != isGitHub {
+            withAnimation(DynamicIslandViewModel.homePageAnimation) {
+                vm.homeGitHubPageIsCurrent = isGitHub
+            }
+        }
         let isWeather = pages.indices.contains(index) && pages[index] == .weather
         if vm.homeWeatherPageIsCurrent != isWeather {
             withAnimation(DynamicIslandViewModel.homePageAnimation) {
@@ -1179,8 +1196,10 @@ struct NotchHomeView: View {
             }
         }
         let isCalendar = pages.indices.contains(index) && pages[index] == .calendar
-        guard HomePagingState.calendarPageIsCurrent != isCalendar else { return }
+        guard HomePagingState.calendarPageIsCurrent != isCalendar
+            || HomePagingState.githubPageIsCurrent != isGitHub else { return }
         HomePagingState.calendarPageIsCurrent = isCalendar
+        HomePagingState.githubPageIsCurrent = isGitHub
         vm.homeCalendarPageChanged()
     }
 
@@ -1205,6 +1224,8 @@ struct NotchHomeView: View {
             }
         case .weather:
             NotchWeatherPage()
+        case .github:
+            NotchGitHubPage()
         }
     }
 

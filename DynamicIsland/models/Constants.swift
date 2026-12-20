@@ -1123,6 +1123,10 @@ extension Defaults.Keys {
     static let showCalendarBesideMusicPlayer = Key<Bool>("showCalendarBesideMusicPlayer", default: true)
     /// A weather page at the end of Home's pages.
     static let showWeatherHomePage = Key<Bool>("showWeatherHomePage", default: true)
+    /// A page of the user's open pull requests, from the GitHub CLI's sign-in.
+    static let showGitHubHomePage = Key<Bool>("showGitHubHomePage", default: true)
+    /// The repository the GitHub page shows, as "owner/name"; empty for all.
+    static let githubRepositoryFilter = Key<String>("githubRepositoryFilter", default: "")
     static let showNotchPet = Key<Bool>("showNotchPet", default: true)
     static let notchPetSpecies = Key<NotchPetSpecies>("notchPetSpecies", default: .monkey)
     /// Multiplier on how fast the notch pet crawls.
