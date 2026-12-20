@@ -19,7 +19,7 @@
 import Defaults
 import Security
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// Covers the one-time Defaults → Keychain move for the AI provider keys. The
 /// store is injectable, so none of this touches the real Keychain.

@@ -35,9 +35,9 @@ enum SettingsPorter {
         var errorDescription: String? {
             switch self {
             case .notASettingsFile:
-                return String(localized: "The file is not an Atoll settings backup.")
+                return String(localized: "The file is not a Notch Island settings backup.")
             case .unsupportedVersion:
-                return String(localized: "This settings file was created by a newer version of Atoll. Update Atoll and try again.")
+                return String(localized: "This settings file was created by a newer version of Notch Island. Update Notch Island and try again.")
             }
         }
     }

@@ -19,7 +19,7 @@
 #if os(macOS)
 import AppKit
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class ClipboardPanelPositionTests: XCTestCase {
     private let panelSize = ClipboardPanelMetrics.panelSize

@@ -18,7 +18,7 @@
 
 import XCTest
 
-@testable import Atoll
+@testable import NotchIsland
 
 /// The Screen Assistant's OpenAI provider can point at any OpenAI-compatible server (#807).
 final class OpenAICompatibleEndpointTests: XCTestCase {

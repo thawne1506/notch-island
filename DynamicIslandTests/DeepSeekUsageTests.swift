@@ -18,7 +18,7 @@
 
 import XCTest
 
-@testable import Atoll
+@testable import NotchIsland
 
 /// DeepSeek reports a prepaid balance rather than usage over time (#709).
 final class DeepSeekUsageTests: XCTestCase {

@@ -10,7 +10,7 @@
 
 import AppKit
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class ArtworkImageEncodingTests: XCTestCase {
     private func solidImage(pixels: Int, color: NSColor) -> NSBitmapImageRep {

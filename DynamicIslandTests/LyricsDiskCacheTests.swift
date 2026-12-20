@@ -17,7 +17,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// Lyrics kept on disk: read back as stored, kept apart per word-timing
 /// setting, trimmed least recently used first, and off at a limit of 0.

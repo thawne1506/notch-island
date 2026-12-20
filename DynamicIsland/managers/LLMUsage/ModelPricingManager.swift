@@ -95,7 +95,7 @@ class ModelPricingManager: ObservableObject {
     
     // Read the copy the update-pricing workflow maintains: it runs on, and pushes back
     // to, the repository's default branch.
-    private let remoteURL = URL(string: "https://raw.githubusercontent.com/Ebullioscopic/Atoll/dev/DynamicIsland/managers/LLMUsage/pricing.json")!
+    private let remoteURL = URL(string: "https://raw.githubusercontent.com/thawne1506/notch-island/main/DynamicIsland/managers/LLMUsage/pricing.json")!
     
     private init() {
         loadInitialPricing()

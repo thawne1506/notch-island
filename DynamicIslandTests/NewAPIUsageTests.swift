@@ -10,7 +10,7 @@
 
 import Foundation
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class NewAPIUsageTests: XCTestCase {
     func testDecodesIntegerAndNumericStringFields() throws {

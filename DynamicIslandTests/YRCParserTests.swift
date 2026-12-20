@@ -9,7 +9,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class YRCParserTests: XCTestCase {
 

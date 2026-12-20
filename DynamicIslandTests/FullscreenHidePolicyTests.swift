@@ -9,7 +9,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// "Hide only when NowPlaying app is in fullscreen" has to compare the
 /// fullscreen app with whatever macOS reports as Now Playing — not with the

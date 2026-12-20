@@ -1,5 +1,5 @@
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class LockScreenDisplayContextProviderTests: XCTestCase {
     private let select = LockScreenDisplayContextProvider.preferredDisplayIndex

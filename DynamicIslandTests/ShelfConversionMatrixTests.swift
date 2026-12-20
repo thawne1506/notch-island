@@ -19,7 +19,7 @@
 import AVFoundation
 import UniformTypeIdentifiers
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// The matrix is the promise that the Shelf never offers a conversion that would
 /// fail, so it is worth testing exhaustively — and it is pure, so it can be.

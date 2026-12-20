@@ -9,7 +9,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class CustomVisualizerTests: XCTestCase {
     func testAcceptsWebAndFileURLs() {

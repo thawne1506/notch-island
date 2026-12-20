@@ -67,7 +67,7 @@ enum ExtensionValidationError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .featureDisabled:
-            return String(localized: "Extensions feature is currently disabled in Atoll.")
+            return String(localized: "Extensions feature is currently disabled in Notch Island.")
         case .unauthorized:
             return String(localized: "Your app is not authorized to post this content.")
         case .invalidDescriptor(let reason):
@@ -75,7 +75,7 @@ enum ExtensionValidationError: LocalizedError, Equatable {
         case .rateLimited:
             return String(localized: "Too many requests in a short period. Please slow down.")
         case .exceedsCapacity:
-            return String(localized: "Atoll reached its limit for simultaneous extension content.")
+            return String(localized: "Notch Island reached its limit for simultaneous extension content.")
         case .duplicateIdentifier:
             return String(localized: "An item with the same identifier already exists.")
         case .unsupportedContent:

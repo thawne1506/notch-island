@@ -41,7 +41,6 @@ struct ExtensionsSettingsView: View {
     
     var body: some View {
         Form {
-            marketplaceSection
 
             globalTogglesSection
             
@@ -137,7 +136,7 @@ struct ExtensionsSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                Text("Enable extensions to allow third-party apps to display live activities and lock screen widgets in Atoll.")
+                Text("Enable extensions to allow third-party apps to display live activities and lock screen widgets in Notch Island.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -232,7 +232,7 @@ final class CameraCaptureManager: NSObject, ObservableObject {
     private func save(_ item: CapturedItem, completion: @escaping (Bool) -> Void) {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { [weak self] authorization in
             guard authorization == .authorized || authorization == .limited else {
-                self?.report(.failed(String(localized: "Allow Atoll to add to Photos in System Settings")))
+                self?.report(.failed(String(localized: "Allow Notch Island to add to Photos in System Settings")))
                 DispatchQueue.main.async { completion(false) }
                 return
             }

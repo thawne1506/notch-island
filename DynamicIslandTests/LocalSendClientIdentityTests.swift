@@ -19,7 +19,7 @@
 import Security
 import XCTest
 
-@testable import Atoll
+@testable import NotchIsland
 
 /// LocalSend 1.18 receivers in HTTPS mode only accept senders that present a valid
 /// self-signed certificate, and identify them by its SHA-256 fingerprint (#815).

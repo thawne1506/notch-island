@@ -9,7 +9,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// The single notch window must always land on a display: a stored display that
 /// is no longer found (macOS 27 renamed the built-in one, #632) used to hide it.

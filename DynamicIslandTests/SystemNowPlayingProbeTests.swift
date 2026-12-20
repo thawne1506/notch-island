@@ -9,7 +9,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// The fullscreen detector asks the adapter which app macOS reports as Now
 /// Playing. It has to read that the same way the Now Playing source does, and

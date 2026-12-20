@@ -1,5 +1,5 @@
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class TimerCountdownTests: XCTestCase {
     private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)

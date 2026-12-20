@@ -1,5 +1,5 @@
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// The top-process list runs `/bin/ps` at most every 2 s from the 1 s stats tick.
 final class ProcessStatsThrottleTests: XCTestCase {

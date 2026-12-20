@@ -1,5 +1,5 @@
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class WallpaperBackupTests: XCTestCase {
     private var directory: URL!

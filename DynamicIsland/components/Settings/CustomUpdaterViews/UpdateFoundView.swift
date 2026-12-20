@@ -65,7 +65,7 @@ struct UpdateFoundView: View {
                 }
 
                 // Title
-                Text("A new version of Atoll is available!")
+                Text("A new version of Notch Island is available!")
                     .font(.headline)
                     .multilineTextAlignment(.center)
 

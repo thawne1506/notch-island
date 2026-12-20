@@ -19,7 +19,7 @@
 import Network
 import XCTest
 
-@testable import Atoll
+@testable import NotchIsland
 
 /// The peer check that keeps the extension RPC server local.
 ///

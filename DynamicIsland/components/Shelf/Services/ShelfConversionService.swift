@@ -33,7 +33,7 @@ enum ShelfConversionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unreadableSource:
-            return String(localized: "Atoll could not read that file.")
+            return String(localized: "Notch Island could not read that file.")
         case .unsupportedConversion:
             return String(localized: "That conversion is not supported.")
         case .noAudioTrack:
@@ -41,7 +41,7 @@ enum ShelfConversionError: LocalizedError {
         case .exportFailed(let reason):
             return reason
         case .writeFailed:
-            return String(localized: "Atoll could not write the converted file.")
+            return String(localized: "Notch Island could not write the converted file.")
         }
     }
 }

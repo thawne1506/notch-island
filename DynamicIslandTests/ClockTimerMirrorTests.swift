@@ -1,5 +1,5 @@
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class ClockTimerMirrorTests: XCTestCase {
     private let id = "D06E88D0-6B73-4588-8919-4A2EF856233C"

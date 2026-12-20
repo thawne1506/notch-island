@@ -1,5 +1,5 @@
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// Geometry measured on a 13" MacBook Air: 1470pt wide, notch 645.5...824.5.
 /// Menu spans are the accessibility frames of real apps on that screen.

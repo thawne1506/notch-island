@@ -18,7 +18,7 @@
 
 import CoreAudio
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// Covers the decisions the per-app volume feature makes before it touches
 /// CoreAudio: which apps get a tap, what gain that tap runs at, how helper

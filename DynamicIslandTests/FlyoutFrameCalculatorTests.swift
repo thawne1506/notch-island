@@ -20,7 +20,7 @@
 import AppKit
 import SwiftUI
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class FlyoutFrameCalculatorTests: XCTestCase {
 

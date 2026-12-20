@@ -9,7 +9,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class NotchSizingTests: XCTestCase {
     private let base = CGSize(width: 640, height: 200)

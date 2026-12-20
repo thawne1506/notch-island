@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class CopilotUsageTests: XCTestCase {
     func testEnterpriseRequestAndConsumedQuotaWithoutInventedTokenUsage() async throws {

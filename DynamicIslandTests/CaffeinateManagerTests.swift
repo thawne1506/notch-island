@@ -17,7 +17,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 /// Covers the two pure pieces of the caffeinate feature: when a session ends,
 /// and how the countdown reads. The assertion itself is IOKit state, so it is

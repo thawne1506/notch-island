@@ -11,7 +11,7 @@
 import AppKit
 import Combine
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 @MainActor
 final class AppleMusicControllerTests: XCTestCase {

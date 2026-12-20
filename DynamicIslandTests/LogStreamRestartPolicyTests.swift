@@ -18,7 +18,7 @@
 
 import XCTest
 
-@testable import Atoll
+@testable import NotchIsland
 
 /// A cancelled Developer Tools Access prompt makes `log stream` exit at once;
 /// restarting it on a fixed delay re-prompted the user every few seconds (#280).

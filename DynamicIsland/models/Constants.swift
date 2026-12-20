@@ -381,7 +381,7 @@ enum ClipboardProvider: String, CaseIterable, Codable, Defaults.Serializable, Id
 
     var displayName: String {
         switch self {
-        case .builtIn: return String(localized: "Atoll (built-in)")
+        case .builtIn: return String(localized: "Notch Island (built-in)")
         case .maccy: return "Maccy"
         }
     }
@@ -408,9 +408,9 @@ enum ClipboardProvider: String, CaseIterable, Codable, Defaults.Serializable, Id
     var description: String {
         switch self {
         case .builtIn:
-            return String(localized: "Atoll keeps its own clipboard history and shows it in the notch.")
+            return String(localized: "Notch Island keeps its own clipboard history and shows it in the notch.")
         case .maccy:
-            return String(localized: "Maccy handles the clipboard. Atoll's own history and clipboard shortcut are turned off.")
+            return String(localized: "Maccy handles the clipboard. Notch Island's own history and clipboard shortcut are turned off.")
         }
     }
 }

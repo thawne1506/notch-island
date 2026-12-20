@@ -1,5 +1,5 @@
 import XCTest
-@testable import Atoll
+@testable import NotchIsland
 
 final class RecordingStopControlArmingTests: XCTestCase {
     private let shownAt = Date(timeIntervalSinceReferenceDate: 1_000)
