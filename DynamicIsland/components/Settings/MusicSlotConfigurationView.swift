@@ -80,7 +80,7 @@ struct MusicSlotConfigurationView: View {
                             RoundedRectangle(cornerRadius: 10)
                                 .stroke(trashDropIsTargeted ? Color.red : .clear, lineWidth: trashDropIsTargeted ? 2 : 0)
                         )
-                        .frame(width: 56, height: 56)
+                        .frame(width: 48, height: 48)
 
                     Image(systemName: "trash")
                         .font(.system(size: 16, weight: .medium))
@@ -96,7 +96,7 @@ struct MusicSlotConfigurationView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
-            .frame(width: 72)
+            .frame(width: 60)
         }
     }
 
@@ -155,7 +155,11 @@ struct MusicSlotConfigurationView: View {
             slotContent(for: slot)
                 .opacity(isControlDisabled(slot) ? 0.4 : 1)
         }
-        .frame(width: 48, height: 48)
+        // Eight fixed 48 pt slots plus the trash came to 548 pt, wider than a
+        // settings row, which pushed the whole window's content off both
+        // edges. Slots shrink to fit instead, staying square.
+        .aspectRatio(1, contentMode: .fit)
+        .frame(minWidth: 30, maxWidth: 48)
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .onHover { isInside in
             withAnimation(.easeInOut(duration: 0.12)) {

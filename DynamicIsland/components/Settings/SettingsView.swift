@@ -3184,6 +3184,10 @@ private struct MusicSourceSelector: View {
                 }
             }
         }
+        // A horizontal scroller asks for its whole content width; left
+        // unbounded, the Form widens past the window and the split view is
+        // pushed off both edges. Scroll within whatever width the row has.
+        .frame(minWidth: 0, idealWidth: 300, maxWidth: .infinity)
         .frame(height: 112)
     }
 }
@@ -3459,9 +3463,10 @@ struct Media: View {
                     Text("Hide DynamicIsland Options")
                     customBadge(text: "Beta")
                 }) {
-                    Text("Always hide in fullscreen").tag(HideNotchOption.always)
-                    Text("Hide only when NowPlaying app is in fullscreen").tag(HideNotchOption.nowPlayingOnly)
-                    Text("Never hide").tag(HideNotchOption.never)
+                    // Short labels: a menu picker is as wide as its longest item.
+                    Text("Any fullscreen app").tag(HideNotchOption.always)
+                    Text("Fullscreen media app").tag(HideNotchOption.nowPlayingOnly)
+                    Text("Never").tag(HideNotchOption.never)
                 }
                 .onChange(of: hideNotchOption) {
                     Defaults[.enableFullscreenMediaDetection] = hideNotchOption != .never
