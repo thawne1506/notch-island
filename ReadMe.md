@@ -2,8 +2,6 @@
 
 A macOS app that turns the MacBook notch into a live, interactive island: music, lyrics, calendar, weather, quick tools, and a pixel pet that lives on the notch edge.
 
-Notch Island is a personal fork of [Atoll](https://github.com/Ebullioscopic/Atoll), which itself derives from [boring.notch](https://github.com/TheBoredTeam/boring.notch). It is not affiliated with or endorsed by either project.
-
 ## Features
 
 **Music**
@@ -43,8 +41,8 @@ xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration
   -destination 'platform=macOS' CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" build
 ```
 
-Grant the permissions the app asks for on first launch (Calendar, Accessibility, Bluetooth and others). Automatic updates are disabled in this fork.
+Grant the permissions the app asks for on first launch (Calendar, Accessibility, Bluetooth and others). Automatic updates are disabled.
 
 ## License
 
-Notch Island is free software licensed under the [GNU General Public License v3.0](LICENSE), the same license as Atoll and boring.notch. See [NOTICE](NOTICE) for attributions and [TRADEMARKS](TRADEMARKS) for name usage.
+Notch Island is free software licensed under the [GNU General Public License v3.0](LICENSE). It builds on [Atoll](https://github.com/Ebullioscopic/Atoll) and [boring.notch](https://github.com/TheBoredTeam/boring.notch), and is not affiliated with or endorsed by either project. See [NOTICE](NOTICE) for attributions and [TRADEMARKS](TRADEMARKS) for name usage.

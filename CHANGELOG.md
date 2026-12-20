@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-First Notch Island release, forked from Atoll.
+First Notch Island release.
 
 ### Added
 - Interactive synced lyrics with QQ Music and Zing MP3 sources, audio quality label, sleep timer, album-art background

@@ -1,6 +1,6 @@
 # Security Policy
 
-Notch Island is a personal fork maintained on the `main` branch. Security fixes land there.
+Notch Island is maintained on the `main` branch. Security fixes land there.
 
 ## Reporting a vulnerability
 
