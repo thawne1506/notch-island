@@ -69,9 +69,9 @@ func notchTabContentSize(
         // notes layout state happens to be set.
         size.height = max(size.height, NotesLayoutState.list.preferredHeight)
     case .terminal:
-        let screenHeight = NSScreen.main?.visibleFrame.height ?? 800
-        let maxFraction = Defaults[.terminalMaxHeightFraction]
-        size.height = min(screenHeight * maxFraction, max(300, screenHeight * maxFraction))
+        // The standard tab height, like every other tab, so switching to the
+        // terminal does not resize the notch.
+        break
     case .extensionExperience:
         if let preferred = extensionTabPreferredHeight(baseSize: baseSize) {
             size.height = preferred
@@ -88,11 +88,6 @@ func notchTabContentSize(
             // computes the expanded target and applies it before it sets
             // `notchState`.
             size.height = max(size.height, Defaults[.calendarViewMode].notchHeight)
-        }
-        // Checked on its own: without a player the calendar test above holds
-        // on every page, and an `else` would never reach this one.
-        if isNotchOpen, !Defaults[.enableMinimalisticUI], HomePagingState.githubPageIsCurrent {
-            size.height = max(size.height, HomePagingState.githubPageNotchHeight)
         }
     case .camera:
         // Sized like a FaceTime window: the user picks the height by dragging,

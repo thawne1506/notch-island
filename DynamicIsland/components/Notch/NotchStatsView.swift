@@ -80,6 +80,16 @@ struct NotchStatsView: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
 
+    /// The cards zoom when the layout changes, but not while the whole tab
+    /// slides in: then they ride along with it.
+    private var statsCardTransition: AnyTransition {
+        guard !coordinator.isSwitchingTabs else { return .identity }
+        return .asymmetric(
+            insertion: .scale.combined(with: .opacity).animation(.easeInOut(duration: 0.4)),
+            removal: .scale.combined(with: .opacity).animation(.easeInOut(duration: 0.4))
+        )
+    }
+
     var availableGraphs: [GraphData] {
         var graphs: [GraphData] = []
 
@@ -254,16 +264,10 @@ struct NotchStatsView: View {
                     }
                 }
             }
-            .transition(.asymmetric(
-                insertion: .scale.combined(with: .opacity).animation(.easeInOut(duration: 0.4)),
-                removal: .scale.combined(with: .opacity).animation(.easeInOut(duration: 0.4))
-            ))
+            .transition(statsCardTransition)
         } else {
             UnifiedStatsCard(graphData: graphData)
-                .transition(.asymmetric(
-                    insertion: .scale.combined(with: .opacity).animation(.easeInOut(duration: 0.4)),
-                    removal: .scale.combined(with: .opacity).animation(.easeInOut(duration: 0.4))
-                ))
+                .transition(statsCardTransition)
         }
     }
 

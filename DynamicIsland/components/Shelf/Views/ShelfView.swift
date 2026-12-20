@@ -140,9 +140,9 @@ struct ShelfView: View {
                         .padding()
                 }
             }
-            .transaction { transaction in
-                transaction.animation = vm.animation
-            }
+            // Items coming and going use the notch's spring. Forcing it on
+            // every transaction also bounced the panel during tab slides.
+            .animation(vm.animation, value: tvm.items.map(\.id))
             .contentShape(Rectangle())
     }
 

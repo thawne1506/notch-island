@@ -202,6 +202,7 @@ final class GitHubPRManager: ObservableObject {
                 token = value
             case .failure(let error):
                 status = error.status
+                signOutCleanup()
                 return
             }
         }
@@ -225,9 +226,20 @@ final class GitHubPRManager: ObservableObject {
             // Signed out or the token was refreshed: ask gh again next time.
             self.token = nil
             status = .signedOut
+            signOutCleanup()
         } catch {
             if pullRequests.isEmpty { status = .failed(error.localizedDescription) }
         }
+    }
+
+    /// Without a sign-in nothing here is current: drop the list and the
+    /// inbox so neither the page nor the badge shows stale news.
+    private func signOutCleanup() {
+        pullRequests = []
+        notifications = []
+        highlightedIDs = []
+        snapshot = []
+        inboxLastModified = nil
     }
 
     // MARK: News

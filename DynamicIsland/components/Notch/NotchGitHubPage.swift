@@ -25,8 +25,9 @@ struct NotchGitHubPage: View {
     @State private var menuToken = UUID()
     fileprivate static let secondaryText = notchSecondaryText
 
-    /// Pull requests per page: as many as the page's height holds.
-    static let pageSize = 6
+    /// Rows per page: as many as the standard Home height holds, so turning
+    /// to this page never resizes the notch.
+    static let pageSize = 3
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -53,21 +54,29 @@ struct NotchGitHubPage: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 15, height: 15)
 
-            repositoryPicker
+            if isSignedIn {
+                repositoryPicker
 
-            if !rows.isEmpty {
-                Text("\(rows.count)")
-                    .font(.system(size: 12, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(Self.secondaryText)
-            }
+                if !rows.isEmpty {
+                    Text("\(rows.count)")
+                        .font(.system(size: 12, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(Self.secondaryText)
+                }
 
-            Spacer(minLength: 8)
+                Spacer(minLength: 8)
 
-            stateFilters
+                stateFilters
 
-            if pageCount > 1 {
-                pager
+                if pageCount > 1 {
+                    pager
+                }
+            } else {
+                // Nothing to pick or filter until gh is installed and signed in.
+                Text(verbatim: "GitHub")
+                    .font(.system(size: 15, weight: .semibold))
+
+                Spacer(minLength: 8)
             }
 
             Button {
@@ -185,6 +194,12 @@ struct NotchGitHubPage: View {
         .buttonStyle(.plain)
         .foregroundStyle(enabled ? Color.white : Color.white.opacity(0.25))
         .disabled(!enabled)
+    }
+
+    /// False while gh is missing or signed out: the list, and the controls
+    /// that act on it, would only show stale data.
+    private var isSignedIn: Bool {
+        github.status != .missingCLI && github.status != .signedOut
     }
 
     // MARK: Content

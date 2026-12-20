@@ -298,7 +298,28 @@ struct TabSelectionView: View {
         if tab.view == .extensionExperience {
             coordinator.selectedExtensionExperienceID = tab.experienceID
         }
-        coordinator.currentView = tab.view
+        // Slide the way the icons sit in the bar, not a fixed internal order,
+        // so the next tab always comes in from the side it is on.
+        let tabs = tabs
+        let from = tabs.firstIndex(where: { isSelected($0) })
+        let to = tabs.firstIndex(where: { $0.id == tab.id })
+        guard let from, let to, from != to else {
+            coordinator.currentView = tab.view
+            return
+        }
+        // The direction goes in one update ahead of the switch: the outgoing
+        // tab leaves with the transition it was last drawn with, so it has
+        // to have been drawn with this one.
+        coordinator.tabSwitchForward = to > from
+        coordinator.tabDirectionPreset = true
+        coordinator.beginTabSwitch()
+        DispatchQueue.main.async {
+            // The page-turn spring, so the notch resizes in step with the
+            // slide instead of jumping to the new tab's size.
+            withAnimation(DynamicIslandViewModel.homePageAnimation) {
+                coordinator.currentView = tab.view
+            }
+        }
     }
 
     private var extensionTabsEnabled: Bool {

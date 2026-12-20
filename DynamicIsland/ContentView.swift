@@ -285,15 +285,17 @@ struct ContentView: View {
         if reduceMotion {
             return .opacity
         }
+        // Like Home's pages, sideways: the outgoing tab slides away whole
+        // as the next slides in beside it, with no fade, on the same spring.
         if coordinator.tabSwitchForward {
             return .asymmetric(
-                insertion: .move(edge: .trailing).combined(with: .opacity),
-                removal: .move(edge: .leading).combined(with: .opacity)
+                insertion: .move(edge: .trailing),
+                removal: .move(edge: .leading)
             )
         } else {
             return .asymmetric(
-                insertion: .move(edge: .leading).combined(with: .opacity),
-                removal: .move(edge: .trailing).combined(with: .opacity)
+                insertion: .move(edge: .leading),
+                removal: .move(edge: .trailing)
             )
         }
     }
@@ -1588,7 +1590,7 @@ struct ContentView: View {
               .allowsHitTesting(vm.notchState == .open)
               .blur(radius: abs(gestureProgress) > 0.3 ? min(abs(gestureProgress), 8) : 0)
               .opacity(abs(gestureProgress) > 0.3 ? min(abs(gestureProgress * 2), 0.8) : 1)
-              .animation(.smooth(duration: 0.3), value: coordinator.currentView)
+              .animation(reduceMotion ? .easeOut(duration: 0.15) : DynamicIslandViewModel.homePageAnimation, value: coordinator.currentView)
           }
       }
 
@@ -2953,7 +2955,10 @@ struct ContentView: View {
 
         switch direction {
         case .left, .right:
-            guard !HorizontalSwipeClaims.shared.isClaimed, !vm.isScrollGestureActive else { return false }
+            // Only views that scroll sideways themselves keep the swipe. The
+            // vertical-scroll suppression (terminal, clipboard and notes
+            // lists) guards up and down, not this.
+            guard !HorizontalSwipeClaims.shared.isClaimed else { return false }
             // Like moving between pages: fingers to the left bring in the
             // tab on the right.
             coordinator.tabSwipeRequest = .init(step: direction == .left ? 1 : -1)

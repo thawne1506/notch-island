@@ -1071,7 +1071,7 @@ struct NotchHomeView: View {
                     }
             }
         }
-        .transition(.opacity)
+        .transition(coordinator.isSwitchingTabs ? .identity : .opacity)
     }
 
     private func syncCalendarDeferred() {
@@ -1107,8 +1107,10 @@ struct NotchHomeView: View {
                 standardContent
             }
         }
-        .transition(.opacity.animation(.smooth.speed(0.9))
-            .combined(with: .move(edge: .top)))
+        // Comes down as the notch opens; slides in with the tab otherwise.
+        .transition(coordinator.isSwitchingTabs
+            ? .identity
+            : .opacity.animation(.smooth.speed(0.9)).combined(with: .move(edge: .top)))
         .blur(radius: vm.notchState == .closed ? 30 : 0)
         .padding(Defaults[.enableMinimalisticUI] ? 0 : 8) //Putting the main padding for home view here for consistency
     }
@@ -1170,9 +1172,8 @@ struct NotchHomeView: View {
             vm.homeGitHubPageIsCurrent = false
             vm.homePageCount = 0
             vm.homeWeatherPageIsCurrent = false
-            if HomePagingState.calendarPageIsCurrent || HomePagingState.githubPageIsCurrent {
+            if HomePagingState.calendarPageIsCurrent {
                 HomePagingState.calendarPageIsCurrent = false
-                HomePagingState.githubPageIsCurrent = false
                 vm.homeCalendarPageChanged()
             }
             vm.isHoveringCalendar = false
@@ -1196,10 +1197,8 @@ struct NotchHomeView: View {
             }
         }
         let isCalendar = pages.indices.contains(index) && pages[index] == .calendar
-        guard HomePagingState.calendarPageIsCurrent != isCalendar
-            || HomePagingState.githubPageIsCurrent != isGitHub else { return }
+        guard HomePagingState.calendarPageIsCurrent != isCalendar else { return }
         HomePagingState.calendarPageIsCurrent = isCalendar
-        HomePagingState.githubPageIsCurrent = isGitHub
         vm.homeCalendarPageChanged()
     }
 

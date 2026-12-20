@@ -111,7 +111,7 @@ var openNotchSize: CGSize {
     let minWidth = currentRecommendedMinimumNotchWidth()
     let maxWidth = maxAllowedNotchWidth()
     let width = min(max(storedWidth, minWidth, homeContentRequiredNotchWidth()), maxWidth)
-    return .init(width: width, height: 200)
+    return .init(width: width, height: 220)
 }
 
 /// Maximum notch width based on the current screen's point width.
@@ -351,9 +351,6 @@ func standaloneCalendarActive() -> Bool {
 /// Which Home page is on screen, for sizing code that runs outside SwiftUI.
 enum HomePagingState {
     static var calendarPageIsCurrent = false
-    /// The GitHub page needs room for a full page of pull requests.
-    static var githubPageIsCurrent = false
-    static let githubPageNotchHeight: CGFloat = 330
 }
 
 func inlineLyricsAdjustedNotchSize(

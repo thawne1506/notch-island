@@ -103,6 +103,21 @@ class DynamicIslandViewCoordinator: ObservableObject {
     
     /// Direction of the most recent tab switch (true = forward/right, false = backward/left)
     @Published var tabSwitchForward: Bool = true
+    /// Set when `tabSwitchForward` was chosen ahead of the next switch.
+    var tabDirectionPreset = false
+    /// True while a tab slides in. Tabs drop their own appear transitions
+    /// meanwhile (zooms, fades), so the whole tab moves as one piece.
+    @Published var isSwitchingTabs = false
+    private var tabSwitchEndWork: DispatchWorkItem?
+
+    /// Marks a tab switch as under way for the length of the slide.
+    func beginTabSwitch() {
+        isSwitchingTabs = true
+        tabSwitchEndWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.isSwitchingTabs = false }
+        tabSwitchEndWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
+    }
     
     /// A request from a swipe anywhere in the open notch to move one tab
     /// along; the tab bar, which knows which tabs exist, carries it out.
@@ -118,10 +133,15 @@ class DynamicIslandViewCoordinator: ObservableObject {
                 currentView = .home
                 return
             }
-            // Track direction before SwiftUI re-renders
-            let oldIdx = Self.tabOrder.firstIndex(of: oldValue) ?? 0
-            let newIdx = Self.tabOrder.firstIndex(of: currentView) ?? 0
-            tabSwitchForward = newIdx >= oldIdx
+            // Track direction before SwiftUI re-renders, unless the tab bar
+            // already set it from the order its icons are in.
+            if tabDirectionPreset {
+                tabDirectionPreset = false
+            } else {
+                let oldIdx = Self.tabOrder.firstIndex(of: oldValue) ?? 0
+                let newIdx = Self.tabOrder.firstIndex(of: currentView) ?? 0
+                tabSwitchForward = newIdx >= oldIdx
+            }
             handleStatsTabTransition(from: oldValue, to: currentView)
         }
     }

@@ -62,7 +62,7 @@ struct NotchTimerView: View {
                 .frame(maxHeight: columnsContentHeight, alignment: .top)
                 .padding(.horizontal, 16)
                     .padding(.vertical, 6)
-                .transition(.opacity.combined(with: .blurReplace))
+                .transition(composerTransition)
                 .onAppear { syncCustomDuration(with: customTimerDuration) }
                 .onChange(of: customTimerDuration) { _, newValue in syncCustomDuration(with: newValue) }
                 .onChange(of: customHours) { _, _ in updateStoredCustomDuration() }
@@ -88,6 +88,12 @@ struct NotchTimerView: View {
                 lockAccentColorIfNeeded()
             }
         }
+    }
+
+    /// Fades in when the timer feature is turned on, but rides along with
+    /// the tab, unzoomed, while the tab slides in.
+    private var composerTransition: AnyTransition {
+        coordinator.isSwitchingTabs ? AnyTransition.identity : AnyTransition.opacity.combined(with: AnyTransition(.blurReplace))
     }
 
     private var leftColumn: some View {

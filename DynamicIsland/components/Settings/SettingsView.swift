@@ -10162,17 +10162,6 @@ struct TerminalSettings: View {
                     }
                     .settingsHighlight(id: highlightID("Terminal opacity"))
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("Maximum height")
-                            Spacer()
-                            Text(formattedMaxHeight)
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-                        Slider(value: $terminalMaxHeightFraction, in: 0.2...0.5, step: 0.05)
-                    }
-                    .settingsHighlight(id: highlightID("Maximum height"))
                 } header: {
                     Text("Appearance")
                 } footer: {
