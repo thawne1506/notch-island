@@ -1,10 +1,6 @@
-<p align="center">
-	<img src=".github/assets/atoll-logo.png" alt="Atoll logo" width="100">
-</p>
+# Contributing to Notch Island
 
-# Contributing to Atoll
-
-Thank you for your interest in contributing to Atoll! We welcome contributions from everyone—developers, designers, testers, and documentation writers. Please read the following guidelines to help us maintain a collaborative and high-quality project.
+Thank you for your interest in contributing to Notch Island! We welcome contributions from everyone—developers, designers, testers, and documentation writers. Please read the following guidelines to help us maintain a collaborative and high-quality project.
 
 ## Table of Contents
 - [How to Contribute](#how-to-contribute)
@@ -42,8 +38,8 @@ We are committed to fostering a welcoming and inclusive environment. Please read
 	- MacBook with a notch (for full feature testing)
 - **Clone the repo:**
 	```bash
-	git clone https://github.com/Ebullioscopic/Atoll.git
-	cd Atoll
+	git clone https://github.com/thawne1506/notch-island.git
+	cd notch-island
 	open DynamicIsland.xcodeproj
 	```
 - **Build & Run:**
@@ -89,9 +85,8 @@ We are committed to fostering a welcoming and inclusive environment. Please read
 
 ## Community & Support
 
-- Join our [Discord community](https://discord.gg/zvjB4tJBkt) for discussion, support, and collaboration.
 - Be respectful and constructive in all interactions.
 
 ---
 
-Thank you for helping make Atoll better!
+Thank you for helping make Notch Island better!
