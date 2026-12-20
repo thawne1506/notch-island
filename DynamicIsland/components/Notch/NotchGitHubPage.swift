@@ -23,6 +23,7 @@ struct NotchGitHubPage: View {
     @Default(.githubShowsDrafts) private var showsDrafts
     @State private var pageIndex = 0
     @State private var menuToken = UUID()
+    @State private var isRepositoryPickerPresented = false
     fileprivate static let secondaryText = notchSecondaryText
 
     /// Rows per page: as many as the standard Home height holds, so turning
@@ -104,7 +105,7 @@ struct NotchGitHubPage: View {
     /// opens a native menu of every repository with an open pull request.
     private var repositoryPicker: some View {
         Button {
-            showRepositoryMenu()
+            isRepositoryPickerPresented.toggle()
         } label: {
             HStack(spacing: 4) {
                 Text(repositoryFilter.isEmpty ? String(localized: "All Repositories") : Self.shortName(repositoryFilter))
@@ -124,6 +125,23 @@ struct NotchGitHubPage: View {
         }
         .buttonStyle(.plain)
         .help(repositoryFilter.isEmpty ? String(localized: "All Repositories") : repositoryFilter)
+        .popover(isPresented: $isRepositoryPickerPresented, arrowEdge: .bottom) {
+            GitHubRepositoryPicker(
+                repositories: repositories.map { ($0, count(in: $0)) },
+                total: github.pullRequests.count + github.otherHighlightedNotifications.count,
+                selection: repositoryFilter
+            ) { choice in
+                repositoryFilter = choice
+                isRepositoryPickerPresented = false
+            }
+        }
+        .onChange(of: isRepositoryPickerPresented) { _, presented in
+            // Keeps the notch open while the picker is up, like the other popovers.
+            vm.setMediaOutputPopoverActive(presented, token: menuToken)
+        }
+        .onDisappear {
+            vm.setMediaOutputPopoverActive(false, token: menuToken)
+        }
     }
 
     /// Open and Draft checkboxes. The last one ticked cannot be cleared, so
@@ -321,40 +339,6 @@ struct NotchGitHubPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: Repository menu
-
-    /// A native menu at the pointer. Holds the notch open while it is up,
-    /// as the weather page's location picker does.
-    private func showRepositoryMenu() {
-        let menu = NSMenu()
-        let target = MenuActionTarget()
-        menu.autoenablesItems = false
-
-        let all = NSMenuItem(title: String(localized: "All Repositories"), action: #selector(MenuActionTarget.perform(_:)), keyEquivalent: "")
-        all.target = target
-        all.representedObject = ""
-        all.state = repositoryFilter.isEmpty ? .on : .off
-        menu.addItem(all)
-
-        let repos = repositories
-        if !repos.isEmpty { menu.addItem(.separator()) }
-        for repo in repos {
-            let count = count(in: repo)
-            let item = NSMenuItem(title: repo, action: #selector(MenuActionTarget.perform(_:)), keyEquivalent: "")
-            item.target = target
-            item.representedObject = repo
-            item.state = repositoryFilter == repo ? .on : .off
-            item.badge = NSMenuItemBadge(count: count)
-            menu.addItem(item)
-        }
-
-        target.handler = { value in repositoryFilter = value }
-        vm.setMediaOutputPopoverActive(true, token: menuToken)
-        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
-        vm.setMediaOutputPopoverActive(false, token: menuToken)
-        withExtendedLifetime(target) {}
-    }
-
     static func shortName(_ repository: String) -> String {
         repository.split(separator: "/").last.map(String.init) ?? repository
     }
@@ -381,12 +365,64 @@ private enum GitHubPageRow: Identifiable {
     }
 }
 
-/// Runs a closure for the chosen menu item's represented string.
-private final class MenuActionTarget: NSObject {
-    var handler: ((String) -> Void)?
+/// The repository list, laid out like the weather page's location picker:
+/// a checkmark beside the one in view and a count beside each.
+private struct GitHubRepositoryPicker: View {
+    let repositories: [(name: String, count: Int)]
+    let total: Int
+    let selection: String
+    let choose: (String) -> Void
+    @State private var hovered: String?
 
-    @objc func perform(_ sender: NSMenuItem) {
-        handler?(sender.representedObject as? String ?? "")
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Repository")
+                .font(.callout.weight(.semibold))
+
+            VStack(spacing: 2) {
+                row(value: "", title: String(localized: "All Repositories"), count: total)
+                if !repositories.isEmpty {
+                    Divider().padding(.vertical, 4)
+                }
+                ForEach(repositories, id: \.name) { repository in
+                    row(value: repository.name, title: repository.name, count: repository.count)
+                }
+            }
+        }
+        .frame(width: 280)
+        .padding(14)
+    }
+
+    private func row(value: String, title: String, count: Int) -> some View {
+        Button {
+            choose(value)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .opacity(selection == value ? 1 : 0)
+                    .frame(width: 14)
+                Text(title)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 8)
+                Text("\(count)")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(hovered == value ? Color.primary.opacity(0.08) : .clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 ? value : (hovered == value ? nil : hovered) }
     }
 }
 
