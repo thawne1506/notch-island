@@ -19,6 +19,8 @@ struct NotchGitHubPage: View {
     @EnvironmentObject private var vm: DynamicIslandViewModel
     /// The repository to show, as "owner/name"; empty for all of them.
     @Default(.githubRepositoryFilter) private var repositoryFilter
+    @Default(.githubShowsReady) private var showsReady
+    @Default(.githubShowsDrafts) private var showsDrafts
     @State private var pageIndex = 0
     @State private var menuToken = UUID()
     fileprivate static let secondaryText = notchSecondaryText
@@ -36,6 +38,8 @@ struct NotchGitHubPage: View {
         .padding(.vertical, 2)
         .foregroundStyle(.white)
         .onChange(of: repositoryFilter) { _, _ in pageIndex = 0 }
+        .onChange(of: showsReady) { _, _ in pageIndex = 0 }
+        .onChange(of: showsDrafts) { _, _ in pageIndex = 0 }
         .onChange(of: rows.count) { _, _ in pageIndex = min(pageIndex, pageCount - 1) }
     }
 
@@ -59,6 +63,8 @@ struct NotchGitHubPage: View {
             }
 
             Spacer(minLength: 8)
+
+            stateFilters
 
             if pageCount > 1 {
                 pager
@@ -109,6 +115,45 @@ struct NotchGitHubPage: View {
         }
         .buttonStyle(.plain)
         .help(repositoryFilter.isEmpty ? String(localized: "All Repositories") : repositoryFilter)
+    }
+
+    /// Open and Draft checkboxes. The last one ticked cannot be cleared, so
+    /// the list is never filtered down to nothing.
+    private var stateFilters: some View {
+        HStack(spacing: 10) {
+            Toggle(isOn: $showsReady) {
+                filterLabel(String(localized: "Open"), count: count(drafts: false))
+            }
+            .disabled(showsReady && !showsDrafts)
+            Toggle(isOn: $showsDrafts) {
+                filterLabel(String(localized: "Draft"), count: count(drafts: true))
+            }
+            .disabled(showsDrafts && !showsReady)
+        }
+        .toggleStyle(.checkbox)
+        .controlSize(.small)
+        // The notch is black whatever the system appearance.
+        .environment(\.colorScheme, .dark)
+        .padding(.trailing, 4)
+    }
+
+    private func filterLabel(_ title: String, count: Int) -> some View {
+        HStack(spacing: 3) {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+            Text("\(count)")
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(Self.secondaryText)
+        }
+        .foregroundStyle(.white)
+    }
+
+    /// Open pull requests of one kind in the picked repository.
+    private func count(drafts: Bool) -> Int {
+        github.pullRequests.filter {
+            $0.isDraft == drafts && (repositoryFilter.isEmpty || $0.repository == repositoryFilter)
+        }.count
     }
 
     /// "‹ 1 of 3 ›", like Preview's page controls.
@@ -173,10 +218,8 @@ struct NotchGitHubPage: View {
             if rows.isEmpty {
                 placeholder(
                     symbol: "checkmark.circle",
-                    title: String(localized: "No open pull requests"),
-                    detail: repositoryFilter.isEmpty
-                        ? String(localized: "Your open and draft pull requests appear here.")
-                        : String(localized: "Nothing open in \(Self.shortName(repositoryFilter)).")
+                    title: String(localized: "No Pull Requests"),
+                    detail: ""
                 )
             } else {
                 list
@@ -184,14 +227,23 @@ struct NotchGitHubPage: View {
         }
     }
 
-    /// Every repository with a pull request listed, for the menu.
+    /// Every repository with a pull request or fresh notification, for the menu.
     private var repositories: [String] {
-        Array(Set((github.recentlyFinished + github.pullRequests).map(\.repository)))
+        Array(Set(github.pullRequests.map(\.repository) + github.otherHighlightedNotifications.map(\.repository)))
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
-    private var rows: [GitHubPullRequest] {
-        let all = github.recentlyFinished + github.pullRequests
+    private func count(in repository: String) -> Int {
+        github.pullRequests.filter { $0.repository == repository }.count
+            + github.otherHighlightedNotifications.filter { $0.repository == repository }.count
+    }
+
+    /// Fresh notifications about anything else first (they are the news),
+    /// then the user's own pull requests.
+    private var rows: [GitHubPageRow] {
+        let open = github.pullRequests.filter { $0.isDraft ? showsDrafts : showsReady }
+        let all = github.otherHighlightedNotifications.map(GitHubPageRow.notification)
+            + open.map(GitHubPageRow.pullRequest)
         guard !repositoryFilter.isEmpty else { return all }
         return all.filter { $0.repository == repositoryFilter }
     }
@@ -200,7 +252,7 @@ struct NotchGitHubPage: View {
         max(1, (rows.count + Self.pageSize - 1) / Self.pageSize)
     }
 
-    private var pageRows: [GitHubPullRequest] {
+    private var pageRows: [GitHubPageRow] {
         let start = min(pageIndex, pageCount - 1) * Self.pageSize
         return Array(rows.dropFirst(start).prefix(Self.pageSize))
     }
@@ -208,13 +260,22 @@ struct NotchGitHubPage: View {
     private var list: some View {
         let shown = pageRows
         return VStack(spacing: 0) {
-            ForEach(Array(shown.enumerated()), id: \.element.id) { index, pr in
-                GitHubPullRequestRow(
-                    pullRequest: pr,
-                    event: github.latestEvent(for: pr.id),
-                    isHighlighted: github.highlightedIDs.contains(pr.id),
-                    showsRepository: repositoryFilter.isEmpty
-                )
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, row in
+                switch row {
+                case .pullRequest(let pr):
+                    let thread = github.highlightedNotification(for: pr)
+                    GitHubPullRequestRow(
+                        pullRequest: pr,
+                        notification: thread,
+                        isHighlighted: thread != nil,
+                        showsRepository: repositoryFilter.isEmpty
+                    )
+                case .notification(let thread):
+                    GitHubNotificationRow(
+                        notification: thread,
+                        showsRepository: repositoryFilter.isEmpty
+                    )
+                }
                 if index < shown.count - 1 {
                     Divider()
                         .overlay(Color.white.opacity(0.08))
@@ -233,11 +294,13 @@ struct NotchGitHubPage: View {
                 .foregroundStyle(Self.secondaryText)
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
-            Text(.init(detail))
-                .font(.system(size: 11))
-                .foregroundStyle(Self.secondaryText)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            if !detail.isEmpty {
+                Text(.init(detail))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Self.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: 320)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -261,7 +324,7 @@ struct NotchGitHubPage: View {
         let repos = repositories
         if !repos.isEmpty { menu.addItem(.separator()) }
         for repo in repos {
-            let count = (github.recentlyFinished + github.pullRequests).filter { $0.repository == repo }.count
+            let count = count(in: repo)
             let item = NSMenuItem(title: repo, action: #selector(MenuActionTarget.perform(_:)), keyEquivalent: "")
             item.target = target
             item.representedObject = repo
@@ -282,6 +345,27 @@ struct NotchGitHubPage: View {
     }
 }
 
+/// One line of the list: one of the user's pull requests, or a fresh
+/// notification about something else.
+private enum GitHubPageRow: Identifiable {
+    case pullRequest(GitHubPullRequest)
+    case notification(GitHubNotification)
+
+    var id: String {
+        switch self {
+        case .pullRequest(let pr): return "pr-\(pr.id)"
+        case .notification(let thread): return "thread-\(thread.id)"
+        }
+    }
+
+    var repository: String {
+        switch self {
+        case .pullRequest(let pr): return pr.repository
+        case .notification(let thread): return thread.repository
+        }
+    }
+}
+
 /// Runs a closure for the chosen menu item's represented string.
 private final class MenuActionTarget: NSObject {
     var handler: ((String) -> Void)?
@@ -296,7 +380,7 @@ private final class MenuActionTarget: NSObject {
 private struct GitHubPullRequestRow: View {
     fileprivate static let secondaryText = notchSecondaryText
     let pullRequest: GitHubPullRequest
-    let event: GitHubPREvent?
+    let notification: GitHubNotification?
     let isHighlighted: Bool
     /// Off when one repository is picked: its name would repeat on every row.
     var showsRepository = true
@@ -356,8 +440,8 @@ private struct GitHubPullRequestRow: View {
         let place = showsRepository
             ? "\(NotchGitHubPage.shortName(pullRequest.repository)) #\(pullRequest.number)"
             : "#\(pullRequest.number)"
-        if let event, isHighlighted {
-            return "\(event.summary) · \(place)"
+        if let notification, isHighlighted {
+            return "\(notification.summary) · \(place)"
         }
         let relative = Self.relativeFormatter.localizedString(for: pullRequest.updatedAt, relativeTo: Date())
         return "\(place) · \(relative)"
@@ -441,6 +525,84 @@ private struct GitHubPullRequestRow: View {
     }()
 }
 
+// MARK: - Notification row
+
+/// A fresh notification about something other than the user's own open pull
+/// requests: someone else's pull request, an issue, a workflow run.
+private struct GitHubNotificationRow: View {
+    let notification: GitHubNotification
+    var showsRepository = true
+    @State private var isHovering = false
+
+    var body: some View {
+        Button {
+            NSWorkspace.shared.open(notification.webURL)
+        } label: {
+            HStack(alignment: .center, spacing: 8) {
+                Circle()
+                    .fill(Color.accentColor)
+                    .frame(width: 7, height: 7)
+                    .frame(width: 8)
+
+                Image(systemName: notification.symbol)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(symbolColor)
+                    .frame(width: 16)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(notification.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.white.opacity(0.85))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 6)
+
+                Text(Self.relativeFormatter.localizedString(for: notification.updatedAt, relativeTo: Date()))
+                    .font(.system(size: 11))
+                    .foregroundStyle(notchSecondaryText)
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color.white.opacity(isHovering ? 0.08 : 0))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(notification.webURL.absoluteString)
+    }
+
+    private var subtitle: String {
+        var place = showsRepository ? NotchGitHubPage.shortName(notification.repository) : ""
+        if let number = notification.number {
+            place += place.isEmpty ? "#\(number)" : " #\(number)"
+        }
+        return place.isEmpty ? notification.summary : "\(notification.summary) · \(place)"
+    }
+
+    private var symbolColor: Color {
+        switch notification.type {
+        case "PullRequest": return .green
+        case "Issue": return .green
+        case "CheckSuite": return notification.title.localizedCaseInsensitiveContains("failed") ? .red : .white
+        default: return .white
+        }
+    }
+
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return formatter
+    }()
+}
+
 // MARK: - Closed notch badge
 
 /// Beside the closed notch while a pull request has unseen news: the pull
@@ -449,7 +611,7 @@ struct GitHubNotchBadge: View {
     @ObservedObject private var github = GitHubPRManager.shared
 
     var body: some View {
-        let count = github.unreadPullRequestCount
+        let count = github.unseenCount
         HStack(spacing: 4) {
             Image("Github")
                 .renderingMode(.template)
@@ -469,6 +631,6 @@ struct GitHubNotchBadge: View {
         .scaleEffect(count > 0 ? 1 : 0.6)
         .animation(.spring(duration: 0.35, bounce: 0.3), value: count)
         .contentTransition(.numericText())
-        .accessibilityLabel(Text("\(count) pull requests with updates"))
+        .accessibilityLabel(Text("\(count) new GitHub notifications"))
     }
 }

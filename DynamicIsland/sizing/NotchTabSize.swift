@@ -88,7 +88,10 @@ func notchTabContentSize(
             // computes the expanded target and applies it before it sets
             // `notchState`.
             size.height = max(size.height, Defaults[.calendarViewMode].notchHeight)
-        } else if isNotchOpen, HomePagingState.githubPageIsCurrent {
+        }
+        // Checked on its own: without a player the calendar test above holds
+        // on every page, and an `else` would never reach this one.
+        if isNotchOpen, !Defaults[.enableMinimalisticUI], HomePagingState.githubPageIsCurrent {
             size.height = max(size.height, HomePagingState.githubPageNotchHeight)
         }
     case .camera:

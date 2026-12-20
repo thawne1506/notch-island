@@ -3,7 +3,8 @@
 //  DynamicIsland
 //
 //  The signed-in GitHub user's pull requests for the Home tab's GitHub page,
-//  with a badge beside the closed notch when one of them has news.
+//  and their GitHub notifications inbox, counted by a badge beside the
+//  closed notch until the page is opened.
 //
 
 import AppKit
@@ -44,18 +45,51 @@ struct GitHubPullRequest: Codable, Equatable, Identifiable {
     let lastReviewState: String?
 }
 
-/// Something that happened to a pull request since the last look.
-struct GitHubPREvent: Codable, Equatable, Identifiable {
-    enum Kind: String, Codable {
-        case review, comment, checksPassed, checksFailed, merged, closed
+/// An unread thread from the user's GitHub notifications inbox.
+struct GitHubNotification: Codable, Equatable, Identifiable {
+    /// The thread id: stays the same as new activity arrives on it.
+    let id: String
+    /// Why GitHub sent it: review_requested, mention, comment, ci_activity...
+    let reason: String
+    /// What it is about: PullRequest, Issue, CheckSuite, Release...
+    let type: String
+    let title: String
+    let repository: String
+    /// The pull request or issue number, when it is about one.
+    let number: Int?
+    let webURL: URL
+    let updatedAt: Date
+
+    /// A short line for the row, from the reason.
+    var summary: String {
+        switch reason {
+        case "review_requested": return String(localized: "Review requested")
+        case "mention", "team_mention": return String(localized: "You were mentioned")
+        case "comment": return String(localized: "New comment")
+        case "author": return String(localized: "New activity on your thread")
+        case "state_change": return String(localized: "Merged or closed")
+        case "ci_activity": return String(localized: "Workflow run finished")
+        case "assign": return String(localized: "Assigned to you")
+        case "approval_requested": return String(localized: "Deployment approval requested")
+        case "security_alert": return String(localized: "Security alert")
+        default: return String(localized: "New activity")
+        }
     }
 
-    var id: String { "\(pullRequestID)-\(kind.rawValue)" }
-    let pullRequestID: String
-    let kind: Kind
-    /// A short line for the row, e.g. "Approved by octocat".
-    let summary: String
-    let date: Date
+    var symbol: String {
+        switch type {
+        case "PullRequest": return "arrow.triangle.pull"
+        case "Issue": return "smallcircle.filled.circle"
+        case "CheckSuite": return "gearshape.2"
+        case "Release": return "tag"
+        case "Discussion": return "bubble.left.and.bubble.right"
+        default: return "bell"
+        }
+    }
+
+    func matches(_ pullRequest: GitHubPullRequest) -> Bool {
+        type == "PullRequest" && repository == pullRequest.repository && number == pullRequest.number
+    }
 }
 
 @MainActor
@@ -75,41 +109,58 @@ final class GitHubPRManager: ObservableObject {
 
     /// Open pull requests, drafts included, newest activity first.
     @Published private(set) var pullRequests: [GitHubPullRequest] = []
-    /// Merged or closed pull requests that still have unseen news.
-    @Published private(set) var recentlyFinished: [GitHubPullRequest] = []
     @Published private(set) var status: Status = .idle
     @Published private(set) var login: String?
-    /// News not seen yet. The badge beside the closed notch counts the
-    /// pull requests these belong to; opening the GitHub page clears them.
-    @Published private(set) var unreadEvents: [GitHubPREvent] = [] {
-        didSet { persistUnread() }
+    /// Unread threads in the GitHub notifications inbox, newest first.
+    @Published private(set) var notifications: [GitHubNotification] = []
+    /// When each thread was last looked at here, by its `updatedAt` then.
+    /// A thread is news while GitHub has activity newer than this.
+    @Published private var seenUpdates: [String: Date] = [:] {
+        didSet { persistSeen() }
     }
-    /// Pull requests whose news was on screen when the page opened: their
-    /// rows keep a dot until the page is left.
+    /// Threads that were news when the page opened, or arrived while it was
+    /// open: their rows keep a dot until the page is left.
     @Published private(set) var highlightedIDs: Set<String> = []
     @Published private(set) var lastUpdated: Date?
 
-    var unreadPullRequestCount: Int {
-        Set(unreadEvents.map(\.pullRequestID)).count
+    /// Threads with activity not seen here yet.
+    var unseenNotifications: [GitHubNotification] {
+        notifications.filter { thread in
+            guard let seen = seenUpdates[thread.id] else { return true }
+            return thread.updatedAt > seen
+        }
     }
 
-    /// The newest news for a pull request, unread or just seen.
-    func latestEvent(for id: String) -> GitHubPREvent? {
-        (unreadEvents + seenEvents)
-            .filter { $0.pullRequestID == id }
-            .max { $0.date < $1.date }
+    /// What the badge beside the closed notch counts.
+    var unseenCount: Int { unseenNotifications.count }
+
+    /// The highlighted thread about this pull request, if any.
+    func highlightedNotification(for pullRequest: GitHubPullRequest) -> GitHubNotification? {
+        notifications.first { highlightedIDs.contains($0.id) && $0.matches(pullRequest) }
     }
 
-    private var seenEvents: [GitHubPREvent] = []
+    /// Highlighted threads that are not about one of the listed pull
+    /// requests: other people's pull requests, issues, workflow runs.
+    var otherHighlightedNotifications: [GitHubNotification] {
+        notifications.filter { thread in
+            highlightedIDs.contains(thread.id)
+                && !pullRequests.contains(where: { thread.matches($0) })
+        }
+    }
+
     private var token: String?
     private var timer: Timer?
     private var isPageVisible = false
     private var isFetching = false
     private var enabledObserver: Defaults.Observation?
+    /// GitHub's Last-Modified for the inbox: asking with it costs no rate
+    /// limit when nothing changed.
+    private var inboxLastModified: String?
 
     private static let pollInterval: TimeInterval = 60
     private static let snapshotKey = "githubPRSnapshot"
-    private static let unreadKey = "githubPRUnread"
+    private static let seenKey = "githubNotificationsSeen"
+    private static let baselineKey = "githubNotificationsBaseline"
 
     private init() {
         loadPersisted()
@@ -157,8 +208,17 @@ final class GitHubPRManager: ObservableObject {
         guard let token else { return }
 
         do {
+            async let inbox = Self.fetchNotifications(token: token, lastModified: inboxLastModified)
             let result = try await Self.query(token: token)
-            apply(result)
+            login = result.login
+            let open = result.pullRequests.filter { $0.state == .open }
+            pullRequests = open.sorted { $0.updatedAt > $1.updatedAt }
+            snapshot = open
+
+            if let (threads, lastModified) = try await inbox {
+                inboxLastModified = lastModified
+                apply(threads)
+            }
             status = .ready
             lastUpdated = Date()
         } catch GitHubAPIError.unauthorized {
@@ -172,114 +232,55 @@ final class GitHubPRManager: ObservableObject {
 
     // MARK: News
 
-    /// Compares the new list with the last one and records what changed.
-    private func apply(_ result: GitHubQueryResult) {
-        login = result.login
-        let previous = Dictionary(uniqueKeysWithValues: snapshot.map { ($0.id, $0) })
-        let isFirstLoad = snapshot.isEmpty && !hasLoadedOnce
-        var events: [GitHubPREvent] = []
+    private func apply(_ threads: [GitHubNotification]) {
+        notifications = threads.sorted { $0.updatedAt > $1.updatedAt }
 
-        for pr in result.pullRequests {
-            guard !isFirstLoad, let old = previous[pr.id] else { continue }
-            events += Self.events(from: old, to: pr, viewer: result.login)
+        // The first time, what is already in the inbox is not news.
+        if !UserDefaults.standard.bool(forKey: Self.baselineKey) {
+            UserDefaults.standard.set(true, forKey: Self.baselineKey)
+            markSeen(threads)
+            return
         }
 
-        let open = result.pullRequests.filter { $0.state == .open }
-        snapshot = open
-        hasLoadedOnce = true
-        UserDefaults.standard.set(true, forKey: Self.loadedKey)
-
-        pullRequests = open.sorted { $0.updatedAt > $1.updatedAt }
-
-        if !events.isEmpty {
-            if isPageVisible {
-                seenEvents.append(contentsOf: events)
-                highlightedIDs.formUnion(events.map(\.pullRequestID))
-            } else {
-                // A newer event of the same kind replaces the older one.
-                let newIDs = Set(events.map(\.id))
-                unreadEvents = unreadEvents.filter { !newIDs.contains($0.id) } + events
-            }
+        if isPageVisible {
+            let fresh = unseenNotifications
+            highlightedIDs.formUnion(fresh.map(\.id))
+            markSeen(fresh)
         }
 
-        let finishedIDs = Set((unreadEvents + seenEvents).map(\.pullRequestID))
-        recentlyFinished = result.pullRequests
-            .filter { $0.state != .open && finishedIDs.contains($0.id) }
-            .sorted { $0.updatedAt > $1.updatedAt }
-        // Unread news about pull requests no longer listed is dropped.
-        let known = Set(result.pullRequests.map(\.id))
-        let kept = unreadEvents.filter { known.contains($0.pullRequestID) }
-        if kept.count != unreadEvents.count { unreadEvents = kept }
+        // Forget threads that left the inbox (read on GitHub).
+        let current = Set(threads.map(\.id))
+        let kept = seenUpdates.filter { current.contains($0.key) }
+        if kept.count != seenUpdates.count { seenUpdates = kept }
     }
 
-    private static func events(
-        from old: GitHubPullRequest,
-        to new: GitHubPullRequest,
-        viewer: String
-    ) -> [GitHubPREvent] {
-        var events: [GitHubPREvent] = []
-        let now = Date()
-
-        if new.state != .open {
-            let kind: GitHubPREvent.Kind = new.state == .merged ? .merged : .closed
-            let summary = new.state == .merged
-                ? String(localized: "Merged")
-                : String(localized: "Closed")
-            return [GitHubPREvent(pullRequestID: new.id, kind: kind, summary: summary, date: now)]
-        }
-
-        if new.reviewCount > old.reviewCount,
-           let author = new.lastReviewAuthor, author != viewer {
-            let summary: String
-            switch new.lastReviewState {
-            case "APPROVED": summary = String(localized: "Approved by \(author)")
-            case "CHANGES_REQUESTED": summary = String(localized: "Changes requested by \(author)")
-            default: summary = String(localized: "Reviewed by \(author)")
-            }
-            events.append(GitHubPREvent(pullRequestID: new.id, kind: .review, summary: summary, date: now))
-        }
-
-        if new.commentCount > old.commentCount,
-           let author = new.lastCommentAuthor, author != viewer {
-            events.append(GitHubPREvent(
-                pullRequestID: new.id,
-                kind: .comment,
-                summary: String(localized: "New comment from \(author)"),
-                date: now
-            ))
-        }
-
-        if old.checks == .pending || old.checks == .none {
-            if new.checks == .success {
-                events.append(GitHubPREvent(pullRequestID: new.id, kind: .checksPassed, summary: String(localized: "Checks passed"), date: now))
-            } else if new.checks == .failure {
-                events.append(GitHubPREvent(pullRequestID: new.id, kind: .checksFailed, summary: String(localized: "Checks failed"), date: now))
-            }
-        }
-        return events
+    private func markSeen(_ threads: [GitHubNotification]) {
+        guard !threads.isEmpty else { return }
+        var updates = seenUpdates
+        for thread in threads { updates[thread.id] = thread.updatedAt }
+        seenUpdates = updates
     }
 
     /// The GitHub page came on or left the screen. Arriving marks every
-    /// piece of news as seen; their rows stay marked until the page is left.
+    /// unseen thread as seen here (not on GitHub); their rows stay marked
+    /// until the page is left.
     func setPageVisible(_ visible: Bool) {
         guard visible != isPageVisible else { return }
         isPageVisible = visible
         if visible {
-            highlightedIDs = Set(unreadEvents.map(\.pullRequestID))
-            seenEvents.append(contentsOf: unreadEvents)
-            unreadEvents = []
+            let fresh = unseenNotifications
+            highlightedIDs = Set(fresh.map(\.id))
+            markSeen(fresh)
             if let lastUpdated, Date().timeIntervalSince(lastUpdated) < 15 { return }
             refresh()
         } else {
             highlightedIDs = []
-            seenEvents = []
-            recentlyFinished = []
         }
     }
 
     // MARK: Persistence
 
-    /// The last open pull requests, to tell what changed across relaunches.
+    /// The last open pull requests, shown straight away at launch.
     private var snapshot: [GitHubPullRequest] = [] {
         didSet {
             if let data = try? JSONEncoder().encode(snapshot) {
@@ -287,26 +288,98 @@ final class GitHubPRManager: ObservableObject {
             }
         }
     }
-    private var hasLoadedOnce = false
-    private static let loadedKey = "githubPRLoadedOnce"
 
     private func loadPersisted() {
         let defaults = UserDefaults.standard
-        hasLoadedOnce = defaults.bool(forKey: Self.loadedKey)
         if let data = defaults.data(forKey: Self.snapshotKey),
            let saved = try? JSONDecoder().decode([GitHubPullRequest].self, from: data) {
             snapshot = saved
             pullRequests = saved.sorted { $0.updatedAt > $1.updatedAt }
         }
-        if let data = defaults.data(forKey: Self.unreadKey),
-           let saved = try? JSONDecoder().decode([GitHubPREvent].self, from: data) {
-            unreadEvents = saved
+        if let data = defaults.data(forKey: Self.seenKey),
+           let saved = try? JSONDecoder().decode([String: Date].self, from: data) {
+            seenUpdates = saved
+        }
+        // Left over from the version that compared snapshots.
+        defaults.removeObject(forKey: "githubPRUnread")
+        defaults.removeObject(forKey: "githubPRLoadedOnce")
+    }
+
+    private func persistSeen() {
+        if let data = try? JSONEncoder().encode(seenUpdates) {
+            UserDefaults.standard.set(data, forKey: Self.seenKey)
         }
     }
 
-    private func persistUnread() {
-        if let data = try? JSONEncoder().encode(unreadEvents) {
-            UserDefaults.standard.set(data, forKey: Self.unreadKey)
+    // MARK: Notifications API
+
+    /// The unread inbox, or nil when it has not changed since `lastModified`.
+    private static func fetchNotifications(
+        token: String,
+        lastModified: String?
+    ) async throws -> ([GitHubNotification], String?)? {
+        var request = URLRequest(url: URL(string: "https://api.github.com/notifications?per_page=50")!)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
+        request.setValue("NotchIsland", forHTTPHeaderField: "User-Agent")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 20
+        if let lastModified { request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since") }
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let http = response as? HTTPURLResponse
+        let code = http?.statusCode ?? 0
+        if code == 304 { return nil }
+        if code == 401 { throw GitHubAPIError.unauthorized }
+        guard (200..<300).contains(code) else { throw GitHubAPIError.badResponse(code) }
+
+        let threads = try JSONDecoder.github.decode([NotificationPayload].self, from: data)
+            .map(\.notification)
+        return (threads, http?.value(forHTTPHeaderField: "Last-Modified"))
+    }
+
+    private struct NotificationPayload: Decodable {
+        struct Subject: Decodable {
+            let title: String
+            let url: String?
+            let type: String
+        }
+        struct Repository: Decodable {
+            let full_name: String
+            let html_url: String
+        }
+
+        let id: String
+        let reason: String
+        let updated_at: Date
+        let subject: Subject
+        let repository: Repository
+
+        var notification: GitHubNotification {
+            // https://api.github.com/repos/o/r/pulls/12 -> https://github.com/o/r/pull/12
+            var number: Int?
+            var web = URL(string: repository.html_url) ?? URL(string: "https://github.com/notifications")!
+            if let api = subject.url, let tail = api.split(separator: "/").last, let value = Int(tail) {
+                number = value
+                if subject.type == "PullRequest" {
+                    web = web.appendingPathComponent("pull/\(value)")
+                } else if subject.type == "Issue" {
+                    web = web.appendingPathComponent("issues/\(value)")
+                }
+            } else if subject.type == "CheckSuite" {
+                web = web.appendingPathComponent("actions")
+            }
+            return GitHubNotification(
+                id: id,
+                reason: reason,
+                type: subject.type,
+                title: subject.title,
+                repository: repository.full_name,
+                number: number,
+                webURL: web,
+                updatedAt: updated_at
+            )
         }
     }
 

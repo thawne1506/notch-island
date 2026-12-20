@@ -3981,7 +3981,7 @@ struct CalendarSettings: View {
                 Text("Show GitHub page")
             }
             .settingsHighlight(id: highlightID("Show GitHub page"))
-            Text("Adds a page of your open and draft pull requests, read with the GitHub CLI's sign-in (`gh auth login`). A badge beside the closed notch shows pull requests with new reviews, comments, check results, or that were merged or closed, until you open the page.")
+            Text("Adds a page of your open and draft pull requests, read with the GitHub CLI's sign-in (`gh auth login`). A badge beside the closed notch counts new GitHub notifications (reviews, comments, mentions, review requests, workflow runs) until you open the page. Notifications are only marked as seen here, not on GitHub.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

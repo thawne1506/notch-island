@@ -1473,7 +1473,7 @@ struct NotchOverlayLayer: View {
 
     private var showsBadge: Bool {
         showGitHub
-            && github.unreadPullRequestCount > 0
+            && github.unseenCount > 0
             && vm.notchState == .closed
             && !vm.hideOnClosed
             && !lockScreenManager.isLocked

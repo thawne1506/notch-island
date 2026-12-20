@@ -1127,6 +1127,9 @@ extension Defaults.Keys {
     static let showGitHubHomePage = Key<Bool>("showGitHubHomePage", default: true)
     /// The repository the GitHub page shows, as "owner/name"; empty for all.
     static let githubRepositoryFilter = Key<String>("githubRepositoryFilter", default: "")
+    /// Which open pull requests the GitHub page lists: ready ones, drafts.
+    static let githubShowsReady = Key<Bool>("githubShowsReady", default: true)
+    static let githubShowsDrafts = Key<Bool>("githubShowsDrafts", default: true)
     static let showNotchPet = Key<Bool>("showNotchPet", default: true)
     static let notchPetSpecies = Key<NotchPetSpecies>("notchPetSpecies", default: .monkey)
     /// Multiplier on how fast the notch pet crawls.
