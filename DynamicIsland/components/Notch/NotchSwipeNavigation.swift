@@ -193,22 +193,23 @@ struct NotchSwipeNavigator: NSViewRepresentable {
     }
 }
 
-/// A short column of dots beside the Home pages, Apple-style. Each dot is a
-/// button too, for a mouse with no trackpad.
+/// A short column of page icons beside the Home pages, Apple-style. Each
+/// icon is a button too, for a mouse with no trackpad.
 struct NotchPageDots: View {
-    let count: Int
+    let symbols: [String]
     @Binding var selection: Int
 
     var body: some View {
-        VStack(spacing: 5) {
-            ForEach(0..<count, id: \.self) { index in
+        VStack(spacing: 4) {
+            ForEach(Array(symbols.enumerated()), id: \.offset) { index, symbol in
                 Button {
                     withAnimation(DynamicIslandViewModel.homePageAnimation) { selection = index }
                 } label: {
-                    Capsule()
-                        .fill(Color.white.opacity(index == selection ? 0.9 : 0.3))
-                        .frame(width: 5, height: index == selection ? 12 : 5)
-                        .padding(2)
+                    Image(systemName: symbol)
+                        .font(.system(size: index == selection ? 12 : 10, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(index == selection ? 0.95 : 0.35))
+                        .frame(width: 15, height: 15)
+                        .padding(1)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -1027,6 +1027,15 @@ struct NotchHomeView: View {
         /// The day's events on their own.
         case calendar
         case weather
+
+        /// SF Symbol for the page's indicator beside the Home pages.
+        var symbol: String {
+            switch self {
+            case .music: return "music.note"
+            case .calendar: return "calendar"
+            case .weather: return "cloud.fill"
+            }
+        }
     }
 
     /// The music first when it plays; the calendar next, unless it already
@@ -1133,7 +1142,7 @@ struct NotchHomeView: View {
         }
         .overlay(alignment: .trailing) {
             // Centred in the home view's 8pt margin: 9pt wide, its middle 4pt past the edge.
-            NotchPageDots(count: pages.count, selection: $vm.homePage)
+            NotchPageDots(symbols: pages.map(\.symbol), selection: $vm.homePage)
                 .offset(x: 8.5)
         }
         .onAppear {
