@@ -559,7 +559,15 @@ private extension BatteryTemporaryHUDKind {
         let compactTopRadius = max(12, compactBaseRadius - 4)
 
         switch (self, style) {
-        case (.charging, _), (.lowBattery, .compact), (.fullBattery, .compact):
+        case (.charging, _):
+            // Wider wings make room for the connector beside its label.
+            return BatteryTemporaryHUDMetrics(
+                width: closedNotchWidth + 250,
+                height: baseHeight,
+                topRadius: compactTopRadius,
+                bottomRadius: compactBaseRadius
+            )
+        case (.lowBattery, .compact), (.fullBattery, .compact):
             return BatteryTemporaryHUDMetrics(
                 width: closedNotchWidth + 180,
                 height: baseHeight,
@@ -590,19 +598,26 @@ private struct BatteryCompactStatusRow: View {
     let tint: Color
     var chargingWatts: Double? = nil
     var showsChargingBolt = false
+    var connection: ChargerConnection? = nil
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: title)
-                    .font(.system(size: 14))
-                if let watts = chargingWatts {
-                    Text("\(watts, specifier: "%.0f") W")
-                        .font(.system(size: 11))
-                        .monospacedDigit()
+            if let connection {
+                ChargerConnectionLabel(connection: connection, isFull: batteryLevel >= 100)
+                    .transition(.opacity)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: title)
+                        .font(.system(size: 14))
+                    if let watts = chargingWatts {
+                        Text("\(watts, specifier: "%.0f") W")
+                            .font(.system(size: 11))
+                            .monospacedDigit()
+                    }
                 }
+                .foregroundColor(.white.opacity(0.8))
+                .transition(.opacity)
             }
-            .foregroundColor(.white.opacity(0.8))
 
             Spacer()
 
@@ -659,6 +674,7 @@ struct BatteryTemporaryActivityView: View {
     var styleOverride: BatteryNotificationStyle? = nil
 
     @State private var power = BatteryPowerReading(properties: [:])
+    @State private var connection: ChargerConnection?
     @State private var pulse = false
     @State private var showBatteryIndicator = false
     @State private var changeBatteryIndicator = true
@@ -724,6 +740,27 @@ struct BatteryTemporaryActivityView: View {
             guard kind == .charging else { return }
             await sampleBatteryPower { power = $0 }
         }
+        .task {
+            guard kind == .charging else { return }
+            await resolveChargerConnection()
+        }
+    }
+
+    /// The port's power source appears once USB-PD negotiation finishes,
+    /// which can trail the plug-in event, so retry briefly.
+    @MainActor
+    private func resolveChargerConnection() async {
+        for _ in 0..<10 {
+            if let found = ChargerConnection.current() {
+                withAnimation(.smooth(duration: 0.25)) { connection = found }
+                return
+            }
+            do {
+                try await Task.sleep(for: .milliseconds(300))
+            } catch {
+                return
+            }
+        }
     }
 
     @ViewBuilder
@@ -734,7 +771,8 @@ struct BatteryTemporaryActivityView: View {
                 batteryLevel: batteryLevel,
                 tint: batteryTint,
                 chargingWatts: kind == .charging ? power.chargingWatts : nil,
-                showsChargingBolt: kind == .charging
+                showsChargingBolt: kind == .charging,
+                connection: kind == .charging ? connection : nil
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         } else {
@@ -945,26 +983,10 @@ struct BatteryTemporaryActivityView: View {
     }
 
     private var magSafeIndicator: some View {
-        HStack(spacing: 0) {
-            Rectangle()
-                .fill(.gray.opacity(0.15))
-                .frame(width: 30, height: 5)
-
-            ZStack {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(.gray.opacity(0.2).gradient)
-                    .frame(width: 30, height: 40)
-
-                Circle()
-                    .fill(changeBatteryIndicator ? .orange : .green)
-                    .shadow(color: changeBatteryIndicator ? .orange : .green, radius: 5)
-                    .frame(width: 5, height: 5)
-            }
-
-            Rectangle()
-                .fill(.white.opacity(0.4))
-                .frame(width: 3, height: 32)
-        }
+        ChargerConnectorGlyph(
+            port: .magSafe,
+            ledColor: changeBatteryIndicator ? .orange : .green
+        )
     }
 
     private func prepareAnimations() {
