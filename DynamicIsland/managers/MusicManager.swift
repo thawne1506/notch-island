@@ -2042,11 +2042,9 @@ class MusicManager: ObservableObject {
                 : nil
             guard !Task.isCancelled else { return }
 
-            let online: LyricsResolution
-            if let local, local.availability == .timed {
-                online = local
-            } else {
-                online = await LyricsProviderFallback.resolve(
+            func resolve() async -> LyricsResolution {
+                if let local, local.availability == .timed { return local }
+                let online = await LyricsProviderFallback.resolve(
                     primary: {
                         try await self.fetchLyricsFromAPI(
                             artist: requestArtist,
@@ -2059,9 +2057,33 @@ class MusicManager: ObservableObject {
                     },
                     prefersWordTiming: prefersWordTiming
                 )
+                return (online.availability == .unavailable ? local : nil) ?? online
             }
-            let lyrics = (online.availability == .unavailable ? local : nil) ?? online
+
+            var lyrics = await resolve()
             guard !Task.isCancelled else { return }
+
+            // Every provider swallows its own failures, so "nothing found" can
+            // be a dropped request or a provider briefly refusing us rather
+            // than a fact about the track, and nothing asked again until the
+            // track changed. Ask again a couple of times, showing the empty
+            // state meanwhile; a track change cancels this task.
+            var retryDelays: [Duration] = [.seconds(3), .seconds(15)]
+            while lyrics.availability == .unavailable, !retryDelays.isEmpty {
+                let delay = retryDelays.removeFirst()
+                let shown = lyrics
+                await MainActor.run {
+                    guard self.lyricsFetchID == fetchID, self.activeLyricsKey == key else { return }
+                    self.applyLyricsToDisplay(shown)
+                }
+                do {
+                    try await Task.sleep(for: delay)
+                } catch {
+                    return
+                }
+                lyrics = await resolve()
+                guard !Task.isCancelled else { return }
+            }
 
             await MainActor.run {
                 guard self.lyricsFetchID == fetchID, self.activeLyricsKey == key else { return }
