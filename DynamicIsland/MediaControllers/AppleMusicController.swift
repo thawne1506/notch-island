@@ -451,7 +451,18 @@ class AppleMusicController: MediaControllerProtocol {
             let artwork: Data?
             if let artworkProvider {
                 artwork = await artworkProvider(title, artist, album)
+            } else if let systemArtwork = await SystemNowPlayingArtwork.fetch(
+                bundleIdentifier: "com.apple.Music",
+                title: title,
+                album: album
+            ) {
+                // What Control Center shows: Music publishes the real cover
+                // of a streamed track there even when scripting returns a
+                // stale one, and it needs no search that could pick a
+                // same-named song.
+                artwork = systemArtwork
             } else {
+                guard !Task.isCancelled else { return }
                 artwork = await artworkResolver.fetch(
                     title: title,
                     artist: artist,
@@ -573,9 +584,15 @@ class AppleMusicController: MediaControllerProtocol {
                     set repeatValue to 3
                 end if
 
+                -- A streamed track that is not in the library ("URL track")
+                -- answers with whatever cover Music last showed, usually the
+                -- previous song's, and the same bytes on every read. Leave it
+                -- empty so the catalog lookup supplies the real cover.
                 set artData to ""
                 try
-                    set artData to raw data of artwork 1 of current track
+                    if class of current track is not URL track then
+                        set artData to raw data of artwork 1 of current track
+                    end if
                 end try
 
                 return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatValue, artData}
