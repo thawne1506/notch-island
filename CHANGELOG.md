@@ -5,6 +5,10 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+Nothing yet.
+
+## 3.1.4 (22-12-2026)
+
 ### Changed
 - The calendar always has its own Home page; it no longer sits beside the music player, so the player keeps the full lyrics panel instead of a single small line.
 
