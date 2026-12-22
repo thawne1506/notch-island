@@ -393,7 +393,6 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .calendar, title: "Show start time after event begins", keywords: ["calendar widget", "start time"], highlightID: SettingsTab.calendar.highlightID(for: "Show start time after event begins")),
         SettingsSearchEntry(tab: .calendar, title: "Chip color", keywords: ["reminder chip", "color"], highlightID: SettingsTab.calendar.highlightID(for: "Chip color")),
         SettingsSearchEntry(tab: .calendar, title: "Show date picker", keywords: ["calendar", "minimal", "month", "week"], highlightID: SettingsTab.calendar.highlightID(for: "Show date picker")),
-        SettingsSearchEntry(tab: .calendar, title: "Show beside music player", keywords: ["calendar", "music", "hide", "home"], highlightID: SettingsTab.calendar.highlightID(for: "Show beside music player")),
         SettingsSearchEntry(tab: .calendar, title: "Hide all-day events", keywords: ["calendar", "all-day"], highlightID: SettingsTab.calendar.highlightID(for: "Hide all-day events")),
         SettingsSearchEntry(tab: .calendar, title: "Hide completed reminders", keywords: ["reminder", "completed"], highlightID: SettingsTab.calendar.highlightID(for: "Hide completed reminders")),
         SettingsSearchEntry(tab: .calendar, title: "Show full event titles", keywords: ["calendar", "titles"], highlightID: SettingsTab.calendar.highlightID(for: "Show full event titles")),
@@ -1153,7 +1152,6 @@ struct SettingsView: View {
 private struct HomePagesSettings: View {
     @ObservedObject private var calendarManager = CalendarManager.shared
     @Default(.showCalendar) private var showCalendar
-    @Default(.showCalendarBesideMusicPlayer) private var showCalendarBesideMusicPlayer
 
     private func highlightID(_ title: String) -> String {
         SettingsTab.homePages.highlightID(for: title)
@@ -1167,9 +1165,7 @@ private struct HomePagesSettings: View {
                         Text("Show calendar page")
                     }
                     .settingsHighlight(id: highlightID("Show calendar page"))
-                    Text(showCalendarBesideMusicPlayer
-                         ? "The day's events, beside the music player while it plays and on their own page otherwise. More options are under Calendar."
-                         : "The day's events on their own page. More options are under Calendar.")
+                    Text("The day's events on their own page. More options are under Calendar.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -3956,10 +3952,8 @@ struct Media: View {
 struct CalendarSettings: View {
     @ObservedObject private var calendarManager = CalendarManager.shared
     @Default(.showCalendar) var showCalendar: Bool
-    @Default(.showCalendarBesideMusicPlayer) private var showCalendarBesideMusicPlayer
     @Default(.calendarViewMode) var calendarViewMode: CalendarViewMode
     @Default(.showCalendarDatePicker) private var showCalendarDatePicker
-    @Default(.enableLyrics) private var enableLyrics
     @Default(.enableReminderLiveActivity) var enableReminderLiveActivity
     @Default(.reminderPresentationStyle) var reminderPresentationStyle
     @Default(.reminderLeadTime) var reminderLeadTime
@@ -4030,21 +4024,6 @@ struct CalendarSettings: View {
                     Text("Show calendar")
                 }
                 .settingsHighlight(id: highlightID("Show calendar"))
-                Defaults.Toggle(key: .showCalendarBesideMusicPlayer) {
-                    Text("Show beside music player")
-                }
-                .disabled(!showCalendar)
-                .settingsHighlight(id: highlightID("Show beside music player"))
-                Text("Turn this off to give the music player the whole Home tab. The calendar still appears there when the player is hidden.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if enableLyrics && showCalendarBesideMusicPlayer {
-                    Text("Lyrics are on too, so the two share the notch and lyrics drop to a single line under the artist name.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
 
                 Defaults.Toggle(key: .showCalendarDatePicker) {
                     Text("Show date picker")

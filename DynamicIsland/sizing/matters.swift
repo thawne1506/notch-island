@@ -42,15 +42,8 @@ enum SideLyricsLayout {
     static let combinedInset: CGFloat = 40
 }
 
-/// Whether the home view puts the compact calendar beside the music player
-/// while the player is on screen (#920).
-func calendarShownBesidePlayer() -> Bool {
-    Defaults[.showCalendar] && Defaults[.showCalendarBesideMusicPlayer]
-}
-
 func sideLyricsRequiredNotchWidth() -> CGFloat {
     guard Defaults[.enableLyrics],
-          !calendarShownBesidePlayer(),
           !Defaults[.enableMinimalisticUI],
           Defaults[.showStandardMediaControls],
           (!Defaults[.autoHideInactiveNotchMediaPlayer] || MusicManager.shared.hasActiveSession)
@@ -72,38 +65,10 @@ func sideLyricsRequiredNotchWidth() -> CGFloat {
         + SideLyricsLayout.combinedInset
 }
 
-/// Columns the home view gives the calendar and the mirror when both sit
-/// beside the standard music player, so neither squeezes the player (#447, #800).
-enum HomeWidgetsLayout {
-    /// Width the compact calendar keeps beside the player and the mirror
-    static let calendarWidth: CGFloat = 215
-
-    /// Width of the square mirror preview beside the player and the calendar
-    static let mirrorWidth: CGFloat = 130
-}
-
-/// Whether the music player, the compact calendar and the mirror are all on the home view.
-/// Mirrors the conditions ``NotchHomeView`` lays them out under.
-func homeWidgetsShareHomeView() -> Bool {
-    calendarShownBesidePlayer()
-        && Defaults[.showMirror]
-        && WebcamManager.shared.cameraAvailable
-        && !Defaults[.enableMinimalisticUI]
-        && Defaults[.showStandardMediaControls]
-        && (!Defaults[.autoHideInactiveNotchMediaPlayer] || MusicManager.shared.hasActiveSession)
-}
-
 /// Width the open notch needs for the home view's columns, or 0 when the
 /// configured width always suffices.
 func homeContentRequiredNotchWidth() -> CGFloat {
-    let widgetsWidth = homeWidgetsShareHomeView()
-        ? SideLyricsLayout.minimumPlayerWidth
-            + HomeWidgetsLayout.calendarWidth
-            + HomeWidgetsLayout.mirrorWidth
-            + SideLyricsLayout.hStackSpacing * 2
-            + SideLyricsLayout.combinedInset
-        : 0
-    return max(sideLyricsRequiredNotchWidth(), widgetsWidth)
+    sideLyricsRequiredNotchWidth()
 }
 
 var openNotchSize: CGSize {
@@ -317,20 +282,8 @@ func notchTerminalBottomCornerRadii(
 /// line takes its space out of the gap above the transport controls instead of
 /// growing the notch. Handing that height back keeps the controls from being
 /// crowded when lyrics are on.
-let inlineLyricsLineHeight: CGFloat = 18
-
-/// Grows the open notch by one lyrics line when the home tab renders inline lyrics.
-///
-/// The extra height is applied whenever inline lyrics are enabled rather than only
-/// while a line is on screen, so the notch keeps a stable height between lyric lines.
-///
-/// Minimalistic UI is excluded: its player draws lyrics whenever they are enabled,
-/// regardless of the calendar, and sizes itself for them through its own resize
-/// publisher. Adding this line there would reserve room for a line the standard
-/// player is not drawing.
-/// Whether the home tab's calendar is the full-width ``StandaloneCalendarView``
-/// rather than the narrow ``CalendarView`` shown beside the music player. Only
-/// the standalone variant owns a month grid, and only it can spend extra height.
+/// Whether the home tab's calendar (``StandaloneCalendarView``, which owns a
+/// month grid and can spend extra height) is the one on screen.
 ///
 /// Mirrors ``NotchHomeView.shouldShowMusicPlayer``, which stays the layout's own
 /// source of truth because SwiftUI tracks its `@Default` reads for invalidation.
@@ -351,30 +304,6 @@ func standaloneCalendarActive() -> Bool {
 /// Which Home page is on screen, for sizing code that runs outside SwiftUI.
 enum HomePagingState {
     static var calendarPageIsCurrent = false
-}
-
-func inlineLyricsAdjustedNotchSize(
-    from baseSize: CGSize,
-    isHomeTabActive: Bool
-) -> CGSize {
-    // The same conditions `sideLyricsRequiredNotchWidth` tests, for the same
-    // reason: the extra line belongs to the standard player, so it is only
-    // owed when that player is on screen to draw it. Without the last two the
-    // notch grew for a line nobody could see whenever the player was switched
-    // off, or hidden by auto-hide with nothing playing.
-    guard isHomeTabActive,
-          !Defaults[.enableMinimalisticUI],
-          Defaults[.enableLyrics],
-          calendarShownBesidePlayer(),
-          Defaults[.showStandardMediaControls],
-          (!Defaults[.autoHideInactiveNotchMediaPlayer] || MusicManager.shared.hasActiveSession)
-    else {
-        return baseSize
-    }
-
-    var adjustedSize = baseSize
-    adjustedSize.height += inlineLyricsLineHeight
-    return adjustedSize
 }
 
 /// Header height the 200pt open notch was laid out for. The open header is as

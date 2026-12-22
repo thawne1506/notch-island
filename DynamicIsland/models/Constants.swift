@@ -1095,7 +1095,6 @@ extension Defaults.Keys {
     static let animationTransformOverrides = Key<[String: AnimationTransformConfig]>("animationTransformOverrides", default: [:])
     static let tileShowLabels = Key<Bool>("tileShowLabels", default: false)
     static let showCalendar = Key<Bool>("showCalendar", default: true)
-    static let showCalendarBesideMusicPlayer = Key<Bool>("showCalendarBesideMusicPlayer", default: true)
     /// A weather page at the end of Home's pages.
     static let showWeatherHomePage = Key<Bool>("showWeatherHomePage", default: true)
     /// A page of the user's open pull requests, from the GitHub CLI's sign-in.
