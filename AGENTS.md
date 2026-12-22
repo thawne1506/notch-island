@@ -13,7 +13,13 @@ tasks, AI-usage stats, clipboard, shelf, terminal and more. It is a fork of
 [Atoll](https://github.com/Ebullioscopic/Atoll) (itself from boring.notch),
 GPL-3.0, rebranded and detached from upstream.
 
-- Repository: https://github.com/thawne1506/notch-island (public), branch `main`.
+- Repository: https://github.com/thawne1506/notch-island (public), branch `main`,
+  git remote `origin`. Code, tags, GitHub Releases and the update feed all
+  live in this one repository; push only here.
+  - Never push or open PRs to upstream Atoll (`Ebullioscopic/Atoll`): the fork
+    is detached and has no upstream remote.
+  - `thawne1506/notch-island-releases` is archived (it served 3.1.1 only):
+    don't publish there.
 - Swift / SwiftUI, AppKit where SwiftUI can't reach. macOS 14.6 or later.
 - Release bundle id `com.thawne1506.notchisland`; Debug `com.thawne1506.notchisland.dev`.
 - Product name `NotchIsland.app`; the Xcode project and scheme are still `DynamicIsland`.
@@ -152,9 +158,18 @@ it compiles. In order:
    ```
    Add or update a test when you change parsing, sorting, sizing maths,
    migrations or other pure logic. Views are not unit-tested.
-3. **Relaunch the app** and use the feature as a user would (below).
+3. **Relaunch the app and drive it yourself with the mouse** (required for
+   every feature or fix, not optional): post synthetic clicks, drags and
+   keys (see "Driving the real app" below), take screenshots, and look at
+   them to confirm the feature works end to end. The owner's own test comes
+   after this, not instead of it.
    Check the states around it too: notch closed and open, hover in and out,
    with and without music playing, an empty list, a signed-out service.
+   **Create temporary test data when the feature needs it** (a calendar
+   event, a reminder, a clipboard item, a shelf file, a ClickUp/GitHub item
+   only if the owner agrees, since those are visible to others), name it so
+   it's clearly a test (e.g. "TEMP Notch Island test"), and **delete it when
+   done**. Say in the hand-off what you created and that it was removed.
 4. **Check what you might have broken nearby**: the notch still opens on
    hover and click, closes when the pointer leaves, tabs switch, the music
    controls respond.
@@ -193,6 +208,12 @@ Most checks happen on the running app.
 - `CGWindowListCopyWindowInfo` (owner name "Notch Island") shows the app's
   windows: the notch (layer 27), the pet/badge strip (layer 28, ignores the
   mouse), badge click panels (layer 29), Settings (layer 0).
+- Keep the helpers in the scratch folder: a `mouse` tool (move, down, up,
+  drag, info), a `keys` tool for typing, and a window lister. Rebuild them
+  if they are gone; they are a few dozen lines of Swift each.
+- Temporary calendar events and reminders can be made and deleted with
+  `osascript` against Calendar/Reminders (macOS asks the owner once for
+  access: ask them to click Allow).
 - The owner may be using the Mac while you test. Synthetic clicks and keys
   go to whatever is in front: check the frontmost app, and stop if the owner
   is active.
