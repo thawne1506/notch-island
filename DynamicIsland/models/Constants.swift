@@ -1648,7 +1648,7 @@ extension Defaults.Keys {
     static let enableMinimalisticUI = Key<Bool>("enableMinimalisticUI", default: false)
     
     // MARK: Lyrics Feature
-    static let enableLyrics = Key<Bool>("enableLyrics", default: false)
+    static let enableLyrics = Key<Bool>("enableLyrics", default: true)
 
     /// Whether the sung line is swept or simply lit.
     static let lyricHighlightStyle = Key<LyricHighlightStyle>("lyricHighlightStyle", default: .sweep)
@@ -1678,13 +1678,10 @@ extension Defaults.Keys {
     static let appleNotesLastSyncDate = Key<Date?>("appleNotesLastSyncDate", default: nil)
     
     // Helper to determine the default media controller based on macOS version
-    static var defaultMediaController: MediaControllerType {
-        if #available(macOS 15.4, *) {
-            return .appleMusic
-        } else {
-            return .nowPlaying
-        }
-    }
+    /// Now Playing follows whatever plays: a browser tab as well as the music
+    /// apps. Where it no longer works, the music manager falls back to Apple
+    /// Music by itself.
+    static var defaultMediaController: MediaControllerType { .nowPlaying }
     
     // Migration helper to convert from legacy enableGradient Boolean to new ProgressBarStyle enum
     static func migrateProgressBarStyle() {
@@ -1780,14 +1777,28 @@ extension Defaults.Keys {
         }
     }
 
-    static func migrateMusicControlSlots() {
+    /// Whether any of the settings the slots replaced was ever written. Read
+    /// before `migrateMusicAuxControls`, which writes one of them.
+    static var hasLegacyMusicControlSettings: Bool {
+        ["showShuffleAndRepeat", "showMediaOutputControl", "musicAuxLeftControl", "musicAuxRightControl"]
+            .contains { UserDefaults.standard.object(forKey: $0) != nil }
+    }
+
+    static func migrateMusicControlSlots(hadLegacySettings: Bool) {
         guard Defaults[.didMigrateMusicControlSlots] == false else { return }
+
+        // A new install has no older settings to carry over: it keeps the
+        // default row rather than being given the old five-slot one.
+        guard hadLegacySettings else {
+            Defaults[.didMigrateMusicControlSlots] = true
+            return
+        }
 
         let allowMediaOutput = Defaults[.showMediaOutputControl]
         let baseLayout: [MusicControlButton]
 
         if Defaults[.showShuffleAndRepeat] {
-            var slots = MusicControlButton.defaultLayout
+            var slots = MusicControlButton.legacyLayout
             let left = MusicControlButton(auxiliaryControl: Defaults[.musicAuxLeftControl])
             let right = MusicControlButton(auxiliaryControl: Defaults[.musicAuxRightControl])
             slots[0] = left

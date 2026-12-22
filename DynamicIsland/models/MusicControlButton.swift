@@ -44,7 +44,22 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
     /// version before the sixth slot saved keep their spacing.
     static let minimumSlotCount = 5
 
+    /// Every source gets the same row: skips of ten seconds either side of
+    /// the track buttons, then the output picker and the sleep timer.
     static let defaultLayout: [MusicControlButton] = [
+        .shuffle,
+        .seekBackward,
+        .trackBackward,
+        .playPause,
+        .trackForward,
+        .seekForward,
+        .mediaOutput,
+        .sleepTimer
+    ]
+
+    /// The five-slot row the settings before slots described, which the
+    /// migration from them fills in.
+    static let legacyLayout: [MusicControlButton] = [
         .shuffle,
         .trackBackward,
         .playPause,

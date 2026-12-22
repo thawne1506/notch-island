@@ -90,39 +90,10 @@ struct DynamicIslandHeader: View {
             .frame(width: 20, height: 20)
     }
 
-    var body: some View {
-        HStack(spacing: 0) {
-            HStack {
-                // With the tab bar on the left it is drawn beside the content
-                // instead, so the header keeps only its trailing controls.
-                if !enableMinimalisticUI && tabBarPosition == .top {
-                    let shouldShowTabs = coordinator.alwaysShowTabs || vm.notchState == .open || !shelfState.items.isEmpty
-                    if shouldShowTabs {
-                        TabSelectionView()
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(vm.notchState == .closed ? 0 : 1)
-            .blur(radius: vm.notchState == .closed ? 20 : 0)
-            .animation(.smooth.delay(0.1), value: vm.notchState)
-            .zIndex(2)
-            .padding(8)
-
-            if vm.notchState == .open {
-                let spacerWidth = min(vm.closedNotchSize.width, 300)
-                Rectangle()
-                    .fill(enableMinimalisticUI ? .clear : (NSScreen.screen(named: coordinator.selectedScreen)?.safeAreaInsets.top ?? 0 > 0 ? .black : .clear))
-                    .frame(width: spacerWidth)
-                    .mask {
-                        NotchShape()
-                    }
-            }
-
-            // 30pt targets sitting 4pt apart read as one run of buttons rather
-            // than as separate ones; 8 is the gap Apple leaves between controls
-            // of this size.
-            HStack(spacing: 8) {
+    /// The header's trailing buttons and battery.
+    @ViewBuilder
+    private func trailingControls(spacing: CGFloat, showsTemperature: Bool) -> some View {
+        HStack(spacing: spacing) {
                 if vm.notchState == .open && !enableMinimalisticUI {
                     // The camera page, opened from here rather than the tab bar.
                     if enableCameraTab && webcamManager.cameraAvailable {
@@ -405,10 +376,51 @@ struct DynamicIslandHeader: View {
                             levelBattery: batteryModel.levelBattery,
                             maxCapacity: batteryModel.maxCapacity,
                             timeToFullCharge: batteryModel.timeToFullCharge,
-                            isForNotification: false
+                            isForNotification: false,
+                            showsTemperature: showsTemperature
                         )
                     }
                 }
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            HStack {
+                // With the tab bar on the left it is drawn beside the content
+                // instead, so the header keeps only its trailing controls.
+                if !enableMinimalisticUI && tabBarPosition == .top {
+                    let shouldShowTabs = coordinator.alwaysShowTabs || vm.notchState == .open || !shelfState.items.isEmpty
+                    if shouldShowTabs {
+                        TabSelectionView()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(vm.notchState == .closed ? 0 : 1)
+            .blur(radius: vm.notchState == .closed ? 20 : 0)
+            .animation(.smooth.delay(0.1), value: vm.notchState)
+            .zIndex(2)
+            .padding(8)
+
+            if vm.notchState == .open {
+                let spacerWidth = min(vm.closedNotchSize.width, 300)
+                Rectangle()
+                    .fill(enableMinimalisticUI ? .clear : (NSScreen.screen(named: coordinator.selectedScreen)?.safeAreaInsets.top ?? 0 > 0 ? .black : .clear))
+                    .frame(width: spacerWidth)
+                    .mask {
+                        NotchShape()
+                    }
+            }
+
+            // The trailing half ends where the notch does, so on a narrow
+            // screen it gives up room rather than run past the edge: first the
+            // gaps, then the CPU temperature. 8 is the gap Apple leaves between
+            // 30pt controls; 4 still reads as one run of buttons.
+            ViewThatFits(in: .horizontal) {
+                trailingControls(spacing: 8, showsTemperature: true)
+                trailingControls(spacing: 4, showsTemperature: true)
+                trailingControls(spacing: 4, showsTemperature: false)
             }
             .font(.system(.headline, design: .rounded))
             .frame(maxWidth: .infinity, alignment: .trailing)

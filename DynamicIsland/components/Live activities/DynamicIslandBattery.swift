@@ -443,6 +443,8 @@ struct DynamicIslandBatteryView: View {
     var maxCapacity: Float = 0
     var timeToFullCharge: Int = 0
     @State var isForNotification: Bool = false
+    /// Off when the header is too narrow for the CPU temperature as well.
+    var showsTemperature: Bool = true
     
     @State private var showPopupMenu: Bool = false
     @State private var isPressed: Bool = false
@@ -453,7 +455,7 @@ struct DynamicIslandBatteryView: View {
 
     var body: some View {
         HStack {
-            if showCPUTemperature && !isForNotification {
+            if showCPUTemperature && showsTemperature && !isForNotification {
                 CPUTemperatureLabel()
             }
             // The number goes in one place or the other, never both.

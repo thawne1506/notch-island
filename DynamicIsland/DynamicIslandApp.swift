@@ -777,8 +777,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // Migrate legacy progress bar settings
         Defaults.Keys.migrateProgressBarStyle()
+        let hadLegacyMusicControls = Defaults.Keys.hasLegacyMusicControlSettings
         Defaults.Keys.migrateMusicAuxControls()
-        Defaults.Keys.migrateMusicControlSlots()
+        Defaults.Keys.migrateMusicControlSlots(hadLegacySettings: hadLegacyMusicControls)
         Defaults.Keys.migrateCapsLockTintMode()
         Defaults.Keys.migrateThirdPartyDDCIntegration()
         Defaults.Keys.migrateAIProviderKeysToKeychain()

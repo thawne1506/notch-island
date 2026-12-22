@@ -895,9 +895,22 @@ struct SettingsView: View {
                 searchField
                 if showSuggestions {
                     suggestionList
+                } else if showsNoResults {
+                    // Said outright: an empty list looked like a search that
+                    // didn't work at all.
+                    Text("No matching settings")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .transition(.opacity)
                 }
             }
             .animation(.easeInOut(duration: 0.15), value: showSuggestions)
+        }
+
+        private var showsNoResults: Bool {
+            isFocused && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && suggestions.isEmpty
         }
 
         private var showSuggestions: Bool {
@@ -1005,12 +1018,18 @@ struct SettingsView: View {
     private func searchEntries(matching query: String) -> [SettingsSearchEntry] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        let words = trimmed.split(whereSeparator: \.isWhitespace).map(String.init)
 
         return settingsSearchIndex
             .filter { availableTabs.contains($0.tab) }
             .filter { entry in
-                entry.title.localizedCaseInsensitiveContains(trimmed) ||
-                entry.keywords.contains { $0.localizedCaseInsensitiveContains(trimmed) }
+                // Word by word, in any order: "AI usage" finds "Enable LLM
+                // Usage Monitor" through its "ai" keyword and its title, where
+                // the whole phrase matched nothing.
+                let haystack = [entry.title, entry.tab.title] + entry.keywords
+                return words.allSatisfy { word in
+                    haystack.contains { $0.localizedCaseInsensitiveContains(word) }
+                }
             }
     }
 

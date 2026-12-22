@@ -49,15 +49,11 @@ enum UpdateChannel: String, CaseIterable, Identifiable, Codable, Defaults.Serial
         }
     }
 
+    /// Updates are published to a public repository of their own, since the
+    /// source repository is private. It has a single feed, so every channel
+    /// reads it.
     var feedURL: URL {
-        let base = "https://raw.githubusercontent.com/thawne1506/notch-island/main/Updates"
-        switch self {
-        case .stable:  return URL(string: "\(base)/appcast.xml")!
-        case .beta:    return URL(string: "\(base)/appcast-beta.xml")!
-        case .alpha:   return URL(string: "\(base)/appcast-alpha.xml")!
-        case .nightly: return URL(string: "\(base)/appcast-nightly.xml")!
-        case .dev:     return URL(string: "\(base)/appcast-nightly.xml")!
-        }
+        URL(string: "https://raw.githubusercontent.com/thawne1506/notch-island-releases/main/appcast.xml")!
     }
 
     /// A color used for the channel badge in the UI.
