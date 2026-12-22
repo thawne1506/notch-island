@@ -4446,6 +4446,15 @@ struct About: View {
                     Text("Version info")
                 }
 
+                // Updates come from the public releases repository.
+                UpdaterSettingsView(updater: updaterController.updater)
+
+                HStack {
+                    Spacer(minLength: 0)
+                    CheckForUpdatesView(updater: updaterController.updater)
+                    Spacer(minLength: 0)
+                }
+
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
                     Button {
