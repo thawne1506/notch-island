@@ -65,26 +65,37 @@ extension View {
 struct NotchSwipeNavigator: NSViewRepresentable {
     /// Returns whether the swipe was used.
     let onSwipe: (NotchSwipeDirection) -> Bool
+    /// Two fingers resting on the trackpad over the view, still, for
+    /// `holdDuration`.
+    var onHold: (() -> Void)? = nil
 
     func makeNSView(context: Context) -> NSView {
-        let view = NSView()
+        let view = NotchPassthroughView()
         context.coordinator.install(on: view)
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
         context.coordinator.onSwipe = onSwipe
+        context.coordinator.onHold = onHold
     }
 
     static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
         coordinator.remove()
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(onSwipe: onSwipe) }
+    func makeCoordinator() -> Coordinator {
+        let coordinator = Coordinator(onSwipe: onSwipe)
+        coordinator.onHold = onHold
+        return coordinator
+    }
 
     @MainActor final class Coordinator {
         var onSwipe: (NotchSwipeDirection) -> Bool
+        var onHold: (() -> Void)?
         private weak var view: NSView?
+        private var holdTask: Task<Void, Never>?
+        private let holdDuration: Duration = .seconds(2)
         private var localMonitor: Any?
         private var globalMonitor: Any?
         private var lastTimestamp: TimeInterval = 0
@@ -126,6 +137,8 @@ struct NotchSwipeNavigator: NSViewRepresentable {
         }
 
         private func reset() {
+            holdTask?.cancel()
+            holdTask = nil
             axis = nil
             dx = 0
             dy = 0
@@ -150,8 +163,20 @@ struct NotchSwipeNavigator: NSViewRepresentable {
             if phase.contains(.began) || phase.contains(.mayBegin) {
                 reset()
                 tracking = isPointerOverView(event)
+                // Fingers that touch down and rest send `mayBegin` and nothing
+                // more until they move (`began`) or lift (`cancelled`).
+                if phase.contains(.mayBegin), tracking, let onHold {
+                    holdTask = Task { @MainActor [holdDuration] in
+                        try? await Task.sleep(for: holdDuration)
+                        guard !Task.isCancelled else { return }
+                        onHold()
+                    }
+                }
                 return
             }
+            // Moving fingers are a swipe, not a hold.
+            holdTask?.cancel()
+            holdTask = nil
             guard tracking, !fired, phase.contains(.changed) else { return }
 
             // With natural scrolling the deltas already follow the fingers;
@@ -218,24 +243,50 @@ enum NotchPageIcon: Equatable {
 /// A short column of page icons in its own column beside the Home pages. Each
 /// icon is a button too, for a mouse with no trackpad.
 struct NotchPageDots: View {
-    let icons: [NotchPageIcon]
+    /// Each page's id and icon, top to bottom.
+    let pages: [(id: String, icon: NotchPageIcon)]
     @Binding var selection: Int
+    /// While arranging, the icons drag into a new order and a click finishes.
+    var isArranging = false
+    var reorder: ([String]) -> Void = { _ in }
+    var finishArranging: () -> Void = {}
+    @StateObject private var drag = NotchArrangeDrag()
 
     var body: some View {
+        let ids = pages.map(\.id)
         VStack(spacing: 4) {
-            ForEach(Array(icons.enumerated()), id: \.offset) { index, icon in
+            ForEach(Array(pages.enumerated()), id: \.element.id) { index, page in
                 Button {
-                    withAnimation(DynamicIslandViewModel.homePageAnimation) { selection = index }
+                    if isArranging {
+                        finishArranging()
+                    } else {
+                        withAnimation(DynamicIslandViewModel.homePageAnimation) { selection = index }
+                    }
                 } label: {
-                    icon.image(size: index == selection ? 12 : 10)
-                        .foregroundStyle(Color.white.opacity(index == selection ? 0.95 : 0.35))
+                    page.icon.image(size: index == selection ? 12 : 10)
+                        .foregroundStyle(Color.white.opacity(index == selection || isArranging ? 0.95 : 0.35))
                         .frame(width: 15, height: 15)
                         .padding(1)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .notchArrangeable(
+                    id: page.id,
+                    space: "notch-pages",
+                    isArranging: isArranging,
+                    outline: CGSize(width: 19, height: 19),
+                    drag: drag
+                )
             }
         }
+        .notchArrangeList(
+            ids: ids,
+            axis: .vertical,
+            space: "notch-pages",
+            isArranging: isArranging,
+            drag: drag,
+            reorder: reorder
+        )
         .animation(.smooth(duration: 0.3), value: selection)
     }
 }

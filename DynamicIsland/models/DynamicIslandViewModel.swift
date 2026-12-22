@@ -58,6 +58,24 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     /// A Home page to turn to once Home is on screen, by `HomePage.key`:
     /// set when a badge beside the closed notch is clicked.
     @Published var requestedHomePage: String?
+    /// Whether the tabs and Home's pages are being dragged into a new order,
+    /// started by holding two fingers on the trackpad over the open notch.
+    @Published var isArrangingLayout = false
+    /// Where things can be dragged while arranging, in window coordinates:
+    /// a click anywhere else on the notch finishes.
+    @Published var arrangeDragAreas: [String: CGRect] = [:]
+
+    func startArranging() {
+        guard notchState == .open, !isArrangingLayout else { return }
+        // A short buzz under the fingers holding the trackpad, as on a phone.
+        TrackpadHaptics.buzz()
+        withAnimation(.spring(duration: 0.3)) { isArrangingLayout = true }
+    }
+
+    func finishArranging() {
+        guard isArrangingLayout else { return }
+        withAnimation(.spring(duration: 0.3)) { isArrangingLayout = false }
+    }
     /// Bumped when the calendar page comes on or leaves the screen, since
     /// that page may need a taller notch than the others.
     @Published private(set) var homeCalendarPageGeneration = 0
@@ -583,6 +601,7 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     }
 
     func close() {
+        isArrangingLayout = false
         returnKeyboardFocusIfNeeded()
         let targetSize = getClosedNotchSize(screen: screen)
         notchSize = targetSize

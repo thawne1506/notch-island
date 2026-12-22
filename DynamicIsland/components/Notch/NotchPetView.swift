@@ -1615,6 +1615,9 @@ final class NotchBadgeHitController {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
+        // Said outright: left to the window server, a window that draws
+        // nothing lets every click through, and the badge did nothing.
+        panel.ignoresMouseEvents = false
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]

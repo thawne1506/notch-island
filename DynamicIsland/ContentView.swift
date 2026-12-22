@@ -812,7 +812,18 @@ struct ContentView: View {
             }
             .conditionalModifier(interactionsEnabled && Defaults[.enableGestures]) { view in
                 view.background {
-                    NotchSwipeNavigator(onSwipe: handleNotchSwipe)
+                    NotchSwipeNavigator(onSwipe: handleNotchSwipe) {
+                        // Two fingers held still on the open notch: arrange tabs and pages.
+                        if vm.notchState == .open { vm.startArranging() }
+                    }
+                }
+            }
+            .conditionalModifier(interactionsEnabled) { view in
+                view.background {
+                    // Or a click held still on it.
+                    NotchLongPressDetector {
+                        if vm.notchState == .open { vm.startArranging() }
+                    }
                 }
             }
             .conditionalModifier(interactionsEnabled) { view in
@@ -969,21 +980,6 @@ struct ContentView: View {
                 syncStickyTerminalOutsideClickMonitor()
             }
             .sensoryFeedback(.alignment, trigger: haptics)
-            .contextMenu {
-                Button("Settings") {
-                    SettingsWindowController.shared.showWindow()
-                }
-//                Button("Edit") { // Doesnt work....
-//                    let dn = DynamicNotch(content: EditPanelView())
-//                    dn.toggle()
-//                }
-//                #if DEBUG
-//                .disabled(false)
-//                #else
-//                .disabled(true)
-//                #endif
-//                .keyboardShortcut("E", modifiers: .command)
-            }
     }
 
     private var rootBodyView: some View {
@@ -1595,6 +1591,10 @@ struct ContentView: View {
               .blur(radius: abs(gestureProgress) > 0.3 ? min(abs(gestureProgress), 8) : 0)
               .opacity(abs(gestureProgress) > 0.3 ? min(abs(gestureProgress * 2), 0.8) : 1)
               .animation(reduceMotion ? .easeOut(duration: 0.15) : DynamicIslandViewModel.homePageAnimation, value: coordinator.currentView)
+          }
+          .overlay { NotchArrangeFinishLayer(vm: vm) }
+          .onChange(of: vm.isArrangingLayout) { _, _ in
+              syncStickyTerminalOutsideClickMonitor()
           }
       }
 
@@ -2623,7 +2623,8 @@ struct ContentView: View {
     /// behavior, so the monitor is not installed; it is re-synced on hover-out.
     private func syncStickyTerminalOutsideClickMonitor() {
         guard vm.notchState == .open,
-              coordinator.currentView == .terminal || coordinator.currentView == .camera || isLeavingCameraTab,
+              coordinator.currentView == .terminal || coordinator.currentView == .camera || isLeavingCameraTab
+                || vm.isArrangingLayout,
               !isHovering else {
             removeStickyTerminalClickMonitor()
             return
@@ -2920,6 +2921,8 @@ struct ContentView: View {
         (Defaults[.terminalStickyMode] && coordinator.currentView == .terminal)
             || coordinator.currentView == .camera
             || isLeavingCameraTab
+            // Arranging stays open until a click: on the notch to finish, outside to close.
+            || vm.isArrangingLayout
     }
     
     // Helper to prevent rapid haptic feedback

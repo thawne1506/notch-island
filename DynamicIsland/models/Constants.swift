@@ -1120,6 +1120,11 @@ extension Defaults.Keys {
     static let clickupStatusFilter = Key<[String]>("clickupStatusFilter", default: [])
     /// How the ClickUp page orders tasks when it opens: a `ClickUpSortOrder`
     /// raw value, and which way round.
+    /// The order of the notch's tabs, by tab id, as arranged by dragging;
+    /// empty for the built-in order.
+    static let notchTabOrder = Key<[String]>("notchTabOrder", default: [])
+    /// The order of Home's pages, by `HomePage.key`, as arranged by dragging.
+    static let homePageOrder = Key<[String]>("homePageOrder", default: [])
     static let clickupDefaultSort = Key<String>("clickupDefaultSort", default: "due")
     static let clickupDefaultSortAscending = Key<Bool>("clickupDefaultSortAscending", default: true)
     static let showNotchPet = Key<Bool>("showNotchPet", default: true)

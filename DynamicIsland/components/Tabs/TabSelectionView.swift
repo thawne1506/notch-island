@@ -70,6 +70,12 @@ struct TabSelectionView: View {
     @Default(.gestureSensitivity) private var gestureSensitivity
     @EnvironmentObject private var vm: DynamicIslandViewModel
     @Namespace var animation
+    /// The order the tabs were dragged into, by id.
+    @Default(.notchTabOrder) private var tabOrder
+    @StateObject private var arrangeDrag = NotchArrangeDrag()
+    /// The order while dragging, set inside the swap's animation: the saved
+    /// order reaches the view later, outside it, so tabs jumped into place.
+    @State private var liveTabOrder: [String]?
 
     /// Which tab the pointer is currently resting on, when hover switching is on.
     @State private var hoveredTabID: String?
@@ -94,7 +100,12 @@ struct TabSelectionView: View {
     /// The tab step a swipe asked for, applied in `onChange` so it reads the current tabs.
     @State private var requestedSwipeStep: Int?
     
+    /// The tabs in the order they were arranged in.
     private var tabs: [TabModel] {
+        notchArranged(builtInTabs, order: liveTabOrder ?? tabOrder, id: \.id)
+    }
+
+    private var builtInTabs: [TabModel] {
         var tabsArray: [TabModel] = []
 
         if coordinator.availableStandardTabs.contains(.home) {
@@ -154,8 +165,9 @@ struct TabSelectionView: View {
         } else {
             // Clipping a column to a capsule would cut the first and last icon,
             // so the shape stays with the row it was drawn for.
+            // Not while arranging: the outlines and the lifted tab reach past it.
             tabStack(vertical: false)
-                .clipShape(Capsule())
+                .clipShape(vm.isArrangingLayout ? AnyShape(Rectangle().inset(by: -20)) : AnyShape(Capsule()))
         }
     }
 
@@ -183,15 +195,24 @@ struct TabSelectionView: View {
                             .fill((tab.accentColor ?? Color(nsColor: .secondarySystemFill)).opacity(0.25))
                             .shadow(color: (tab.accentColor ?? .clear).opacity(0.4), radius: 8)
                             .matchedGeometryEffect(id: "capsule", in: animation)
-                    } else {
+                    } else if !vm.isArrangingLayout {
+                        // Not while arranging: every tab sharing the one id
+                        // made the tabs being moved jump and fade.
                         Capsule()
                             .fill(Color.clear)
                             .matchedGeometryEffect(id: "capsule", in: animation)
                             .hidden()
                     }
                 }
+                .notchArrangeable(
+                    id: tab.id,
+                    space: "notch-tabs",
+                    isArranging: vm.isArrangingLayout,
+                    outline: CGSize(width: 28, height: 22),
+                    drag: arrangeDrag
+                )
                 .onHover { inside in
-                    guard tabSwitchOnHover else { return }
+                    guard tabSwitchOnHover, !vm.isArrangingLayout else { return }
                     if inside {
                         hoveredTabID = tab.id
                     } else if hoveredTabID == tab.id {
@@ -200,6 +221,21 @@ struct TabSelectionView: View {
                 }
             }
         }
+        .notchArrangeList(
+            ids: tabs.map(\.id),
+            axis: vertical ? .vertical : .horizontal,
+            space: "notch-tabs",
+            isArranging: vm.isArrangingLayout,
+            drag: arrangeDrag
+        ) { reordered in
+            let merged = notchMergedOrder(visible: reordered, previous: tabOrder)
+            liveTabOrder = merged
+            tabOrder = merged
+        }
+        .onChange(of: vm.isArrangingLayout) { _, arranging in
+            if !arranging { liveTabOrder = nil }
+        }
+        .notchArrangeHitArea("tabs", vm: vm)
 
         return Group {
             if vertical {
@@ -238,6 +274,7 @@ struct TabSelectionView: View {
         .task(id: hoveredTabID) {
             guard tabSwitchOnHover,
                   hoverArmed,
+                  !vm.isArrangingLayout,
                   let hoveredTabID,
                   let tab = tabs.first(where: { $0.id == hoveredTabID }),
                   !isSelected(tab)
@@ -287,6 +324,7 @@ struct TabSelectionView: View {
     }
 
     private func selectAdjacentTab(step: Int) {
+        guard !vm.isArrangingLayout else { return }
         let tabs = tabs
         guard let index = tabs.firstIndex(where: { isSelected($0) }) else { return }
         let target = index + step
@@ -295,6 +333,11 @@ struct TabSelectionView: View {
     }
 
     private func select(_ tab: TabModel) {
+        // While arranging, a click on a tab finishes instead.
+        if vm.isArrangingLayout {
+            vm.finishArranging()
+            return
+        }
         if tab.view == .extensionExperience {
             coordinator.selectedExtensionExperienceID = tab.experienceID
         }

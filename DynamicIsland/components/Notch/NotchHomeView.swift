@@ -964,6 +964,10 @@ struct NotchHomeView: View {
     @Default(.showWeatherHomePage) private var showWeatherHomePage
     @Default(.showGitHubHomePage) private var showGitHubHomePage
     @Default(.showClickUpHomePage) private var showClickUpHomePage
+    /// The order Home's pages were dragged into, by key.
+    @Default(.homePageOrder) private var homePageOrder
+    /// The order while dragging, set inside the swap's animation.
+    @State private var liveHomePageOrder: [String]?
     @Default(.lyricsPanelWidth) private var lyricsPanelWidth
     @Default(.lyricsPanelOffset) private var lyricsPanelOffset
     @State private var showCalendarDeferred = false
@@ -1030,7 +1034,7 @@ struct NotchHomeView: View {
         if showWeatherHomePage { pages.append(.weather) }
         if showGitHubHomePage { pages.append(.github) }
         if showClickUpHomePage { pages.append(.clickup) }
-        return pages
+        return notchArranged(pages, order: liveHomePageOrder ?? homePageOrder, id: \.key)
     }
 
     private var showsPagedHome: Bool {
@@ -1129,9 +1133,23 @@ struct NotchHomeView: View {
 
             // The page icons get a column of their own, so they never sit on
             // a page's controls. It reaches 4pt into the home view's margin.
-            NotchPageDots(icons: pages.map(\.icon), selection: $vm.homePage)
-                .frame(width: Self.pageIconColumnWidth - Self.pageIconColumnSpacing)
-                .offset(x: 4)
+            NotchPageDots(
+                pages: pages.map { ($0.key, $0.icon) },
+                selection: $vm.homePage,
+                isArranging: vm.isArrangingLayout,
+                reorder: { keys in
+                    let merged = notchMergedOrder(visible: keys, previous: homePageOrder)
+                    liveHomePageOrder = merged
+                    homePageOrder = merged
+                },
+                finishArranging: { vm.finishArranging() }
+            )
+            .notchArrangeHitArea("home-pages", vm: vm)
+            .onChange(of: vm.isArrangingLayout) { _, arranging in
+                if !arranging { liveHomePageOrder = nil }
+            }
+            .frame(width: Self.pageIconColumnWidth - Self.pageIconColumnSpacing)
+            .offset(x: 4)
         }
         .onAppear {
             vm.homePageCount = pages.count
