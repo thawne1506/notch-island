@@ -1126,7 +1126,7 @@ extension Defaults.Keys {
     static let homePageOrder = Key<[String]>("homePageOrder", default: [])
     static let clickupDefaultSort = Key<String>("clickupDefaultSort", default: "due")
     static let clickupDefaultSortAscending = Key<Bool>("clickupDefaultSortAscending", default: true)
-    static let showNotchPet = Key<Bool>("showNotchPet", default: true)
+    static let showNotchPet = Key<Bool>("showNotchPet", default: false)
     static let notchPetSpecies = Key<NotchPetSpecies>("notchPetSpecies", default: .monkey)
     /// Multiplier on how fast the notch pet crawls.
     static let notchPetSpeed = Key<Double>("notchPetSpeed", default: 1.0)
@@ -1637,6 +1637,7 @@ extension Defaults.Keys {
     static let capsLockIndicatorUseGreenColor = Key<Bool>("capsLockIndicatorUseGreenColor", default: false) // Legacy toggle
     static let capsLockIndicatorTintMode = Key<CapsLockIndicatorTintMode>("capsLockIndicatorTintMode", default: .white)
     static let didMigrateCapsLockTintMode = Key<Bool>("didMigrateCapsLockTintMode", default: false)
+    static let didMigrateLyricsOnByDefault = Key<Bool>("didMigrateLyricsOnByDefault", default: false)
     static let didMigrateClipboardShortcutToV = Key<Bool>("didMigrateClipboardShortcutToV", default: false)
     static let showCapsLockLabel = Key<Bool>("showCapsLockLabel", default: false)
     
@@ -1781,6 +1782,15 @@ extension Defaults.Keys {
     static var hasLegacyMusicControlSettings: Bool {
         ["showShuffleAndRepeat", "showMediaOutputControl", "musicAuxLeftControl", "musicAuxRightControl"]
             .contains { UserDefaults.standard.object(forKey: $0) != nil }
+    }
+
+    /// Up to 3.1.4, the first-launch profile picker turned lyrics off for
+    /// every profile, so new installs never saw the lyrics on by default.
+    /// Turns them on once for those installs; a later choice is kept.
+    static func migrateLyricsOnByDefault() {
+        guard !Defaults[.didMigrateLyricsOnByDefault] else { return }
+        Defaults[.enableLyrics] = true
+        Defaults[.didMigrateLyricsOnByDefault] = true
     }
 
     static func migrateMusicControlSlots(hadLegacySettings: Bool) {

@@ -201,7 +201,6 @@ func applyProfileSettings(_ profiles: Set<String>) {
         Defaults[.enableTimerFeature] = true
         Defaults[.inlineHUD] = true
         Defaults[.enableScreenAssistant] = false
-        Defaults[.enableLyrics] = false
     }
     
     // Student Profile Settings
@@ -230,9 +229,6 @@ func applyProfileSettings(_ profiles: Set<String>) {
     // Common settings for all profiles
     Defaults[.menubarIcon] = true
     Defaults[.enableHaptics] = true
-    
-    // Lyrics disabled by default for all profiles
-    Defaults[.enableLyrics] = false
     
     // Weather widget defaults to inline style
     Defaults[.lockScreenWeatherWidgetStyle] = .inline

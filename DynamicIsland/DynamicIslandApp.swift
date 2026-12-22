@@ -753,6 +753,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Run from Downloads, the app can't update itself: offer to move it.
+        DispatchQueue.main.async { ApplicationsFolderMover.offerIfNeeded() }
         // Starts polling the user's pull requests for the GitHub page and badge.
         _ = GitHubPRManager.shared
         // Starts polling the ClickUp tasks assigned to the user, when the page is on.
@@ -780,6 +782,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let hadLegacyMusicControls = Defaults.Keys.hasLegacyMusicControlSettings
         Defaults.Keys.migrateMusicAuxControls()
         Defaults.Keys.migrateMusicControlSlots(hadLegacySettings: hadLegacyMusicControls)
+        Defaults.Keys.migrateLyricsOnByDefault()
         Defaults.Keys.migrateCapsLockTintMode()
         Defaults.Keys.migrateThirdPartyDDCIntegration()
         Defaults.Keys.migrateAIProviderKeysToKeychain()

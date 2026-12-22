@@ -5,7 +5,14 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- The pixel pet beside the notch is off by default; turn it on in Settings if you want it.
+
+### Fixed
+- Lyrics are on for new installs, as intended: the first-launch setup turned them off. Installs that got them switched off that way have them turned on once by this update.
+
+### Added
+- Opened from Downloads or anywhere outside Applications, the app offers to move itself into the Applications folder and reopen, so in-app updates work. If an update is found while it still runs from there, it offers the move instead of failing.
 
 ## 3.1.4 (22-12-2026)
 
