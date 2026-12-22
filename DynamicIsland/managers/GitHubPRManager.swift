@@ -43,6 +43,8 @@ struct GitHubPullRequest: Codable, Equatable, Identifiable {
     let lastCommentAuthor: String?
     let lastReviewAuthor: String?
     let lastReviewState: String?
+    /// Optional: pull requests saved before it was kept have none.
+    var createdAt: Date? = nil
 }
 
 /// An unread thread from the user's GitHub notifications inbox.
@@ -476,7 +478,7 @@ final class GitHubPRManager: ObservableObject {
         login
         pullRequests(first: 40, orderBy: {field: UPDATED_AT, direction: DESC}) {
           nodes {
-            id number title url isDraft state updatedAt reviewDecision
+            id number title url isDraft state createdAt updatedAt reviewDecision
             repository { nameWithOwner }
             comments(last: 1) { totalCount nodes { author { login } } }
             reviews(last: 1) { totalCount nodes { author { login } state } }
@@ -542,7 +544,8 @@ final class GitHubPRManager: ObservableObject {
                 reviewCount: node.reviews.totalCount,
                 lastCommentAuthor: node.comments.nodes.first?.author?.login,
                 lastReviewAuthor: node.reviews.nodes.first?.author?.login,
-                lastReviewState: node.reviews.nodes.first?.state
+                lastReviewState: node.reviews.nodes.first?.state,
+                createdAt: node.createdAt
             )
         }
         return GitHubQueryResult(login: viewer.login, pullRequests: pullRequests)
@@ -558,6 +561,7 @@ final class GitHubPRManager: ObservableObject {
         struct Node: Decodable {
             let id: String
             let number: Int
+            let createdAt: Date?
             let title: String
             let url: String
             let isDraft: Bool

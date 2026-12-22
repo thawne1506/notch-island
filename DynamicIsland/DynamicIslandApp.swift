@@ -755,6 +755,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Starts polling the user's pull requests for the GitHub page and badge.
         _ = GitHubPRManager.shared
+        // Starts polling the ClickUp tasks assigned to the user, when the page is on.
+        _ = ClickUpTaskManager.shared
         let userInfo: [String: Any] = [
             AtollDistributedNotifications.UserInfoKey.sourcePID: NSNumber(value: ProcessInfo.processInfo.processIdentifier)
         ]

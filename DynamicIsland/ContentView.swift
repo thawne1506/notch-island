@@ -86,7 +86,6 @@ struct ContentView: View {
     @Default(.enableReminderLiveActivity) var enableReminderLiveActivity
     @Default(.enableTimerFeature) var enableTimerFeature
     @Default(.timerDisplayMode) var timerDisplayMode
-    @Default(.enableHorizontalMusicGestures) var enableHorizontalMusicGestures
     @Default(.reminderPresentationStyle) var reminderPresentationStyle
     @Default(.timerShowsCountdown) var timerShowsCountdown
     @Default(.timerShowsProgress) var timerShowsProgress
@@ -222,7 +221,6 @@ struct ContentView: View {
     @State private var isHoveringClosedMusicWaveformControl: Bool = false
 
     @State private var gestureProgress: CGFloat = .zero
-    @State private var skipGestureActiveDirection: MusicManager.SkipDirection?
     @State private var isMusicControlWindowVisible = false
     @State private var pendingMusicControlTask: Task<Void, Never>?
     @State private var musicControlHideTask: Task<Void, Never>?
@@ -718,6 +716,7 @@ struct ContentView: View {
             && musicManager.hasActiveSession
             && !showsWeatherBackdrop
             && !vm.homeGitHubPageIsCurrent
+            && !vm.homeClickUpPageIsCurrent
     }
 
     /// The weather page paints its sky across the whole open notch.
@@ -838,12 +837,6 @@ struct ContentView: View {
                             .panGesture(direction: .down) { translation, phase in
                                 handleDownGesture(translation: translation, phase: phase)
                             }
-                            .panGesture(direction: .left) { translation, phase in
-                                handleSkipGesture(direction: .forward, translation: translation, phase: phase)
-                            }
-                            .panGesture(direction: .right) { translation, phase in
-                                handleSkipGesture(direction: .backward, translation: translation, phase: phase)
-                            }
                     }
             }
             .conditionalModifier((Defaults[.closeGestureEnabled] || Defaults[.reverseScrollGestures]) && Defaults[.enableGestures] && interactionsEnabled) { view in
@@ -902,8 +895,7 @@ struct ContentView: View {
                         coordinator.currentView = .home
                     }
                     isLeavingCameraTab = false
-                    // Reopen Home on the music, not wherever it was left.
-                    vm.homePage = 0
+                    // Home reopens on the page it was left on.
                 } else {
                     // Install the outside-click monitor for terminal opens that don't
                     // change `currentView` (e.g. shortcut re-opening with the terminal
@@ -914,6 +906,18 @@ struct ContentView: View {
             .onChange(of: vm.isBatteryPopoverActive) { _, newPopoverState in
                 runAfter(0.1) {
                     if !newPopoverState && !isHovering && vm.notchState == .open && !shouldPreventAutoClose() {
+                        vm.close()
+                    }
+                }
+            }
+            .onChange(of: vm.isMediaOutputPopoverActive) { _, newPopoverState in
+                // The Home pages' pickers (ClickUp, GitHub, weather, output
+                // device). Moving onto a popover leaves the notch, and that exit
+                // is held while the popover is up; once it is dismissed with the
+                // pointer still outside, nothing else would close the notch.
+                runAfter(0.1) {
+                    if !newPopoverState && !isHovering && vm.notchState == .open
+                        && !isMouseOverOpenNotchHitArea() && !shouldPreventAutoClose() {
                         vm.close()
                     }
                 }
@@ -3072,49 +3076,6 @@ struct ContentView: View {
         }
     }
 
-    private func handleSkipGesture(direction: MusicManager.SkipDirection, translation: CGFloat, phase: NSEvent.Phase) {
-        if phase == .ended {
-            skipGestureActiveDirection = nil
-            return
-        }
-
-        guard canPerformSkipGesture() else {
-            skipGestureActiveDirection = nil
-            return
-        }
-
-        if skipGestureActiveDirection == nil && translation > Defaults[.gestureSensitivity] {
-            let effectiveDirection: MusicManager.SkipDirection
-            if Defaults[.reverseSwipeGestures] {
-                effectiveDirection = direction == .forward ? .backward : .forward
-            } else {
-                effectiveDirection = direction
-            }
-            skipGestureActiveDirection = effectiveDirection
-
-            if Defaults[.enableHaptics] {
-                triggerHapticIfAllowed()
-            }
-
-            musicManager.handleSkipGesture(direction: effectiveDirection)
-        }
-    }
-
-    private func canPerformSkipGesture() -> Bool {
-        // In the open notch a sideways swipe changes tab instead
-        // (`handleNotchSwipe`); skipping by swipe stays on the closed notch.
-        let canSkipInClosedMusic = !Defaults[.openNotchOnHover] && isClosedMusicGestureContext
-
-        return enableHorizontalMusicGestures
-            && canSkipInClosedMusic
-            && (!musicManager.isPlayerIdle || musicManager.bundleIdentifier != nil)
-            && !lockScreenManager.isLocked
-            && !hasAnyActivePopovers()
-            && !vm.isHoveringCalendar
-            && !vm.isHoveringSwipeableTabBar
-            && !vm.isScrollGestureActive
-    }
-
     private func handleMusicControlPlaybackChange(isPlaying: Bool) {
         guard musicControlWindowEnabled else { return }
 
@@ -3341,8 +3302,6 @@ struct ContentView: View {
         let isPlaying: Bool
         let isPlayerIdle: Bool
         let bundleIdentifier: String?
-        let skipBehavior: String
-        let skipGestureToken: Int?
     }
 
     private var musicControlWindowContentRevision: AnyHashable {
@@ -3350,9 +3309,7 @@ struct ContentView: View {
             MusicControlWindowContentKey(
                 isPlaying: musicManager.isPlaying,
                 isPlayerIdle: musicManager.isPlayerIdle,
-                bundleIdentifier: musicManager.bundleIdentifier,
-                skipBehavior: Defaults[.musicSkipBehavior].rawValue,
-                skipGestureToken: musicManager.skipGesturePulse?.token
+                bundleIdentifier: musicManager.bundleIdentifier
             )
         )
     }

@@ -708,31 +708,6 @@ enum MusicAuxiliaryControl: String, CaseIterable, Identifiable, Defaults.Seriali
     }
 }
 
-enum MusicSkipBehavior: String, CaseIterable, Identifiable, Defaults.Serializable {
-    case track
-    case tenSecond
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .track:
-            return String(localized: "Track Skip")
-        case .tenSecond:
-            return String(localized: "±10 Seconds")
-        }
-    }
-
-    var description: String {
-        switch self {
-        case .track:
-            return String(localized: "Standard previous/next track controls")
-        case .tenSecond:
-            return String(localized: "Skip forward or backward by ten seconds")
-        }
-    }
-}
-
 enum TimerIconColorMode: String, CaseIterable, Identifiable, Defaults.Serializable {
     case adaptive = "Adaptive"
     case solid = "Solid"
@@ -1130,6 +1105,23 @@ extension Defaults.Keys {
     /// Which open pull requests the GitHub page lists: ready ones, drafts.
     static let githubShowsReady = Key<Bool>("githubShowsReady", default: true)
     static let githubShowsDrafts = Key<Bool>("githubShowsDrafts", default: true)
+    /// How the GitHub page orders pull requests when it opens: a
+    /// `GitHubSortOrder` raw value, and which way round.
+    static let githubDefaultSort = Key<String>("githubDefaultSort", default: "updated")
+    static let githubDefaultSortAscending = Key<Bool>("githubDefaultSortAscending", default: false)
+    /// A page of the ClickUp tasks assigned to the user, signed in with
+    /// ClickUp or a personal API token, either kept in the Keychain.
+    static let showClickUpHomePage = Key<Bool>("showClickUpHomePage", default: true)
+    /// The space the ClickUp page shows, by id; empty for all.
+    static let clickupSpaceFilter = Key<String>("clickupSpaceFilter", default: "")
+    /// The list the ClickUp page shows within that space, by id; empty for all.
+    static let clickupListFilter = Key<String>("clickupListFilter", default: "")
+    /// The statuses the ClickUp page shows, lowercased; empty for all.
+    static let clickupStatusFilter = Key<[String]>("clickupStatusFilter", default: [])
+    /// How the ClickUp page orders tasks when it opens: a `ClickUpSortOrder`
+    /// raw value, and which way round.
+    static let clickupDefaultSort = Key<String>("clickupDefaultSort", default: "due")
+    static let clickupDefaultSortAscending = Key<Bool>("clickupDefaultSortAscending", default: true)
     static let showNotchPet = Key<Bool>("showNotchPet", default: true)
     static let notchPetSpecies = Key<NotchPetSpecies>("notchPetSpecies", default: .monkey)
     /// Multiplier on how fast the notch pet crawls.
@@ -1162,9 +1154,6 @@ extension Defaults.Keys {
     static let gestureSensitivity = Key<CGFloat>("gestureSensitivity", default: 200.0)
     /// Left/right arrow keys seek while the notch is open on the home view.
     static let arrowKeySeekEnabled = Key<Bool>("arrowKeySeekEnabled", default: false)
-    static let enableHorizontalMusicGestures = Key<Bool>("enableHorizontalMusicGestures", default: true)
-    static let musicGestureBehavior = Key<MusicSkipBehavior>("musicGestureBehavior", default: .track)
-    static let reverseSwipeGestures = Key<Bool>("reverseSwipeGestures", default: false)
     static let reverseScrollGestures = Key<Bool>("reverseScrollGestures", default: false)
     /// Two-finger horizontal swipes over the tab bar switch tabs (#794).
     static let swipeBetweenTabs = Key<Bool>("swipeBetweenTabs", default: false)
@@ -1193,7 +1182,6 @@ extension Defaults.Keys {
     static let didMigrateMusicAuxControls = Key<Bool>("didMigrateMusicAuxControls", default: false)
     static let musicControlSlots = Key<[MusicControlButton]>("musicControlSlots", default: MusicControlButton.defaultLayout)
     static let didMigrateMusicControlSlots = Key<Bool>("didMigrateMusicControlSlots", default: false)
-    static let musicSkipBehavior = Key<MusicSkipBehavior>("musicSkipBehavior", default: .track)
     static let musicControlWindowEnabled = Key<Bool>("musicControlWindowEnabled", default: false)
     static let showStandardMediaControls = Key<Bool>("showStandardMediaControls", default: true)
     static let autoHideInactiveNotchMediaPlayer = Key<Bool>("autoHideInactiveNotchMediaPlayer", default: true)

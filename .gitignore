@@ -168,3 +168,6 @@ TemporaryAssets/
 
 # Timer alert regression runner
 !tests/run_timer_alert_regression.sh
+
+# ClickUp OAuth app credentials (copy ClickUpOAuth.example.plist)
+DynamicIsland/ClickUpOAuth.plist

@@ -512,7 +512,6 @@ struct MusicControlsView: View {
     @Default(.showShuffleAndRepeat) private var showCustomControls
     @Default(.musicControlSlots) private var slotConfig
     @Default(.showMediaOutputControl) private var showMediaOutputControl
-    @Default(.musicSkipBehavior) private var musicSkipBehavior
     @Default(.enableLyrics) private var enableLyrics
     @Default(.showCalendar) private var showCalendar
     @State private var songInfoHeight: CGFloat = 0
@@ -843,12 +842,7 @@ struct MusicControlsView: View {
             return normalized.contains(where: { $0 != .none }) ? normalized : MusicControlButton.defaultLayout
         }
 
-        switch musicSkipBehavior {
-        case .track:
-            return MusicControlButton.minimalLayout
-        case .tenSecond:
-            return [.none, .seekBackward, .playPause, .seekForward, .none]
-        }
+        return MusicControlButton.minimalLayout
     }
 
     @ViewBuilder
@@ -867,7 +861,6 @@ struct MusicControlsView: View {
             playbackButton(
                 icon: "backward.fill",
                 press: nil,
-                trigger: skipGestureTrigger(for: .trackBackward),
                 skipDirection: .backward
             ) {
                 musicManager.previousTrack()
@@ -876,7 +869,6 @@ struct MusicControlsView: View {
             playbackButton(
                 icon: "forward.fill",
                 press: nil,
-                trigger: skipGestureTrigger(for: .trackForward),
                 skipDirection: .forward
             ) {
                 musicManager.nextTrack()
@@ -884,16 +876,14 @@ struct MusicControlsView: View {
         case .seekBackward:
             playbackButton(
                 icon: "gobackward.10",
-                press: .wiggle(.counterClockwise),
-                trigger: skipGestureTrigger(for: .seekBackward)
+                press: .wiggle(.counterClockwise)
             ) {
                 musicManager.seek(by: -seekInterval)
             }
         case .seekForward:
             playbackButton(
                 icon: "goforward.10",
-                press: .wiggle(.clockwise),
-                trigger: skipGestureTrigger(for: .seekForward)
+                press: .wiggle(.clockwise)
             ) {
                 musicManager.seek(by: seekInterval)
             }
@@ -940,17 +930,9 @@ struct MusicControlsView: View {
         }
     }
 
-    private struct SkipTrigger {
-        let token: Int
-        /// nil for the track buttons: the pulse advances the skip glyph rather
-        /// than moving the button.
-        let pressEffect: HoverButton.PressEffect?
-    }
-
     private func playbackButton(
         icon: String,
         press: HoverButton.PressEffect?,
-        trigger: SkipTrigger?,
         skipDirection: SkipTrackGlyph.Direction? = nil,
         action: @escaping () -> Void
     ) -> some View {
@@ -958,28 +940,9 @@ struct MusicControlsView: View {
             icon: icon,
             scale: .medium,
             pressEffect: press,
-            externalTriggerToken: trigger?.token,
-            externalTriggerEffect: trigger?.pressEffect,
             skipDirection: skipDirection
         ) {
             action()
-        }
-    }
-
-    private func skipGestureTrigger(for control: MusicControlButton) -> SkipTrigger? {
-        guard let pulse = musicManager.skipGesturePulse else { return nil }
-
-        switch control {
-        case .trackBackward where pulse.behavior == .track && pulse.direction == .backward:
-            return SkipTrigger(token: pulse.token, pressEffect: nil)
-        case .trackForward where pulse.behavior == .track && pulse.direction == .forward:
-            return SkipTrigger(token: pulse.token, pressEffect: nil)
-        case .seekBackward where pulse.behavior == .tenSecond && pulse.direction == .backward:
-            return SkipTrigger(token: pulse.token, pressEffect: .wiggle(.counterClockwise))
-        case .seekForward where pulse.behavior == .tenSecond && pulse.direction == .forward:
-            return SkipTrigger(token: pulse.token, pressEffect: .wiggle(.clockwise))
-        default:
-            return nil
         }
     }
 }
@@ -1000,6 +963,7 @@ struct NotchHomeView: View {
     @Default(.enableLyrics) private var enableLyrics
     @Default(.showWeatherHomePage) private var showWeatherHomePage
     @Default(.showGitHubHomePage) private var showGitHubHomePage
+    @Default(.showClickUpHomePage) private var showClickUpHomePage
     @Default(.lyricsPanelWidth) private var lyricsPanelWidth
     @Default(.lyricsPanelOffset) private var lyricsPanelOffset
     @State private var showCalendarDeferred = false
@@ -1029,6 +993,7 @@ struct NotchHomeView: View {
         case calendar
         case weather
         case github
+        case clickup
 
         /// SF Symbol for the page's indicator beside the Home pages.
         var icon: NotchPageIcon {
@@ -1037,6 +1002,18 @@ struct NotchHomeView: View {
             case .calendar: return .symbol("calendar")
             case .weather: return .symbol("cloud.fill")
             case .github: return .asset("Github")
+            case .clickup: return .asset("ClickUp")
+            }
+        }
+
+        /// The name a request to show the page uses.
+        var key: String {
+            switch self {
+            case .music: return "music"
+            case .calendar: return "calendar"
+            case .weather: return "weather"
+            case .github: return "github"
+            case .clickup: return "clickup"
             }
         }
     }
@@ -1052,6 +1029,7 @@ struct NotchHomeView: View {
         }
         if showWeatherHomePage { pages.append(.weather) }
         if showGitHubHomePage { pages.append(.github) }
+        if showClickUpHomePage { pages.append(.clickup) }
         return pages
     }
 
@@ -1116,7 +1094,7 @@ struct NotchHomeView: View {
     }
 
     /// One page at a time, sliding up and down. A vertical swipe turns the
-    /// page (`ContentView.handleNotchSwipe`); so do the dots on the right.
+    /// page (`ContentView.handleNotchSwipe`); so do the icons on the right.
     private var pagedContent: some View {
         let pages = homePages
         let index = min(vm.homePage, pages.count - 1)
@@ -1126,40 +1104,55 @@ struct NotchHomeView: View {
         // above always comes down from above, whichever way the reader goes.
         // (Insert/remove transitions got the outgoing page's direction from
         // the previous update, so reversing direction slid pages apart.)
-        return GeometryReader { geometry in
-            let pageHeight = geometry.size.height
-            VStack(spacing: Self.homePageGap) {
-                ForEach(pages, id: \.self) { page in
-                    pageView(page)
-                        .frame(width: geometry.size.width, height: pageHeight, alignment: .topLeading)
+        return HStack(spacing: Self.pageIconColumnSpacing) {
+            GeometryReader { geometry in
+                let pageHeight = geometry.size.height
+                VStack(spacing: Self.homePageGap) {
+                    ForEach(pages, id: \.self) { page in
+                        pageView(page)
+                            .frame(width: geometry.size.width, height: pageHeight, alignment: .topLeading)
+                    }
                 }
+                .offset(y: -CGFloat(index) * (pageHeight + Self.homePageGap))
             }
-            .offset(y: -CGFloat(index) * (pageHeight + Self.homePageGap))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Cut only along the top, where a page slides in under the header.
-        // The player reaches a little past this frame at the bottom and the
-        // sides, as it did before the pages existed; a plain `.clipped()` cut
-        // off its bottom edge. The notch's own outline still bounds it there.
-        .mask {
-            Rectangle()
-                .padding(.horizontal, -40)
-                .padding(.bottom, -80)
-        }
-        .overlay(alignment: .trailing) {
-            // Centred in the home view's 8pt margin: 9pt wide, its middle 4pt past the edge.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // Cut along the top, where a page slides in under the header, and
+            // on the right, where the page icons have their own column. The
+            // player reaches a little past this frame at the bottom and the
+            // left, as it did before the pages existed; a plain `.clipped()`
+            // cut off its bottom edge. The notch's outline still bounds it there.
+            .mask {
+                Rectangle()
+                    .padding(.leading, -40)
+                    .padding(.bottom, -80)
+            }
+
+            // The page icons get a column of their own, so they never sit on
+            // a page's controls. It reaches 4pt into the home view's margin.
             NotchPageDots(icons: pages.map(\.icon), selection: $vm.homePage)
-                .offset(x: 8.5)
+                .frame(width: Self.pageIconColumnWidth - Self.pageIconColumnSpacing)
+                .offset(x: 4)
         }
         .onAppear {
             vm.homePageCount = pages.count
-            syncCalendarPageState(pages: pages, index: index)
+            showRequestedPage(in: pages)
+            syncCalendarPageState(pages: pages, index: min(vm.homePage, pages.count - 1))
             if pages.contains(.weather) { NotchWeatherManager.shared.refreshIfStale() }
         }
-        .onChange(of: pages) { _, newPages in
+        .onChange(of: pages) { oldPages, newPages in
             vm.homePageCount = newPages.count
-            if vm.homePage >= newPages.count { vm.homePage = max(0, newPages.count - 1) }
+            // Stay on the same page when one comes or goes before it, as the
+            // player does when music starts or stops.
+            if oldPages.indices.contains(vm.homePage),
+               let kept = newPages.firstIndex(of: oldPages[vm.homePage]) {
+                vm.homePage = kept
+            } else if vm.homePage >= newPages.count {
+                vm.homePage = max(0, newPages.count - 1)
+            }
             syncCalendarPageState(pages: newPages, index: min(vm.homePage, newPages.count - 1))
+        }
+        .onChange(of: vm.requestedHomePage) { _, _ in
+            showRequestedPage(in: pages)
         }
         .onChange(of: vm.homePage) { _, newIndex in
             syncCalendarPageState(pages: pages, index: min(newIndex, pages.count - 1))
@@ -1170,6 +1163,7 @@ struct NotchHomeView: View {
         .onDisappear {
             GitHubPRManager.shared.setPageVisible(false)
             vm.homeGitHubPageIsCurrent = false
+            vm.homeClickUpPageIsCurrent = false
             vm.homePageCount = 0
             vm.homeWeatherPageIsCurrent = false
             if HomePagingState.calendarPageIsCurrent {
@@ -1177,6 +1171,17 @@ struct NotchHomeView: View {
                 vm.homeCalendarPageChanged()
             }
             vm.isHoveringCalendar = false
+        }
+    }
+
+    /// Turns to the page a badge asked for, if Home has it.
+    private func showRequestedPage(in pages: [HomePage]) {
+        guard let key = vm.requestedHomePage else { return }
+        vm.requestedHomePage = nil
+        if let index = pages.firstIndex(where: { $0.key == key }), index != vm.homePage {
+            withAnimation(DynamicIslandViewModel.homePageAnimation) {
+                vm.homePage = index
+            }
         }
     }
 
@@ -1190,6 +1195,13 @@ struct NotchHomeView: View {
                 vm.homeGitHubPageIsCurrent = isGitHub
             }
         }
+        let isClickUp = pages.indices.contains(index) && pages[index] == .clickup
+        ClickUpTaskManager.shared.setPageVisible(isClickUp && vm.notchState == .open)
+        if vm.homeClickUpPageIsCurrent != isClickUp {
+            withAnimation(DynamicIslandViewModel.homePageAnimation) {
+                vm.homeClickUpPageIsCurrent = isClickUp
+            }
+        }
         let isWeather = pages.indices.contains(index) && pages[index] == .weather
         if vm.homeWeatherPageIsCurrent != isWeather {
             withAnimation(DynamicIslandViewModel.homePageAnimation) {
@@ -1201,6 +1213,10 @@ struct NotchHomeView: View {
         HomePagingState.calendarPageIsCurrent = isCalendar
         vm.homeCalendarPageChanged()
     }
+
+    /// Room the page icons' column takes from the pages, its spacing included.
+    static let pageIconColumnWidth: CGFloat = 19
+    static let pageIconColumnSpacing: CGFloat = 2
 
     /// Space between stacked pages. Matches how far the mask below lets
     /// content overflow, so the next page never peeks in at the bottom.
@@ -1225,6 +1241,8 @@ struct NotchHomeView: View {
             NotchWeatherPage()
         case .github:
             NotchGitHubPage()
+        case .clickup:
+            NotchClickUpPage()
         }
     }
 
@@ -1274,8 +1292,14 @@ struct NotchHomeView: View {
                 .frame(minWidth: SideLyricsLayout.minimumPlayerWidth, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(1)
 
+            // The width set in Settings, less the page icons' column when
+            // Home has pages: the notch is sized for player plus panel, so the
+            // panel gives that room up rather than running over the player.
             LyricsSidePanelView()
-                .frame(width: max(0, lyricsPanelWidth), alignment: .topLeading)
+                .frame(
+                    width: max(0, lyricsPanelWidth - (showsPagedHome ? Self.pageIconColumnWidth : 0)),
+                    alignment: .topLeading
+                )
                 .padding(.leading, max(0, -lyricsPanelOffset))
                 .offset(x: lyricsPanelOffset)
 

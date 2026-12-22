@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Credentials of a ClickUp OAuth app, for "Sign in to ClickUp".
+  1. In ClickUp: Settings > Integrations > ClickUp API > Create an App.
+     Redirect URL: localhost
+  2. Copy this file to DynamicIsland/ClickUpOAuth.plist (ignored by git)
+     and fill in the Client ID and Client Secret it shows.
+-->
+<plist version="1.0">
+<dict>
+	<key>ClientID</key>
+	<string>YOUR_CLIENT_ID</string>
+	<key>ClientSecret</key>
+	<string>YOUR_CLIENT_SECRET</string>
+	<key>RedirectURI</key>
+	<string>https://localhost/clickup-callback</string>
+</dict>
+</plist>

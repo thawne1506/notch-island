@@ -47,6 +47,7 @@ private enum SettingsTabGroup: String, CaseIterable, Identifiable {
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
     case general
+    case homePages
     case liveActivities
     case appearance
     case lockScreen
@@ -73,7 +74,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     /// Which sidebar group this tab belongs to.
     var group: SettingsTabGroup {
         switch self {
-        case .general, .appearance:                                          return .core
+        case .general, .homePages, .appearance:                              return .core
         case .media, .liveActivities, .lockScreen, .devices:                 return .mediaAndDisplay
         case .hudAndOSD, .battery, .shortcuts:                               return .system
         case .timer, .calendar, .notes:                                      return .productivity
@@ -88,6 +89,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .general: return String(localized: "General")
+        case .homePages: return String(localized: "Home")
         case .liveActivities: return String(localized: "Live Activities")
         case .appearance: return String(localized: "Appearance")
         case .lockScreen: return String(localized: "Lock Screen")
@@ -114,6 +116,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .general: return "gear"
+        case .homePages: return "house.fill"
         case .liveActivities: return "waveform.path.ecg"
         case .appearance: return "paintpalette"
         case .lockScreen: return "lock.laptopcomputer"
@@ -142,6 +145,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var tint: Color {
         switch self {
         case .general: return .gray
+        case .homePages: return .blue
         case .liveActivities: return .red
         case .appearance: return .purple
         case .lockScreen: return .indigo
@@ -260,7 +264,6 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .general, title: "Also keep the display awake", keywords: ["caffeinate", "keep awake", "display sleep", "screen"], highlightID: SettingsTab.general.highlightID(for: "Also keep the display awake")),
         SettingsSearchEntry(tab: .general, title: "Enable gestures", keywords: ["gestures", "trackpad"], highlightID: SettingsTab.general.highlightID(for: "Enable gestures")),
         SettingsSearchEntry(tab: .general, title: "Close gesture", keywords: ["pinch", "swipe"], highlightID: SettingsTab.general.highlightID(for: "Close gesture")),
-        SettingsSearchEntry(tab: .general, title: "Reverse swipe gestures", keywords: ["reverse", "swipe", "media"], highlightID: SettingsTab.general.highlightID(for: "Reverse swipe gestures")),
         SettingsSearchEntry(tab: .general, title: "Swipe between tabs", keywords: ["swipe", "tabs", "trackpad", "gesture"], highlightID: SettingsTab.general.highlightID(for: "Swipe between tabs")),
         SettingsSearchEntry(tab: .general, title: "Reverse scroll gestures", keywords: ["reverse", "scroll", "open", "close"], highlightID: SettingsTab.general.highlightID(for: "Reverse scroll gestures")),
         SettingsSearchEntry(tab: .general, title: "Arrow key seek", keywords: ["arrow", "keyboard", "key", "seek", "scrub", "rewind"], highlightID: SettingsTab.general.highlightID(for: "Arrow key seek")),
@@ -347,7 +350,6 @@ private enum SettingsSearchIndex {
 
         // Media
         SettingsSearchEntry(tab: .media, title: "Music Source", keywords: ["media source", "controller"], highlightID: SettingsTab.media.highlightID(for: "Music Source")),
-        SettingsSearchEntry(tab: .media, title: "Skip buttons", keywords: ["skip", "controls", "±10"], highlightID: SettingsTab.media.highlightID(for: "Skip buttons")),
         SettingsSearchEntry(tab: .media, title: "Sneak Peek Style", keywords: ["sneak peek", "preview"], highlightID: SettingsTab.media.highlightID(for: "Sneak Peek Style")),
         SettingsSearchEntry(tab: .media, title: "Pinned lyric context", keywords: ["pinned lyrics", "lyric context", "lyrics lines", "closed notch", "lyrics height"], highlightID: SettingsTab.media.highlightID(for: "Pinned lyric context")),
         SettingsSearchEntry(tab: .media, title: "Keep lyrics under the closed notch", keywords: ["lyrics", "pin", "pinned", "closed notch", "always show"], highlightID: SettingsTab.media.highlightID(for: "Keep lyrics under the closed notch")),
@@ -369,6 +371,12 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .media, title: "Show Change Media Output control", keywords: ["airplay", "route picker", "media output"], highlightID: SettingsTab.media.highlightID(for: "Show Change Media Output control")),
         SettingsSearchEntry(tab: .media, title: "Enable album art parallax", keywords: ["parallax", "lock screen", "album art"], highlightID: SettingsTab.media.highlightID(for: "Enable album art parallax")),
         SettingsSearchEntry(tab: .media, title: "Enable album art parallax effect", keywords: ["parallax", "parallax effect", "album art"], highlightID: SettingsTab.media.highlightID(for: "Enable album art parallax effect")),
+
+        // Home
+        SettingsSearchEntry(tab: .homePages, title: "Show calendar page", keywords: ["home", "page", "calendar"], highlightID: SettingsTab.homePages.highlightID(for: "Show calendar page")),
+        SettingsSearchEntry(tab: .homePages, title: "Show weather page", keywords: ["home", "page", "weather"], highlightID: SettingsTab.homePages.highlightID(for: "Show weather page")),
+        SettingsSearchEntry(tab: .homePages, title: "Show GitHub page", keywords: ["home", "page", "github", "pull request", "notifications"], highlightID: SettingsTab.homePages.highlightID(for: "Show GitHub page")),
+        SettingsSearchEntry(tab: .homePages, title: "Show ClickUp page", keywords: ["home", "page", "clickup", "tasks"], highlightID: SettingsTab.homePages.highlightID(for: "Show ClickUp page")),
 
         // Calendar
         SettingsSearchEntry(tab: .calendar, title: "Show calendar", keywords: ["calendar", "events"], highlightID: SettingsTab.calendar.highlightID(for: "Show calendar")),
@@ -803,6 +811,7 @@ struct SettingsView: View {
         let ordered: [SettingsTab] = [
             // Core
             .general,
+            .homePages,
             .appearance,
             // Media & Display
             .media,
@@ -1025,6 +1034,10 @@ struct SettingsView: View {
             SettingsForm(tab: .general) {
                 GeneralSettings()
             }
+        case .homePages:
+            SettingsForm(tab: .homePages) {
+                HomePagesSettings()
+            }
         case .liveActivities:
             SettingsForm(tab: .liveActivities) {
                 LiveActivitiesSettings()
@@ -1115,6 +1128,71 @@ struct SettingsView: View {
     }
 }
 
+/// What the Home tab can show besides the music player, which is always its
+/// first page while something plays. Swipe up and down with two fingers to
+/// move between them.
+private struct HomePagesSettings: View {
+    @ObservedObject private var calendarManager = CalendarManager.shared
+    @Default(.showCalendar) private var showCalendar
+    @Default(.showCalendarBesideMusicPlayer) private var showCalendarBesideMusicPlayer
+
+    private func highlightID(_ title: String) -> String {
+        SettingsTab.homePages.highlightID(for: title)
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                if calendarManager.access.canShowSettings {
+                    Defaults.Toggle(key: .showCalendar) {
+                        Text("Show calendar page")
+                    }
+                    .settingsHighlight(id: highlightID("Show calendar page"))
+                    Text(showCalendarBesideMusicPlayer
+                         ? "The day's events, beside the music player while it plays and on their own page otherwise. More options are under Calendar."
+                         : "The day's events on their own page. More options are under Calendar.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Defaults.Toggle(key: .showWeatherHomePage) {
+                    Text("Show weather page")
+                }
+                .settingsHighlight(id: highlightID("Show weather page"))
+                Text("The current weather and the forecast for where you are.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text("Pages")
+            } footer: {
+                Text("The music player is always the first page while something plays. Swipe up and down with two fingers to move between pages.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("GitHub") {
+                Defaults.Toggle(key: .showGitHubHomePage) {
+                    Text("Show GitHub page")
+                }
+                .settingsHighlight(id: highlightID("Show GitHub page"))
+                Text("Adds a page of your open and draft pull requests, read with the GitHub CLI's sign-in (`gh auth login`). A badge beside the closed notch counts new GitHub notifications (reviews, comments, mentions, review requests, workflow runs) until you open the page; click it to go there. Notifications are only marked as seen here, not on GitHub.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("ClickUp") {
+                ClickUpHomePageSettings()
+                    .settingsHighlight(id: highlightID("Show ClickUp page"))
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
 struct GeneralSettings: View {
     @State private var screens: [(uuid: String, label: String)] = NSScreen.displayPickerItems()
     @EnvironmentObject var vm: DynamicIslandViewModel
@@ -1139,9 +1217,6 @@ struct GeneralSettings: View {
     @Default(.showBatteryIndicator) var showBatteryIndicator
     @Default(.showMinimalisticBatteryIndicator) var showMinimalisticBatteryIndicator
     @Default(.showKeyboardCleaningIcon) var showKeyboardCleaningIcon
-    @Default(.enableHorizontalMusicGestures) var enableHorizontalMusicGestures
-    @Default(.musicGestureBehavior) var musicGestureBehavior
-    @Default(.reverseSwipeGestures) var reverseSwipeGestures
     @Default(.reverseScrollGestures) var reverseScrollGestures
     @Default(.externalDisplayStyle) var externalDisplayStyle
     @Default(.dynamicIslandTopMargin) var dynamicIslandTopMargin
@@ -1386,29 +1461,6 @@ struct GeneralSettings: View {
             .disabled(!openNotchOnHover)
             .settingsHighlight(id: highlightID("Enable gestures"))
             if enableGestures {
-                Defaults.Toggle(key: .enableHorizontalMusicGestures) {
-                    Text("Media change with horizontal gestures")
-                }
-                .settingsHighlight(id: highlightID("Horizontal media gestures"))
-
-                if enableHorizontalMusicGestures {
-                    SettingsSegmentedPicker(
-                        "Gesture skip behavior",
-                        selection: $musicGestureBehavior,
-                        items: Array(MusicSkipBehavior.allCases)
-                    ) { $0.displayName }
-                    .settingsHighlight(id: highlightID("Gesture skip behavior"))
-
-                    Text(musicGestureBehavior.description)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Defaults.Toggle(key: .reverseSwipeGestures) {
-                        Text("Reverse swipe gestures")
-                    }
-                    .settingsHighlight(id: highlightID("Reverse swipe gestures"))
-                }
-
                 Defaults.Toggle(key: .swipeBetweenTabs) {
                     Text("Swipe between tabs")
                 }
@@ -3335,7 +3387,6 @@ struct Media: View {
     @Default(.enableMinimalisticUI) var enableMinimalisticUI
     @Default(.showShuffleAndRepeat) private var showShuffleAndRepeat
     @Default(.showMediaOutputControl) private var showMediaOutputControl
-    @Default(.musicSkipBehavior) private var musicSkipBehavior
     @Default(.musicControlWindowEnabled) private var musicControlWindowEnabled
     @Default(.enableLockScreenMediaWidget) private var enableLockScreenMediaWidget
     @Default(.showSneakPeekOnTrackChange) private var showSneakPeekOnTrackChange
@@ -3498,24 +3549,6 @@ struct Media: View {
                 Text("Media controls")
             }
 
-            Section {
-                SettingsSegmentedPicker(
-                    "Skip buttons",
-                    selection: $musicSkipBehavior,
-                    items: Array(MusicSkipBehavior.allCases)
-                ) { $0.displayName }
-                .settingsHighlight(id: highlightID("Skip buttons"))
-
-                Text(musicSkipBehavior.description)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Skip button behaviour")
-            } footer: {
-                Text("Applies everywhere the transport controls appear: the notch player, the lock screen panel, and the floating window.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
             Section {
                 Toggle(
                     "Enable music live activity",
@@ -3972,24 +4005,6 @@ struct CalendarSettings: View {
                     await calendarManager.checkReminderAuthorization()
                 }
             }
-
-            Defaults.Toggle(key: .showWeatherHomePage) {
-                Text("Show weather page")
-            }
-            .settingsHighlight(id: highlightID("Show weather page"))
-            Text("Adds a weather page to the Home tab. Swipe up and down with two fingers to move between music, calendar and weather.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Defaults.Toggle(key: .showGitHubHomePage) {
-                Text("Show GitHub page")
-            }
-            .settingsHighlight(id: highlightID("Show GitHub page"))
-            Text("Adds a page of your open and draft pull requests, read with the GitHub CLI's sign-in (`gh auth login`). A badge beside the closed notch counts new GitHub notifications (reviews, comments, mentions, review requests, workflow runs) until you open the page. Notifications are only marked as seen here, not on GitHub.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
 
             if calendarManager.access.canShowSettings {
                 Defaults.Toggle(key: .showCalendar) {

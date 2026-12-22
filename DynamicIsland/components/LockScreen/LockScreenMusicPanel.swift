@@ -76,7 +76,6 @@ struct LockScreenMusicPanel: View {
     @Default(.alwaysShowLockScreenVolume) private var alwaysShowVolume
     @Default(.showShuffleAndRepeat) private var showShuffleAndRepeat
     @Default(.musicControlSlots) private var slotConfig
-    @Default(.musicSkipBehavior) private var musicSkipBehavior
     @Default(.lockScreenMusicMergedAirPlayOutput) private var mergedAirPlayOutput
     @Default(.enableLyrics) private var enableLyrics
     @Default(.lockScreenMusicAlbumParallaxEnabled) private var lockScreenParallaxEnabled
@@ -845,12 +844,7 @@ struct LockScreenMusicPanel: View {
     }
 
     private var fallbackSlots: [MusicControlButton] {
-        switch musicSkipBehavior {
-        case .track:
-            return MusicControlButton.minimalLayout
-        case .tenSecond:
-            return [.none, .seekBackward, .playPause, .seekForward, .none]
-        }
+        return MusicControlButton.minimalLayout
     }
 
     @ViewBuilder

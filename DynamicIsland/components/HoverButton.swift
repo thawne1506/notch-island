@@ -28,8 +28,6 @@ struct HoverButton: View {
     var scale: Image.Scale = .medium
     var pressEffect: PressEffect? = nil
     var contentTransition: ContentTransition = .symbolEffect
-    var externalTriggerToken: Int? = nil
-    var externalTriggerEffect: PressEffect? = nil
     /// When set, the button draws an animated skip glyph instead of `icon`:
     /// the chevrons march in this direction the way Apple's do, and the button
     /// itself stays put.
@@ -46,7 +44,6 @@ struct HoverButton: View {
     @State private var wiggleAngle: Double = 0
     @State private var wiggleToken: Int = 0
     @State private var skipToken: Int = 0
-    @State private var lastExternalTriggerToken: Int?
 
     var body: some View {
         let size = CGFloat(scale == .large ? 40 : 30)
@@ -104,11 +101,6 @@ struct HoverButton: View {
                 isHovering = hovering
             }
         }
-        .onChange(of: externalTriggerToken) { _, newToken in
-            guard let newToken, newToken != lastExternalTriggerToken else { return }
-            lastExternalTriggerToken = newToken
-            triggerPressEffect(override: externalTriggerEffect)
-        }
     }
 
     /// Point sizes for the two text styles this button draws at, resolved once
@@ -122,14 +114,13 @@ struct HoverButton: View {
         scale == .large ? HoverButton.largeGlyphPointSize : HoverButton.regularGlyphPointSize
     }
 
-    private func triggerPressEffect(override: PressEffect? = nil) {
-        // Fires for taps and for gesture-driven pulses alike, and independently
-        // of pressEffect — skip buttons no longer use one.
+    private func triggerPressEffect() {
+        // Fires independently of pressEffect: skip buttons don't use one.
         if skipDirection != nil {
             skipToken += 1
         }
 
-        guard let effect = override ?? pressEffect else { return }
+        guard let effect = pressEffect else { return }
 
         switch effect {
         case .nudge(let amount):

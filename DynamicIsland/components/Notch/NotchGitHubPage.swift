@@ -23,7 +23,12 @@ struct NotchGitHubPage: View {
     @Default(.githubShowsDrafts) private var showsDrafts
     @State private var pageIndex = 0
     @State private var menuToken = UUID()
+    @State private var sortMenuToken = UUID()
     @State private var isRepositoryPickerPresented = false
+    @State private var isSortPickerPresented = false
+    @Default(.githubDefaultSort) private var defaultSortKey
+    @Default(.githubDefaultSortAscending) private var defaultSortAscending
+    @ObservedObject private var sortSession = NotchSortSession.shared
     fileprivate static let secondaryText = notchSecondaryText
 
     /// Rows per page: as many as the standard Home height holds, so turning
@@ -42,6 +47,14 @@ struct NotchGitHubPage: View {
         .onChange(of: repositoryFilter) { _, _ in pageIndex = 0 }
         .onChange(of: showsReady) { _, _ in pageIndex = 0 }
         .onChange(of: showsDrafts) { _, _ in pageIndex = 0 }
+        .onChange(of: sort) { _, _ in pageIndex = 0 }
+        .onChange(of: isSortPickerPresented) { _, presented in
+            // Keeps the notch open while the menu is up, like the other popovers.
+            vm.setMediaOutputPopoverActive(presented, token: sortMenuToken)
+        }
+        .onDisappear {
+            vm.setMediaOutputPopoverActive(false, token: sortMenuToken)
+        }
         .onChange(of: rows.count) { _, _ in pageIndex = min(pageIndex, pageCount - 1) }
     }
 
@@ -80,6 +93,10 @@ struct NotchGitHubPage: View {
                 Spacer(minLength: 8)
             }
 
+            if isSignedIn {
+                sortButton
+            }
+
             Button {
                 github.refresh()
             } label: {
@@ -99,6 +116,31 @@ struct NotchGitHubPage: View {
             .buttonStyle(.plain)
             .help("Refresh")
         }
+    }
+
+    private static let sortPage = "github"
+
+    private var defaultSort: NotchSort {
+        NotchSort(key: defaultSortKey, ascending: defaultSortAscending)
+    }
+
+    /// The order in view: the saved default until it is changed here.
+    private var sort: NotchSort {
+        sortSession.sort(for: Self.sortPage, default: defaultSort)
+    }
+
+    private var sortButton: some View {
+        NotchSortButton(
+            options: GitHubSortOrder.allCases.map { ($0.rawValue, $0.title) },
+            sort: sort,
+            defaultSort: defaultSort,
+            change: { sortSession.set($0, for: Self.sortPage) },
+            setDefault: {
+                defaultSortKey = sort.key
+                defaultSortAscending = sort.ascending
+            },
+            isPresented: $isSortPickerPresented
+        )
     }
 
     /// The repository in view, with a chevron like a pop-up button; clicking
@@ -272,9 +314,12 @@ struct NotchGitHubPage: View {
     }
 
     /// Fresh notifications about anything else first (they are the news),
-    /// then the user's own pull requests.
+    /// then the user's own pull requests, in the order picked.
     private var rows: [GitHubPageRow] {
-        let open = github.pullRequests.filter { $0.isDraft ? showsDrafts : showsReady }
+        let open = (GitHubSortOrder(rawValue: sort.key) ?? .updated).sorted(
+            github.pullRequests.filter { $0.isDraft ? showsDrafts : showsReady },
+            ascending: sort.ascending
+        )
         let all = github.otherHighlightedNotifications.map(GitHubPageRow.notification)
             + open.map(GitHubPageRow.pullRequest)
         guard !repositoryFilter.isEmpty else { return all }
@@ -367,6 +412,30 @@ private enum GitHubPageRow: Identifiable {
 
 /// The repository list, laid out like the weather page's location picker:
 /// a checkmark beside the one in view and a count beside each.
+/// The ways the GitHub page can order pull requests.
+enum GitHubSortOrder: String, CaseIterable {
+    case updated, created, comments, repository
+
+    var title: String {
+        switch self {
+        case .updated: return String(localized: "Last Updated")
+        case .created: return String(localized: "Date Created")
+        case .comments: return String(localized: "Comments")
+        case .repository: return String(localized: "Repository")
+        }
+    }
+
+    /// Ties keep the newest activity first.
+    func sorted(_ pullRequests: [GitHubPullRequest], ascending: Bool) -> [GitHubPullRequest] {
+        switch self {
+        case .updated: return notchSorted(pullRequests, ascending: ascending) { $0.updatedAt }
+        case .created: return notchSorted(pullRequests, ascending: ascending) { $0.createdAt }
+        case .comments: return notchSorted(pullRequests, ascending: ascending) { $0.commentCount + $0.reviewCount }
+        case .repository: return notchSorted(pullRequests, ascending: ascending) { $0.repository.lowercased() }
+        }
+    }
+}
+
 private struct GitHubRepositoryPicker: View {
     let repositories: [(name: String, count: Int)]
     let total: Int

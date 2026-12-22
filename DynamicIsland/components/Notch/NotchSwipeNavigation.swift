@@ -215,7 +215,7 @@ enum NotchPageIcon: Equatable {
     }
 }
 
-/// A short column of page icons beside the Home pages, Apple-style. Each
+/// A short column of page icons in its own column beside the Home pages. Each
 /// icon is a button too, for a mouse with no trackpad.
 struct NotchPageDots: View {
     let icons: [NotchPageIcon]

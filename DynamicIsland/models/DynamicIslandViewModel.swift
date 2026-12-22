@@ -53,6 +53,11 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     /// True while the GitHub page is on screen; the album-art wash then
     /// steps aside so the list reads on plain black.
     @Published var homeGitHubPageIsCurrent = false
+    /// True while the ClickUp page is on screen; it too goes without the wash.
+    @Published var homeClickUpPageIsCurrent = false
+    /// A Home page to turn to once Home is on screen, by `HomePage.key`:
+    /// set when a badge beside the closed notch is clicked.
+    @Published var requestedHomePage: String?
     /// Bumped when the calendar page comes on or leaves the screen, since
     /// that page may need a taller notch than the others.
     @Published private(set) var homeCalendarPageGeneration = 0
@@ -592,6 +597,11 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         // Set the current view to shelf if it contains files and the user enables openShelfByDefault
         // Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home
         if coordinator.selectedOpenDestination.isFixed {
+            return
+        }
+        // "Remember last tab" reopens wherever the notch was left, even with
+        // files on the shelf.
+        if coordinator.selectedOpenDestination == .lastUsed {
             return
         }
         if !ShelfStateViewModel.shared.isEmpty && Defaults[.openShelfByDefault] && !Defaults[.enableMinimalisticUI] {
