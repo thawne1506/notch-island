@@ -2695,8 +2695,9 @@ struct ContentView: View {
 
             let shouldFocusTimerTab = enableTimerFeature && timerDisplayMode == .tab && timerManager.isTimerActive && !enableMinimalisticUI
 
+            // A sneak peek (volume, track change, timer…) no longer holds the
+            // hover back until it times out: the hover wins and dismisses it.
             guard vm.notchState == .closed,
-                !isSneakPeekVisibleOnCurrentScreen,
                 !isConnectivityHUDVisible,
                 !recordingLiveActivityVisibleOnClosedNotch,
                 (Defaults[.openNotchOnHover] || shouldFocusTimerTab) else { return }
@@ -2710,10 +2711,14 @@ struct ContentView: View {
                           self.isHovering,
                           !self.recordingManager.isRecording,
                           !self.recordingLiveActivityVisibleOnClosedNotch,
-                          !self.isSneakPeekVisibleOnCurrentScreen,
                           !self.isConnectivityHUDVisible,
                           !self.coordinator.isHoverOpenSuppressed else { return }
 
+                    // The open notch draws some sneak peeks in its header, so
+                    // put the one on this screen away before opening.
+                    if self.isSneakPeekVisibleOnCurrentScreen {
+                        self.coordinator.toggleSneakPeek(status: false, type: self.coordinator.sneakPeek.type)
+                    }
                     self.openNotch(target: shouldFocusTimerTab ? .timer : nil)
                 }
             }

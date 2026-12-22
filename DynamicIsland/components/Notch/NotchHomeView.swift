@@ -920,6 +920,7 @@ struct NotchHomeView: View {
     @Default(.showWeatherHomePage) private var showWeatherHomePage
     @Default(.showGitHubHomePage) private var showGitHubHomePage
     @Default(.showClickUpHomePage) private var showClickUpHomePage
+    @Default(.enableMinimalisticUI) private var enableMinimalisticUI
     /// The order Home's pages were dragged into, by key.
     @Default(.homePageOrder) private var homePageOrder
     /// The order while dragging, set inside the swap's animation.
@@ -975,7 +976,7 @@ struct NotchHomeView: View {
     /// The music first when it plays, then the calendar and the other pages,
     /// in the order they were arranged.
     private var homePages: [HomePage] {
-        guard !Defaults[.enableMinimalisticUI] else { return [] }
+        guard !enableMinimalisticUI else { return [] }
         var pages: [HomePage] = []
         if shouldShowMusicPlayer { pages.append(.music) }
         if showCalendar { pages.append(.calendar) }
@@ -1020,7 +1021,7 @@ struct NotchHomeView: View {
 
     private var mainContent: some View {
         Group {
-            if Defaults[.enableMinimalisticUI] {
+            if enableMinimalisticUI {
                 if let overridePayload = minimalisticOverridePayload {
                     ExtensionMinimalisticExperienceView(
                         payload: overridePayload,
@@ -1042,7 +1043,7 @@ struct NotchHomeView: View {
             ? .identity
             : .opacity.animation(.smooth.speed(0.9)).combined(with: .move(edge: .top)))
         .blur(radius: vm.notchState == .closed ? 30 : 0)
-        .padding(Defaults[.enableMinimalisticUI] ? 0 : 8) //Putting the main padding for home view here for consistency
+        .padding(enableMinimalisticUI ? 0 : 8) //Putting the main padding for home view here for consistency
     }
 
     /// One page at a time, sliding up and down. A vertical swipe turns the

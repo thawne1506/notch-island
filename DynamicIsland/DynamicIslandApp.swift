@@ -787,6 +787,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Defaults.Keys.migrateThirdPartyDDCIntegration()
         Defaults.Keys.migrateAIProviderKeysToKeychain()
         Defaults.Keys.migrateClipboardShortcutToV()
+        Defaults.Keys.migrateNotchTabOrderIDs()
 
         Defaults.publisher(.enableThirdPartyDDCIntegration, options: [])
             .receive(on: DispatchQueue.main)

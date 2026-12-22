@@ -208,14 +208,16 @@ class DownloadManager {
         requestDownloadsPermissionIfNeeded()
         startMonitoringIfNeeded()
         
-        Defaults.publisher(.enableDownloadListener)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                Task { @MainActor in
-                    self.startMonitoringIfNeeded()
-                }
+        // Kept in a property: the subscription this replaced was dropped as
+        // soon as it was made, so the setting only took effect on relaunch.
+        settingObservation = Task { [weak self] in
+            for await _ in Defaults.updates(.enableDownloadListener, initial: false) {
+                self?.startMonitoringIfNeeded()
             }
+        }
     }
+
+    private var settingObservation: Task<Void, Never>?
     
     private func startMonitoringIfNeeded() {
         if Defaults[.enableDownloadListener] {

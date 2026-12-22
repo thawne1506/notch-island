@@ -24,7 +24,8 @@ GPL-3.0, rebranded and detached from upstream.
 - Release bundle id `com.thawne1506.notchisland`; Debug `com.thawne1506.notchisland.dev`.
 - Product name `NotchIsland.app`; the Xcode project and scheme are still `DynamicIsland`.
 - Users: the owner and their friends and colleagues, on MacBook Pro (M5,
-  1800 pt wide) and MacBook Air (M3 13", about 1470 pt wide). It ships
+  1800 pt wide), MacBook Air (M3 and M4 13", about 1470 pt wide), and any
+  other Mac with a notch, or without one in Dynamic Island mode. It ships
   outside the App Store, unnotarized.
 
 ## 2. Tech stack
@@ -113,6 +114,17 @@ Releases, updated by Sparkle with EdDSA-signed updates (§7).
 - **Commit and push only when asked** ("ổn rồi, commit và push lên github").
   Commit only the files of that change. Push to `main` directly (no PRs).
 - **Release only when asked.** See §7.
+- **Always offer both when a change is done**: end every finished fix or
+  update by asking the owner whether to commit and push, and whether to
+  publish a release. For a release, offer two kinds: a test pre-release (a
+  GitHub pre-release, left out of `appcast.xml`, so nobody is offered it
+  in the app), or a real release that every user gets in-app. Wait for the
+  answer before doing either.
+- **Always propose the next step**: end every reply with a short list of
+  concrete next options (what each does, what it risks) and the one you
+  recommend; a reply that only reports is not finished.
+- After each successful build, quit the running Debug copy and open the new
+  one, so the owner always has the latest build to try.
 - **Never commit secrets or personal tokens.** Scan the staged diff before
   every commit. Tokens live in the Keychain; `DynamicIsland/ClickUpOAuth.plist`
   is gitignored (`ClickUpOAuth.example.plist` is its template).
@@ -173,9 +185,33 @@ it compiles. In order:
 4. **Check what you might have broken nearby**: the notch still opens on
    hover and click, closes when the pointer leaves, tabs switch, the music
    controls respond.
-5. **Narrow screens**: a layout change must also fit a 13" MacBook Air
-   (about 1470 pt wide, open notch at its minimum width). The owner's Mac is
-   wider and hides overflow (header buttons once ran past the notch on an Air).
+5. **Every Mac, notch or not**: the UI and the features must work on every
+   MacBook with a notch and in Dynamic Island mode (the pill drawn on screens
+   without a notch, such as external displays), not only on the owner's Mac.
+   The owner's Mac is wider and hides overflow: header buttons once ran past
+   the notch on an Air, and the layout broke on a 13" MacBook Air M4.
+   - Screens to cover, in points at the default "looks like" scaling (the
+     user can pick larger or smaller in Displays):
+
+     | Mac | Default | Smallest ("Larger Text") |
+     |---|---|---|
+     | MacBook Air 13" (M2–M4) | 1470×956 | 1024×665 |
+     | MacBook Air 15" | 1710×1112 | 1280×832 |
+     | MacBook Pro 14" | 1512×982 | 1147×745 |
+     | MacBook Pro 16" | 1728×1117 | 1312×848 |
+
+     The notch is about 180–200 pt wide and 32–38 pt tall depending on the
+     model and scaling: read it from the screen (`safeAreaInsets`,
+     `auxiliaryTopLeftArea`/`auxiliaryTopRightArea`), never hard-code it.
+   - Check at the open notch's minimum width (`openNotchSize`,
+     `currentRecommendedMinimumNotchWidth()` in `sizing/matters.swift`) with
+     the most header buttons and tabs turned on, and in Dynamic Island mode.
+   - A narrower screen can be tried on the owner's Mac by picking a larger
+     text size in System Settings › Displays (with the owner's agreement, and
+     put back afterwards). Sizing maths that depends on the screen gets a
+     unit test across the sizes above.
+   - What can't be checked here (the real Air hardware, the notch height of
+     another model) is said plainly in the hand-off.
 6. **Settings**: a new setting appears in its pane, is found by the Settings
    search (add it to `SettingsSearchIndex`), and new installs get a sensible
    default (§6, Defaults).
@@ -314,8 +350,8 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 
 - Hovering the notch sometimes takes over a second to open it; the setting is
   0.3 s and the cause wasn't found (synthetic hover can't reproduce it: §5).
-- Only verified on the owner's MacBook Pro: check layouts against a narrow
-  screen (13" Air) before calling a UI change done.
+- Mostly verified on the owner's MacBook Pro only. The layout broke on a 13"
+  MacBook Air M4 (23-12-2026); every UI change must follow §5 step 5.
 - The ad-hoc entitlement loss in 3.1.1/3.1.2 is fixed from 3.1.3; the first
   real in-app update (3.1.3 → 3.1.4) and permission retention across it are
   still to be confirmed on a user's Mac.

@@ -29,10 +29,12 @@ struct NotchLLMUsageView: View {
     @State private var antigravityPool: AntigravityPool = .gemini
     @Default(.enableUsageRemainingDisplay) private var enableUsageRemainingDisplay
 
-    private func isEnabled(_ provider: ProviderID) -> Bool { Defaults[provider.enabledKey] }
+    /// Kept in state and refreshed from the providers' toggles below, so turning
+    /// one on or off in Settings shows here without reopening the notch.
+    @State private var enabledProviders: [ProviderID] = NotchLLMUsageView.currentlyEnabledProviders()
 
-    private var enabledProviders: [ProviderID] {
-        ProviderID.allCases.filter { isEnabled($0) }
+    private static func currentlyEnabledProviders() -> [ProviderID] {
+        ProviderID.allCases.filter { Defaults[$0.enabledKey] }
     }
 
     var body: some View {
@@ -45,6 +47,11 @@ struct NotchLLMUsageView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .environment(\.colorScheme, .dark)
         .onAppear { manager.refreshAll() }
+        .task {
+            for await _ in Defaults.updates(ProviderID.allCases.map(\.enabledKey)) {
+                enabledProviders = Self.currentlyEnabledProviders()
+            }
+        }
     }
 
     @ViewBuilder

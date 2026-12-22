@@ -30,7 +30,6 @@ class CapsLockManager: ObservableObject {
     
     private var localEventMonitor: Any?
     private var globalEventMonitor: Any?
-    private let coordinator = DynamicIslandViewCoordinator.shared
     private let capsLockAnimation = Animation.spring(response: 0.32, dampingFraction: 0.85)
     
     private init() {
@@ -71,29 +70,9 @@ class CapsLockManager: ObservableObject {
             isCapsLockActive = newState
         }
         
-        print("CapsLockManager: Caps Lock \(newState ? "ACTIVATED" : "DEACTIVATED")")
-        
-        // Only show/hide if feature is enabled
-        guard Defaults[.enableCapsLockIndicator] else { return }
-        
-        if newState {
-            // Show inline indicator
-            coordinator.toggleSneakPeek(
-                status: true,
-                type: .capsLock,
-                duration: .infinity, // Stay visible until deactivated
-                value: 1.0,
-                icon: ""
-            )
-        } else {
-            // Hide indicator
-            coordinator.toggleSneakPeek(
-                status: false,
-                type: .capsLock,
-                duration: 0,
-                value: 0,
-                icon: ""
-            )
-        }
+        // The closed notch draws the indicator straight from `isCapsLockActive`.
+        // It used to also raise a never-ending sneak peek, and a visible sneak
+        // peek blocks hover-to-open, so the notch wouldn't open on hover for as
+        // long as Caps Lock stayed on.
     }
 }

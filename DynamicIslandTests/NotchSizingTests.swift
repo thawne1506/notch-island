@@ -82,4 +82,60 @@ final class NotchSizingTests: XCTestCase {
         XCTAssertEqual(timerTabHeight(presets: true, count: 12), 32 + 36 + 3.5 * 48)
         XCTAssertEqual(timerTabHeight(active: true, presets: true, count: 12), base.height)
     }
+
+    // MARK: - Every Mac
+
+    /// Point widths of the built-in displays at their default scaling, and the
+    /// smallest ("Larger Text") one each offers.
+    private let macScreenWidths: [(name: String, defaultWidth: CGFloat, smallestWidth: CGFloat)] = [
+        ("MacBook Air 13\"", 1470, 1024),
+        ("MacBook Air 15\"", 1710, 1280),
+        ("MacBook Pro 14\"", 1512, 1147),
+        ("MacBook Pro 16\"", 1728, 1312)
+    ]
+
+    /// `maxAllowedNotchWidth` for a screen this wide.
+    private func maxNotchWidth(onScreenWidth width: CGFloat) -> CGFloat { max(width - 60, 400) }
+
+    func testControlRowWidthCountsTheWiderPlayButton() {
+        XCTAssertEqual(SideLyricsLayout.controlRowWidth(buttonCount: 5), 176)
+        XCTAssertEqual(SideLyricsLayout.controlRowWidth(buttonCount: 8), 278)
+        XCTAssertEqual(SideLyricsLayout.controlRowWidth(buttonCount: 0), 0)
+    }
+
+    func testPlayerGrowsWithTheControlRowButNeverBelowTheFiveButtonWidth() {
+        XCTAssertEqual(SideLyricsLayout.minimumPlayerWidth(buttonCount: 3), 380)
+        XCTAssertEqual(SideLyricsLayout.minimumPlayerWidth(buttonCount: 5), 380)
+        // The default row (8 buttons) needs 102pt more than five did.
+        XCTAssertEqual(SideLyricsLayout.minimumPlayerWidth(buttonCount: 8), 482)
+    }
+
+    /// The default Home (8 controls beside a 320pt lyrics panel) fits on every
+    /// Mac, at its default scaling and at its smallest.
+    func testDefaultHomeWithLyricsFitsEveryMac() {
+        let required = SideLyricsLayout.minimumPlayerWidth(buttonCount: MusicControlButton.defaultLayout.count)
+            + 320 + SideLyricsLayout.hStackSpacing + SideLyricsLayout.combinedInset
+        for mac in macScreenWidths {
+            XCTAssertLessThanOrEqual(required, maxNotchWidth(onScreenWidth: mac.smallestWidth), mac.name)
+        }
+    }
+
+    func testHeaderWidthCoversButtonsBatteryAndTheNotch() {
+        XCTAssertEqual(headerRequiredNotchWidth(trailingButtonCount: 0, showsBattery: false, closedNotchWidth: 200), 0)
+        // 7 buttons and the battery, as on the 13" Air the layout broke on:
+        // 7 × 30 + 64 + 7 gaps × 4 + 22 = 324 a side, around a 200pt notch.
+        XCTAssertEqual(headerRequiredNotchWidth(trailingButtonCount: 7, showsBattery: true, closedNotchWidth: 200), 848)
+        // The notch counts for at most 300pt, as the header draws it.
+        XCTAssertEqual(
+            headerRequiredNotchWidth(trailingButtonCount: 1, showsBattery: false, closedNotchWidth: 900),
+            300 + (30 + 22) * 2
+        )
+    }
+
+    func testABusyHeaderFitsEveryMacAtItsDefaultScaling() {
+        let required = headerRequiredNotchWidth(trailingButtonCount: 7, showsBattery: true, closedNotchWidth: 200)
+        for mac in macScreenWidths {
+            XCTAssertLessThanOrEqual(required, maxNotchWidth(onScreenWidth: mac.defaultWidth), mac.name)
+        }
+    }
 }

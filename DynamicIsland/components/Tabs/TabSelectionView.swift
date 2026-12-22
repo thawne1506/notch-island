@@ -34,7 +34,9 @@ struct TabModel: Identifiable {
     let accentColor: Color?
 
     init(label: String, icon: String, view: NotchViews, experienceID: String? = nil, accentColor: Color? = nil) {
-        self.id = experienceID.map { "extension-\($0)" } ?? "system-\(view)-\(label)"
+        // Not the label: the Notes tab is called "Clipboard" while notes are off,
+        // and the saved tab order must keep following it.
+        self.id = experienceID.map { "extension-\($0)" } ?? "system-\(view)"
         self.label = label
         self.icon = icon
         self.view = view

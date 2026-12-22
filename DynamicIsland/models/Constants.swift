@@ -1777,6 +1777,33 @@ extension Defaults.Keys {
         }
     }
 
+    /// Up to 3.1.5 a built-in tab's id carried its label ("system-notes-Notes"),
+    /// and the Notes tab is labelled "Clipboard" while notes are off, so turning
+    /// notes on or off lost that tab's place. Ids are now "system-<view>"; this
+    /// rewrites a saved order to match. Running it again changes nothing.
+    static func migrateNotchTabOrderIDs() {
+        let migrated = notchTabOrderWithoutLabels(Defaults[.notchTabOrder])
+        if migrated != Defaults[.notchTabOrder] {
+            Defaults[.notchTabOrder] = migrated
+        }
+    }
+
+    /// `order` with "system-<view>-<label>" ids cut to "system-<view>", keeping
+    /// the first place of any tab that now appears twice.
+    static func notchTabOrderWithoutLabels(_ order: [String]) -> [String] {
+        var seen = Set<String>()
+        return order.compactMap { id in
+            var newID = id
+            if id.hasPrefix("system-") {
+                let parts = id.split(separator: "-", maxSplits: 2, omittingEmptySubsequences: false)
+                if parts.count == 3 {
+                    newID = "\(parts[0])-\(parts[1])"
+                }
+            }
+            return seen.insert(newID).inserted ? newID : nil
+        }
+    }
+
     /// Whether any of the settings the slots replaced was ever written. Read
     /// before `migrateMusicAuxControls`, which writes one of them.
     static var hasLegacyMusicControlSettings: Bool {

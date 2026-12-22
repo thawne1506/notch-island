@@ -5,7 +5,14 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- On smaller screens such as the 13" MacBook Air, the open notch is now wide enough for the full row of music controls beside the lyrics: the album art was cut off, and the artist name and the controls ran under the lyrics.
+- The open notch widens to fit every button turned on in its header, instead of pushing the last ones past its edge.
+- The notch opens on hover while Caps Lock is on; before, it wouldn't open until Caps Lock was turned off.
+- Hovering the notch while a volume, brightness, track or timer notice shows opens it right away instead of waiting for the notice to go.
+- Turning notes on or off no longer moves the Notes/Clipboard tab back to the end.
+- Turning the Downloads live activity on or off takes effect at once, without restarting the app.
+- Header buttons, the status indicators and the Usage tab's providers update as soon as they are changed in Settings.
 
 ## 3.1.5 (22-12-2026)
 

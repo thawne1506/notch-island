@@ -29,8 +29,33 @@ let batterySneakSize: CGSize = .init(width: 160, height: 1)
 
 /// Layout budgets applied to the home view only while the side lyrics panel is active
 enum SideLyricsLayout {
-    /// Room the standard player needs for its album art and five-button control row
-    static let minimumPlayerWidth: CGFloat = 380
+    /// Room the standard player needs for its album art and a five-button
+    /// control row, the row this width was measured with.
+    static let fiveButtonPlayerWidth: CGFloat = 380
+
+    /// The control row's buttons: play/pause is 40pt, every other 30pt, 4pt apart
+    /// (`HoverButton`, `MusicControlsView.playbackControls`).
+    static func controlRowWidth(buttonCount: Int) -> CGFloat {
+        guard buttonCount > 0 else { return 0 }
+        return CGFloat(buttonCount) * 30 + 10 + CGFloat(buttonCount - 1) * 4
+    }
+
+    /// Room the player needs for a row of `buttonCount` buttons. The default
+    /// row has eight: sized for five, it pushed the album art off the notch's
+    /// left edge and ran the controls under the lyrics on a 13" MacBook Air.
+    static func minimumPlayerWidth(buttonCount: Int) -> CGFloat {
+        fiveButtonPlayerWidth + max(0, controlRowWidth(buttonCount: buttonCount) - controlRowWidth(buttonCount: 5))
+    }
+
+    /// Room the player needs for the control row as currently set up. Counts
+    /// every configured button, including ones the current source hides, so
+    /// the notch doesn't change width from one source to the next.
+    static var minimumPlayerWidth: CGFloat {
+        let buttonCount = Defaults[.showShuffleAndRepeat]
+            ? Defaults[.musicControlSlots].filter { $0 != .none }.count
+            : MusicControlButton.minimalLayout.filter { $0 != .none }.count
+        return minimumPlayerWidth(buttonCount: buttonCount)
+    }
 
     /// Room the webcam mirror needs to stay usable next to the player
     static let minimumMirrorWidth: CGFloat = 220
@@ -75,8 +100,53 @@ var openNotchSize: CGSize {
     let storedWidth = Defaults[.openNotchWidth]
     let minWidth = currentRecommendedMinimumNotchWidth()
     let maxWidth = maxAllowedNotchWidth()
-    let width = min(max(storedWidth, minWidth, homeContentRequiredNotchWidth()), maxWidth)
+    let width = min(max(storedWidth, minWidth, homeContentRequiredNotchWidth(), currentHeaderRequiredNotchWidth()), maxWidth)
     return .init(width: width, height: 220)
+}
+
+// MARK: - Header width
+
+/// Room the open notch needs so the header's trailing buttons stay inside it.
+///
+/// The header is two equal halves either side of the physical notch (drawn
+/// at most 300pt wide), so the notch needs twice the trailing half. Each button
+/// is 30pt with 4pt between them in the tightest layout the header falls back
+/// to; the battery with its percentage takes about 64pt; each half also loses
+/// about 22pt to the notch's rounded corner and inner padding.
+func headerRequiredNotchWidth(trailingButtonCount: Int, showsBattery: Bool, closedNotchWidth: CGFloat) -> CGFloat {
+    let buttons = CGFloat(trailingButtonCount)
+    let items = trailingButtonCount + (showsBattery ? 1 : 0)
+    guard items > 0 else { return 0 }
+    let trailing = buttons * 30 + (showsBattery ? 64 : 0) + CGFloat(items - 1) * 4 + 22
+    return min(closedNotchWidth, 300) + trailing * 2
+}
+
+/// How many 30pt buttons the open header shows on its trailing side, from the
+/// same settings `DynamicIslandHeader.trailingControls` reads. The recording
+/// and Focus indicators come and go, so they are left to the header's own
+/// fallbacks rather than widening the notch for good.
+func headerTrailingButtonCount() -> Int {
+    guard !Defaults[.enableMinimalisticUI] else { return 0 }
+    let shown: [Bool] = [
+        Defaults[.enableCameraTab] && WebcamManager.shared.cameraAvailable,
+        Defaults[.enableClipboardManager] && Defaults[.showClipboardIcon],
+        Defaults[.enableColorPickerFeature] && Defaults[.showColorPickerIcon],
+        Defaults[.enableTimerFeature] && Defaults[.timerDisplayMode] == .popover,
+        Defaults[.enablePerAppVolume] && Defaults[.showPerAppVolumeIcon],
+        Defaults[.enableCaffeinate] && Defaults[.showCaffeinateIcon],
+        Defaults[.showScreenCleaningIcon],
+        Defaults[.showKeyboardCleaningIcon],
+        Defaults[.settingsIconInNotch]
+    ]
+    return shown.filter { $0 }.count
+}
+
+func currentHeaderRequiredNotchWidth() -> CGFloat {
+    headerRequiredNotchWidth(
+        trailingButtonCount: headerTrailingButtonCount(),
+        showsBattery: Defaults[.showBatteryIndicator] && !Defaults[.enableMinimalisticUI],
+        closedNotchWidth: getClosedNotchSize().width
+    )
 }
 
 /// Maximum notch width based on the current screen's point width.

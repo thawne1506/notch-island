@@ -54,6 +54,15 @@ struct DynamicIslandHeader: View {
     @Default(.enableMinimalisticUI) var enableMinimalisticUI
     @Default(.tabBarPosition) var tabBarPosition
     @Default(.enableCameraTab) var enableCameraTab
+    // Read through @Default so the header redraws when they change in Settings.
+    @Default(.enableClipboardManager) var enableClipboardManager
+    @Default(.enableColorPickerFeature) var enableColorPickerFeature
+    @Default(.colorPickerDisplayMode) var colorPickerDisplayMode
+    @Default(.settingsIconInNotch) var settingsIconInNotch
+    @Default(.enableScreenRecordingDetection) var enableScreenRecordingDetection
+    @Default(.showRecordingIndicator) var showRecordingIndicator
+    @Default(.enableDoNotDisturbDetection) var enableDoNotDisturbDetection
+    @Default(.showDoNotDisturbIndicator) var showDoNotDisturbIndicator
     
     /// Point size per symbol, so the row reads as one size.
     ///
@@ -113,7 +122,7 @@ struct DynamicIslandHeader: View {
                         .help("Camera")
                     }
 
-                    if Defaults[.enableClipboardManager]
+                    if enableClipboardManager
                         && showClipboardIcon
                         // With an external provider the icon is the way into that app,
                         // so it stays put no matter which built-in display mode is set.
@@ -170,9 +179,9 @@ struct DynamicIslandHeader: View {
                     }
                     
                     // ColorPicker button
-                    if Defaults[.enableColorPickerFeature] && showColorPickerIcon{
+                    if enableColorPickerFeature && showColorPickerIcon{
                         Button(action: {
-                            switch Defaults[.colorPickerDisplayMode] {
+                            switch colorPickerDisplayMode {
                             case .panel:
                                 ColorPickerPanelManager.shared.toggleColorPickerPanel()
                             case .popover:
@@ -202,7 +211,7 @@ struct DynamicIslandHeader: View {
                         }
                     }
                     
-                    if Defaults[.enableTimerFeature] && timerDisplayMode == .popover {
+                    if enableTimerFeature && timerDisplayMode == .popover {
                         Button(action: {
                             withAnimation(.smooth) {
                                 showTimerPopover.toggle()
@@ -319,7 +328,7 @@ struct DynamicIslandHeader: View {
                         }
                     }
 
-                    if Defaults[.settingsIconInNotch] {
+                    if settingsIconInNotch {
                         Button(action: {
                             SettingsWindowController.shared.showWindow()
                         }) {
@@ -334,13 +343,13 @@ struct DynamicIslandHeader: View {
                     }
                     
                     // Screen Recording Indicator
-                    if Defaults[.enableScreenRecordingDetection] && Defaults[.showRecordingIndicator] && !shouldSuppressStatusIndicators {
+                    if enableScreenRecordingDetection && showRecordingIndicator && !shouldSuppressStatusIndicators {
                         RecordingIndicator()
                             .frame(width: 30, height: 30) // Same size as other header elements
                     }
 
-                    if Defaults[.enableDoNotDisturbDetection]
-                        && Defaults[.showDoNotDisturbIndicator]
+                    if enableDoNotDisturbDetection
+                        && showDoNotDisturbIndicator
                         && doNotDisturbManager.isDoNotDisturbActive
                         && !shouldSuppressStatusIndicators {
                         FocusIndicator()
@@ -433,7 +442,7 @@ struct DynamicIslandHeader: View {
         .environmentObject(vm)
         .onChange(of: coordinator.shouldToggleClipboardPopover) { _ in
             // Only toggle if clipboard is enabled
-            if Defaults[.enableClipboardManager] {
+            if enableClipboardManager {
                 if ClipboardProviderManager.handleClipboardTrigger() { return }
                 switch clipboardDisplayMode {
                 case .panel:
@@ -460,7 +469,7 @@ struct DynamicIslandHeader: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ToggleClipboardPopover"))) { _ in
             // Handle keyboard shortcut for popover mode
-            if Defaults[.enableClipboardManager] && clipboardDisplayMode == .popover {
+            if enableClipboardManager && clipboardDisplayMode == .popover {
                 showClipboardPopover.toggle()
             }
         }
@@ -493,11 +502,11 @@ struct DynamicIslandHeader: View {
 
 private extension DynamicIslandHeader {
     var shouldSuppressStatusIndicators: Bool {
-        Defaults[.settingsIconInNotch]
-            && Defaults[.enableClipboardManager]
-            && Defaults[.showClipboardIcon]
-            && Defaults[.showColorPickerIcon]
-            && Defaults[.enableTimerFeature]
+        settingsIconInNotch
+            && enableClipboardManager
+            && showClipboardIcon
+            && showColorPickerIcon
+            && enableTimerFeature
     }
 }
 
