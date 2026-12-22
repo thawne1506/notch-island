@@ -1,0 +1,302 @@
+# Notch Island: guide for AI agents
+
+You are picking up an ongoing product. This file holds what the code doesn't
+say: the product, how the owner works, how to build, test and release, and
+the traps already found. Read it before changing anything; keep it current
+when something here stops being true.
+
+## 1. The product
+
+Notch Island is a macOS app that turns the MacBook notch into an interactive
+island: music with lyrics, calendar, weather, GitHub pull requests, ClickUp
+tasks, AI-usage stats, clipboard, shelf, terminal and more. It is a fork of
+[Atoll](https://github.com/Ebullioscopic/Atoll) (itself from boring.notch),
+GPL-3.0, rebranded and detached from upstream.
+
+- Repository: https://github.com/thawne1506/notch-island (public), branch `main`.
+- Swift / SwiftUI, AppKit where SwiftUI can't reach. macOS 14.6 or later.
+- Release bundle id `com.thawne1506.notchisland`; Debug `com.thawne1506.notchisland.dev`.
+- Product name `NotchIsland.app`; the Xcode project and scheme are still `DynamicIsland`.
+- Users: the owner and their friends and colleagues, on MacBook Pro (M5,
+  1800 pt wide) and MacBook Air (M3 13", about 1470 pt wide). It ships
+  outside the App Store, unnotarized.
+
+## 2. Tech stack
+
+**Language and tooling**
+- Swift (project setting `SWIFT_VERSION = 5.0`, built with Xcode 27 / Swift 6.4),
+  SwiftUI for views, AppKit for windows, panels, event monitors and menus.
+  One Objective-C/C++ bridge: `DynamicIsland-Bridging-Header.h` → `audio/AudioBridge.h`.
+- Xcode project `DynamicIsland.xcodeproj`, scheme `DynamicIsland`; targets
+  `DynamicIsland` (the app), `DynamicIslandTests`, `DynamicIslandUITests`.
+  Dependencies through Swift Package Manager (pinned in
+  `DynamicIsland.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`).
+- Deployment target macOS 14.6; some features gate on newer macOS with `#available`.
+- Command-line helpers used in development: `gh` (GitHub CLI, also used by the
+  app at runtime), `xcodebuild`, `codesign`, Sparkle's `sign_update`/`generate_keys`.
+
+**Swift packages**
+
+| Package | Used for |
+|---|---|
+| [Defaults](https://github.com/sindresorhus/Defaults) | Every setting (`Defaults.Keys` in `models/Constants.swift`) |
+| [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) | Global shortcuts |
+| [LaunchAtLogin-Modern](https://github.com/sindresorhus/LaunchAtLogin-Modern) | Launch at login |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) 2.7 | In-app updates (§7) |
+| [SkyLightWindow](https://github.com/Lakr233/SkyLightWindow) | Windows above the menu bar and on the lock screen (private SkyLight) |
+| [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) | Terminal tab |
+| [Lottie](https://github.com/airbnb/lottie-spm), [LottieUI](https://github.com/jasudev/LottieUI) | Animations |
+| [SwiftUI-Introspect](https://github.com/siteline/swiftui-introspect) | Reaching AppKit views under SwiftUI |
+| [swift-collections](https://github.com/apple/swift-collections) | Ordered and deque collections |
+| [AtollExtensionKit](https://github.com/Ebullioscopic/AtollExtensionKit) | Atoll's extension API (third-party live activities) |
+
+[MacroVisionKit](https://github.com/TheBoredTeam/MacroVisionKit), [Pow](https://github.com/EmergeTools/Pow) and the
+[open-meteo](https://github.com/open-meteo/open-meteo) package are linked but imported nowhere: leftovers from
+upstream, safe to remove. Weather calls the Open-Meteo HTTP API directly
+(`NotchWeatherPage.swift`, `LockScreenWeatherManager.swift`). swift-syntax and
+swift-argument-parser come in transitively.
+
+**Apple frameworks** (most used first): SwiftUI, Foundation, AppKit, Combine,
+AVFoundation, IOKit (battery, SMC temperatures, CPU frequencies), CoreGraphics,
+Security (Keychain), CoreAudio and AudioToolbox (volume, audio devices),
+EventKit (calendar), CoreLocation (weather), WebKit (sign-in windows),
+CryptoKit, Network, QuickLook and PDFKit (shelf), Vision (shelf image processing), TipKit.
+
+**Private and undocumented APIs**, which may break with a macOS update:
+- **MediaRemote**, for Now Playing: since macOS 15.4 Apple blocks it for
+  third-party apps, so the app runs Apple's `perl` with the bundled
+  `mediaremote-adapter.pl` and `MediaRemoteAdapter.framework`, a known
+  workaround. `helpers/MediaChecker.swift` probes it at launch; if it fails, the
+  Now Playing source is hidden and Apple Music is used.
+- **SkyLight / CGS** window and space calls (through SkyLightWindow and
+  `NotchSpaceManager`): windows on every Space, over fullscreen apps, on the lock screen.
+- **MultitouchSupport** (`dlopen`), for the trackpad buzz (`utils/TrackpadHaptics.swift`).
+- **AppleSMC** through IOKit, for the CPU temperature beside the battery.
+- **Apple Events (AppleScript)** to Music and Spotify, for playback, favourites,
+  AirPlay and local lyrics; each asks the user for Automation permission once.
+
+**External services** (all called from the user's Mac, no backend of ours):
+
+| Service | For | Auth |
+|---|---|---|
+| GitHub API, through the `gh` CLI | Pull requests page, notification badge | The user's own `gh auth login`; nothing stored by the app |
+| ClickUp API (`api.clickup.com`) | ClickUp page | Personal API token in the Keychain (`com.thawne1506.notchisland.clickup`); OAuth only when a local `ClickUpOAuth.plist` holds real credentials |
+| LRCLIB, then NetEase, Zing MP3, QQ Music | Lyrics, after the Apple Music library's own timed lyrics (`fetchLyrics` in `MusicManager.swift`) | None (Zing MP3 uses its public web key) |
+| Open-Meteo | Weather and geocoding | None |
+| Spotify Web API | Liked songs, Canvas, artist names | Optional Spotify sign-in, tokens in the Keychain |
+| Anthropic, OpenAI, GitHub Copilot, Cursor, Google (Gemini/Antigravity) | AI-usage tab | The user's own keys or local CLI credentials, Keychain |
+| iTunes Search | Artwork for streamed Apple Music tracks | None |
+| raw.githubusercontent.com, GitHub Releases | Update feed and downloads; AI model pricing (`managers/LLMUsage/pricing.json`) | None (public repository) |
+
+**Data and persistence**: settings in `UserDefaults` through Defaults; secrets
+in the Keychain; shelf files and notes under the app's Application Support
+folder. There is no database and no server.
+
+**Signing and distribution**: unnotarized, signed with the self-signed
+"Notch Island Signing" certificate, hardened runtime on, entitlements in
+`DynamicIsland/DynamicIsland.entitlements`; distributed as a zip on GitHub
+Releases, updated by Sparkle with EdDSA-signed updates (§7).
+
+## 3. Working with the owner
+
+- **Chat in Vietnamese. Code, comments, UI strings, commit messages and docs in English.**
+- The owner tests each change on their own Mac and reports back, often with
+  a phone photo or screenshot. Expect several short iterations per feature.
+- **UI must look Apple-native** (SF Symbols, system materials, the spacing and
+  controls macOS itself uses), consistent with the existing pages.
+- **Commit and push only when asked** ("ổn rồi, commit và push lên github").
+  Commit only the files of that change. Push to `main` directly (no PRs).
+- **Release only when asked.** See §7.
+- **Never commit secrets or personal tokens.** Scan the staged diff before
+  every commit. Tokens live in the Keychain; `DynamicIsland/ClickUpOAuth.plist`
+  is gitignored (`ClickUpOAuth.example.plist` is its template).
+- Don't click macOS permission prompts (Allow, Keychain) for the owner: ask
+  them to.
+- When something can't be verified (a hardware case, a flow that needs a
+  second Mac), say so plainly instead of implying it works.
+
+## 4. Build and run
+
+```bash
+xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration Debug \
+  -destination 'platform=macOS' -derivedDataPath <scratch>/dd \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Notch Island Signing" DEVELOPMENT_TEAM="" \
+  OTHER_CODE_SIGN_FLAGS="--timestamp=none" build
+# relaunch: quit the running copy, then
+open <scratch>/dd/Build/Products/Debug/NotchIsland.app
+```
+
+- **Always sign with "Notch Island Signing"** (see §7), never ad hoc (`-`).
+  An ad-hoc build is a new app to macOS each time, so it re-asks for
+  Downloads, Documents and Keychain access on every launch, and the app stays
+  blocked until the owner clicks Allow.
+- New Swift files are picked up automatically (file-system-synchronized groups).
+- In zsh `log` is shadowed: use `/usr/bin/log`. `NSLog` rarely reaches
+  `log stream` from this app; for timing or flow questions, write a temporary
+  file logger, and remove it before committing.
+
+## 5. Testing
+
+### When a change is done
+
+A change is done when it has been seen working in the running app, not when
+it compiles. In order:
+
+1. **Build** (§4). Zero errors; don't add warnings.
+2. **Unit tests**, when you touched logic that has them (`DynamicIslandTests/`,
+   52 files, 544 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
+   all passed on 22-12-2026 in about 5 s after the build, so a failure is yours):
+   ```bash
+   xcodebuild ... -only-testing:DynamicIslandTests test     # same flags as the build
+   xcodebuild ... -only-testing:DynamicIslandTests/LRCParserTests test   # one class
+   ```
+   Add or update a test when you change parsing, sorting, sizing maths,
+   migrations or other pure logic. Views are not unit-tested.
+3. **Relaunch the app** and use the feature as a user would (below).
+   Check the states around it too: notch closed and open, hover in and out,
+   with and without music playing, an empty list, a signed-out service.
+4. **Check what you might have broken nearby**: the notch still opens on
+   hover and click, closes when the pointer leaves, tabs switch, the music
+   controls respond.
+5. **Narrow screens**: a layout change must also fit a 13" MacBook Air
+   (about 1470 pt wide, open notch at its minimum width). The owner's Mac is
+   wider and hides overflow (header buttons once ran past the notch on an Air).
+6. **Settings**: a new setting appears in its pane, is found by the Settings
+   search (add it to `SettingsSearchIndex`), and new installs get a sensible
+   default (§6, Defaults).
+7. **Note it for users**: a change users would notice gets a line under
+   **Unreleased** in `CHANGELOG.md` (Added / Changed / Fixed / Removed), in
+   plain words about what they see, not file names.
+8. **Before committing**: remove temporary logging (`grep -rn "TEMP" DynamicIsland`),
+   scan the staged diff for secrets, and say what you verified and what you
+   couldn't.
+9. **Hand it to the owner** to try on their Mac, with what to look for. They
+   test every change and reply with what they see.
+
+For a release, also follow the checks in §7 (anonymous feed and download,
+signatures), and ask someone on the previous version to update from inside
+the app.
+
+### Driving the real app
+
+Most checks happen on the running app.
+
+- Synthetic input works through small Swift helpers that post `CGEvent`s
+  (mouse move/down/up/drag, typing via `keyboardSetUnicodeString`).
+  Accessibility is granted to the terminal. Screen points: main display
+  1800×1169 at 2x, notch at x≈900, top y=0.
+- **Synthetic `mouseMoved` does not trigger the notch's hover**: open the
+  notch with a click at its centre instead.
+- **Screen recording blocks hover-to-open**: the app detects recording and
+  shows a recording indicator instead. Record clicks and drags only, or take
+  still `screencapture -R x,y,w,h` shots in a loop.
+- `CGWindowListCopyWindowInfo` (owner name "Notch Island") shows the app's
+  windows: the notch (layer 27), the pet/badge strip (layer 28, ignores the
+  mouse), badge click panels (layer 29), Settings (layer 0).
+- The owner may be using the Mac while you test. Synthetic clicks and keys
+  go to whatever is in front: check the frontmost app, and stop if the owner
+  is active.
+
+## 6. Map of the code
+
+| Area | Where |
+|---|---|
+| App entry, updater, migrations | `DynamicIsland/DynamicIslandApp.swift` |
+| Notch window, hover, gestures, open/close | `DynamicIsland/ContentView.swift`, `models/DynamicIslandViewModel.swift` |
+| Header (tabs left, buttons and battery right) | `components/Notch/DynamicIslandHeader.swift`, `components/Tabs/TabSelectionView.swift` |
+| Home pages (music, calendar, weather, GitHub, ClickUp) | `components/Notch/NotchHomeView.swift` (`enum HomePage`), `NotchGitHubPage.swift`, `NotchClickUpPage.swift`, `NotchWeatherPage.swift` |
+| Arrange mode (reorder tabs and pages) | `components/Notch/NotchArrangeMode.swift`, `NotchSwipeNavigation.swift` |
+| Badges beside the closed notch, pixel pet | `components/Notch/NotchPetView.swift` |
+| Music: sources, lyrics, controls | `managers/MusicManager.swift`, `MediaControllers/`, `models/MusicControlButton.swift` |
+| GitHub (via the `gh` CLI, nothing stored) | `managers/GitHubPRManager.swift` |
+| ClickUp (personal API token in the Keychain) | `managers/ClickUpTaskManager.swift`, `managers/ClickUpOAuth.swift` |
+| AI usage (Claude, Codex, Copilot, Cursor…) | `managers/LLMUsage/`, `components/Notch/NotchLLMUsageView.swift` |
+| Settings window and search index | `components/Settings/SettingsView.swift` (`SettingsSearchIndex`) |
+| Every setting and its default | `models/Constants.swift` (`Defaults.Keys`) |
+| Notch sizes | `sizing/matters.swift` |
+| Trackpad haptics (private MultitouchSupport) | `utils/TrackpadHaptics.swift` |
+| Update feed | `Updates/appcast.xml`; channel URLs in `models/UpdateChannel.swift` |
+
+Settings use the `Defaults` package. A setting's default applies only to new
+installs: an existing user's stored value wins. To change behaviour for
+existing users, write a migration (see `migrateMusicControlSlots`).
+
+## 7. Releases and in-app updates (OTA)
+
+Users install once from GitHub Releases; every later version arrives inside
+the app (Sparkle: automatic checks, and Settings › About › Check for Updates…).
+
+```
+App (Sparkle) ── reads ──> raw.githubusercontent.com/thawne1506/notch-island/main/Updates/appcast.xml
+              ── downloads ──> github.com/thawne1506/notch-island/releases/download/vX.Y.Z/NotchIsland-X.Y.Z.zip
+              ── checks the EdDSA signature against SUPublicEDKey (Info.plist), installs, relaunches
+```
+
+Two keys, both only in the owner's login Keychain, never in git:
+
+- **"Notch Island Signing"**: a self-signed code-signing certificate (valid to
+  2036). Every build is signed with it, so macOS keeps the app's permissions
+  across updates.
+- **Sparkle EdDSA private key**: signs each update; its public half is
+  `SUPublicEDKey` in `DynamicIsland/Info.plist`.
+
+Lose either and installed copies can't update; the owner was asked to back
+both up. On a new Mac they must be imported before releasing.
+
+To release (only when asked):
+
+1. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
+   `DynamicIsland.xcodeproj/project.pbxproj` (all occurrences) and `VERSION`.
+   In `CHANGELOG.md`, rename **Unreleased** to `X.Y.Z (DD-MM-YYYY)` and start a
+   new empty **Unreleased** above it. Commit and push.
+2. `scripts/release.sh`: builds Release with the certificate, removes
+   `ClickUpOAuth.plist` from the bundle, re-signs only the outer bundle with
+   `--preserve-metadata=entitlements,flags,runtime`, zips, EdDSA-signs, and
+   prints the `<item>` for the feed.
+3. `git tag vX.Y.Z && git push origin vX.Y.Z`, then
+   `gh release create vX.Y.Z <zip> --verify-tag --latest` with notes
+   (English): how to install, the version's `CHANGELOG.md` entry as what's
+   new, and the zip's SHA-256. Sparkle's update dialog links to these notes.
+4. Add the printed `<item>` at the top of `Updates/appcast.xml`, commit, push.
+   **Nobody is offered the version until this is on `main`.** To pull a bad
+   version, remove its item.
+5. Check anonymously: fetch the feed, download the zip, verify it with
+   Sparkle's `sign_update --verify`, and `codesign --verify --deep --strict`.
+
+Never re-sign with a bare `codesign --force --deep`: it drops the
+entitlements and the hardened runtime (3.1.1 and 3.1.2 shipped that way).
+
+History: 3.1.0 had no updater (manual download). 3.1.1 read its feed from
+the archived repository `thawne1506/notch-island-releases`, which now points
+to 3.1.2. 3.1.3 is the first release signed with the certificate.
+
+## 8. What was built in this fork (recent first)
+
+- In-app updates, fixed signing, release script (3.1.1–3.1.3).
+- Now Playing as the default music source, so whatever plays shows (a browser
+  tab too); falls back to Apple Music where Now Playing is blocked.
+- New installs get the full control row (±10 s, previous/next, output,
+  sleep timer) and lyrics on.
+- Header buttons shrink to fit a narrow notch (13" Air).
+- Settings search matches word by word and says when nothing matches.
+- Arrange mode: hold a click or two fingers still on the open notch for 2 s;
+  the trackpad buzzes, tabs and page icons jiggle and can be dragged; order
+  saved (`notchTabOrder`, `homePageOrder`).
+- Clickable GitHub/ClickUp badges beside the closed notch open their page.
+- ClickUp page: tasks assigned to the user, filters (space, list, status),
+  sort with "Set as Default", tracked hours, comments, change notifications.
+- GitHub pull requests page with sort and notification badge.
+- Home settings pane; page icons in a column beside the pages; the notch
+  reopens on the last tab and page.
+
+## 9. Known issues and open ideas
+
+- Hovering the notch sometimes takes over a second to open it; the setting is
+  0.3 s and the cause wasn't found (synthetic hover can't reproduce it: §5).
+- Only verified on the owner's MacBook Pro: check layouts against a narrow
+  screen (13" Air) before calling a UI change done.
+- The ad-hoc entitlement loss in 3.1.1/3.1.2 is fixed from 3.1.3; the first
+  real in-app update (3.1.3 → 3.1.4) and permission retention across it are
+  still to be confirmed on a user's Mac.
+- Ideas raised, not built: a GitHub Actions release workflow (macOS runners
+  are free for public repos), a beta channel in the feed, trackpad-edge gestures.
