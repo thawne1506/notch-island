@@ -5,6 +5,10 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+Nothing yet.
+
+## 3.1.6 (23-12-2026)
+
 ### Fixed
 - On smaller screens such as the 13" MacBook Air, the open notch is now wide enough for the full row of music controls beside the lyrics: the album art was cut off, and the artist name and the controls ran under the lyrics.
 - The open notch widens to fit every button turned on in its header, instead of pushing the last ones past its edge.
