@@ -5,6 +5,14 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+### Added
+- While a YouTube video plays in Safari, Chrome, Arc, Dia, Zigzag, Edge or Brave, the lyrics panel shows "Up Next": the videos YouTube suggests after it, with thumbnail, length, channel and views. Scroll the list and click one to play it in that same tab. macOS asks once to let Notch Island control the browser. Turn it off in Settings › Media › Show YouTube suggestions instead of lyrics.
+
+### Fixed
+- The first time the notch opened after launching the app, the lyrics panel was cut off on the right until the notch was closed and opened again.
+- A calendar added to the Mac after you had turned some calendars off in Settings (a new Google account, say) stayed hidden in the notch. Now only the calendars you turned off are hidden, and new ones show. Turning every calendar off shows none, instead of all of them again.
+- When the music page disappears for a moment (between two videos, or while a tab loads the next one), the notch goes back to it instead of staying on the calendar.
+
 ## 3.1.8 (23-12-2026)
 
 ### Changed

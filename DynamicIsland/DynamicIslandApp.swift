@@ -130,6 +130,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     // Debouncing mechanism for window size updates
     private var windowSizeUpdateWorkItem: DispatchWorkItem?
+    /// Whether music was showing when the window was last sized for it.
+    private var lastSizedForMusicSession: Bool?
     private var screenConfigurationWorkItem: DispatchWorkItem?
 
     // Block-based AudioTap observers, kept with their center so they can be removed by token
@@ -906,6 +908,27 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             .store(in: &cancellables)
+
+        // The open notch is wider while music shows, to make room for the
+        // lyrics panel (`sideLyricsRequiredNotchWidth`). At launch nothing has
+        // played yet, so the window was sized without the panel and cut its
+        // right side off on the first open, until a close resized it.
+        Publishers.Merge3(
+            MusicManager.shared.$songTitle.map { _ in () },
+            MusicManager.shared.$artistName.map { _ in () },
+            MusicManager.shared.$isPlaying.map { _ in () }
+        )
+        .sink { [weak self] _ in
+            // @Published emits before assigning; read the result next turn.
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let hasSession = MusicManager.shared.hasActiveSession
+                guard hasSession != self.lastSizedForMusicSession else { return }
+                self.lastSizedForMusicSession = hasSession
+                self.updateWindowSizeIfNeeded()
+            }
+        }
+        .store(in: &cancellables)
 
         MusicManager.shared.$isAdvertisement
             .removeDuplicates()

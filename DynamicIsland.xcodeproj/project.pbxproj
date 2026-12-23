@@ -933,7 +933,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_MetalCaptureEnabled = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Notch Island uses AppleScripts to control Spotify, Apple Music, and Notes.";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Notch Island uses AppleScript to control Spotify and Apple Music, and to switch the video in your browser's YouTube tab.";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Notch Island needs Bluetooth access to detect when audio devices connect and display their battery status in the HUD.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Notch Island shows your calendar events inside the notch.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Notch Island shows your calendar events inside the notch.";
@@ -1008,7 +1008,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_MetalCaptureEnabled = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Notch Island uses AppleScripts to control Spotify, Apple Music, and Notes.";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Notch Island uses AppleScript to control Spotify and Apple Music, and to switch the video in your browser's YouTube tab.";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Notch Island needs Bluetooth access to detect when audio devices connect and display their battery status in the HUD.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Notch Island shows your calendar events inside the notch.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Notch Island shows your calendar events inside the notch.";

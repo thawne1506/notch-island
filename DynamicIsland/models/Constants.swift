@@ -290,9 +290,51 @@ struct ExtensionRateLimitRecord: Codable, Defaults.Serializable, Hashable, Ident
     }
 }
 
-enum CalendarSelectionState: Codable, Defaults.Serializable {
+/// Which calendars the notch shows.
+enum CalendarSelectionState: Codable, Defaults.Serializable, Equatable {
     case all
+    /// Up to 3.1.8: the calendars shown. A calendar added afterwards (a new
+    /// Google account) was hidden without a word; converted to `hidden` by
+    /// `migrated(allIDs:)` once the calendars are known.
     case selected(Set<String>)
+    /// The calendars turned off. Every other one shows, including calendars
+    /// added later.
+    case hidden(Set<String>)
+
+    /// The calendars to show among `allIDs`.
+    func visibleIDs(among allIDs: Set<String>) -> Set<String> {
+        switch self {
+        case .all: return allIDs
+        case .selected(let shown): return allIDs.intersection(shown)
+        case .hidden(let hidden): return allIDs.subtracting(hidden)
+        }
+    }
+
+    /// The same choice stored as the calendars turned off. Unchanged while
+    /// the calendars aren't known yet (no access, still loading): converting
+    /// against an empty list would turn every calendar back on.
+    func migrated(allIDs: Set<String>) -> CalendarSelectionState {
+        guard case .selected(let shown) = self, !allIDs.isEmpty else { return self }
+        let hidden = allIDs.subtracting(shown)
+        return hidden.isEmpty ? .all : .hidden(hidden)
+    }
+
+    /// The choice after turning `ids` on or off. Turning every calendar off
+    /// shows none, rather than all as it used to.
+    func setting(_ ids: Set<String>, visible: Bool, allIDs: Set<String>) -> CalendarSelectionState {
+        var hidden: Set<String>
+        switch migrated(allIDs: allIDs) {
+        case .all: hidden = []
+        case .hidden(let current): hidden = current
+        case .selected(let shown): hidden = allIDs.subtracting(shown)
+        }
+        if visible {
+            hidden.subtract(ids)
+        } else {
+            hidden.formUnion(ids)
+        }
+        return hidden.isEmpty ? .all : .hidden(hidden)
+    }
 }
 
 enum FantasticalViewStyle: String, CaseIterable, Codable, Defaults.Serializable {
@@ -1667,6 +1709,9 @@ extension Defaults.Keys {
     
     // MARK: Lyrics Feature
     static let enableLyrics = Key<Bool>("enableLyrics", default: true)
+    /// While a YouTube video plays in a browser, the lyrics panel lists the
+    /// videos YouTube suggests next instead of lyrics.
+    static let showYouTubeRelatedVideos = Key<Bool>("showYouTubeRelatedVideos", default: true)
 
     /// Whether the sung line is swept or simply lit.
     static let lyricHighlightStyle = Key<LyricHighlightStyle>("lyricHighlightStyle", default: .sweep)

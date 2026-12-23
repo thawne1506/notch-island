@@ -348,3 +348,99 @@ final class InstrumentalRecordingMatchTests: XCTestCase {
         XCTAssertNotNil(selected)
     }
 }
+
+/// The YouTube suggestions shown in place of lyrics.
+final class YouTubeRelatedTests: XCTestCase {
+    func testVideoIDFromWatchAndShortLinks() {
+        XCTAssertEqual(YouTubeRelated.videoID(fromURL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s"), "dQw4w9WgXcQ")
+        XCTAssertEqual(YouTubeRelated.videoID(fromURL: "https://m.youtube.com/watch?list=PL1&v=dQw4w9WgXcQ"), "dQw4w9WgXcQ")
+        XCTAssertEqual(YouTubeRelated.videoID(fromURL: "https://youtu.be/dQw4w9WgXcQ?si=abc"), "dQw4w9WgXcQ")
+    }
+
+    func testVideoIDRejectsOtherPages() {
+        XCTAssertNil(YouTubeRelated.videoID(fromURL: "https://music.youtube.com/watch?v=dQw4w9WgXcQ"))
+        XCTAssertNil(YouTubeRelated.videoID(fromURL: "https://www.youtube.com/shorts/dQw4w9WgXcQ"))
+        XCTAssertNil(YouTubeRelated.videoID(fromURL: "https://www.youtube.com/@channel"))
+        XCTAssertNil(YouTubeRelated.videoID(fromURL: "https://example.com/watch?v=dQw4w9WgXcQ"))
+        XCTAssertNil(YouTubeRelated.videoID(fromURL: "https://www.youtube.com/watch?v=short"))
+        XCTAssertNil(YouTubeRelated.videoID(fromURL: "https://www.youtube.com/watch?v=abc\"def\"ghi"))
+    }
+
+    func testParsesLockupsAndCompactRenderersSkippingPlaylists() throws {
+        let json = """
+        {"contents":{"twoColumnWatchNextResults":{"secondaryResults":{"secondaryResults":{"results":[
+          {"lockupViewModel":{"contentType":"LOCKUP_CONTENT_TYPE_VIDEO","contentId":"YpSwEhKjZxk",
+            "contentImage":{"thumbnailViewModel":{
+              "image":{"sources":[{"url":"https://i.ytimg.com/a.jpg","width":168},{"url":"https://i.ytimg.com/b.jpg","width":336}]},
+              "overlays":[{"thumbnailBottomOverlayViewModel":{"badges":[{"thumbnailBadgeViewModel":{"text":"38:35"}}]}}]}},
+            "metadata":{"lockupMetadataViewModel":{"title":{"content":"Kinh tế học"},
+              "metadata":{"contentMetadataViewModel":{"metadataRows":[
+                {"metadataParts":[{"text":{"content":"Lóng"}}]},
+                {"metadataParts":[{"text":{"content":"167K"}},{"text":{"content":"3d ago"}}]}]}}}}}},
+          {"lockupViewModel":{"contentType":"LOCKUP_CONTENT_TYPE_PLAYLIST","contentId":"PLxxxxxxxxxx",
+            "metadata":{"lockupMetadataViewModel":{"title":{"content":"Mix"}}}}},
+          {"itemSectionRenderer":{"contents":[
+            {"compactVideoRenderer":{"videoId":"yPYZpwSpKmA","title":{"simpleText":"Together Forever"},
+              "longBylineText":{"runs":[{"text":"Rick Astley"}]},"shortViewCountText":{"simpleText":"210M views"},
+              "lengthText":{"simpleText":"3:24"},"thumbnail":{"thumbnails":[{"url":"//i.ytimg.com/c.jpg","width":168}]}}},
+            {"lockupViewModel":{"contentType":"LOCKUP_CONTENT_TYPE_VIDEO","contentId":"YpSwEhKjZxk",
+              "metadata":{"lockupMetadataViewModel":{"title":{"content":"Duplicate"}}}}}]}},
+          {"continuationItemRenderer":{}}
+        ]}}}}}
+        """
+        let videos = YouTubeRelated.relatedVideos(from: Data(json.utf8))
+        XCTAssertEqual(videos.map(\.id), ["YpSwEhKjZxk", "yPYZpwSpKmA"])
+
+        let first = try XCTUnwrap(videos.first)
+        XCTAssertEqual(first.title, "Kinh tế học")
+        XCTAssertEqual(first.channel, "Lóng")
+        XCTAssertEqual(first.views, "167K")
+        XCTAssertEqual(first.published, "3d ago")
+        XCTAssertEqual(first.duration, "38:35")
+        XCTAssertEqual(first.thumbnailURL?.absoluteString, "https://i.ytimg.com/b.jpg")
+
+        let second = videos[1]
+        XCTAssertEqual(second.channel, "Rick Astley")
+        XCTAssertEqual(second.duration, "3:24")
+        XCTAssertEqual(second.thumbnailURL?.absoluteString, "https://i.ytimg.com/c.jpg")
+    }
+
+    func testUnexpectedReplyGivesNoVideos() {
+        XCTAssertTrue(YouTubeRelated.relatedVideos(from: Data("{}".utf8)).isEmpty)
+        XCTAssertTrue(YouTubeRelated.relatedVideos(from: Data("not json".utf8)).isEmpty)
+    }
+
+    func testPicksTheTabPlayingTheTitle() {
+        let tabs = YouTubeRelated.parseTabs("""
+        https://www.youtube.com/watch?v=aaaaaaaaaaa\t(3) Something else - YouTube
+        https://www.youtube.com/watch?v=bbbbbbbbbbb\tHệ SI - Một Mét Dài Bằng Cái Gì? - YouTube
+
+        """)
+        XCTAssertEqual(tabs.count, 2)
+        XCTAssertEqual(YouTubeRelated.playingTab(in: tabs, playingTitle: "hệ si - một mét dài bằng cái gì?")?.videoID, "bbbbbbbbbbb")
+        // Two YouTube tabs and no title match: unknown, so lyrics stay.
+        XCTAssertNil(YouTubeRelated.playingTab(in: tabs, playingTitle: "Unrelated song"))
+        // A single YouTube tab is the one playing, whatever its title says.
+        XCTAssertEqual(YouTubeRelated.playingTab(in: Array(tabs.prefix(1)), playingTitle: "Unrelated song")?.videoID, "aaaaaaaaaaa")
+    }
+
+    func testBrowsersWithScripting() {
+        XCTAssertEqual(YouTubeRelated.browserKind(for: "com.apple.Safari"), .safari)
+        XCTAssertEqual(YouTubeRelated.browserKind(for: "wang.zigao.zigzag"), .safari)
+        XCTAssertNil(YouTubeRelated.browserKind(for: "app.zen-browser.zen"))
+        XCTAssertEqual(YouTubeRelated.browserKind(for: "com.google.Chrome"), .chromium)
+        XCTAssertEqual(YouTubeRelated.browserKind(for: "company.thebrowser.Browser"), .chromium)
+        XCTAssertEqual(YouTubeRelated.browserKind(for: "company.thebrowser.dia"), .chromium)
+        XCTAssertNil(YouTubeRelated.browserKind(for: "org.mozilla.firefox"))
+        XCTAssertNil(YouTubeRelated.browserKind(for: "com.spotify.client"))
+        XCTAssertNil(YouTubeRelated.browserKind(for: nil))
+        XCTAssertTrue(YouTubeRelated.listTabsScript(bundleIdentifier: "com.apple.Safari", kind: .safari).contains("name of tab i"))
+        XCTAssertTrue(YouTubeRelated.listTabsScript(bundleIdentifier: "com.google.Chrome", kind: .chromium).contains("title of tab i"))
+    }
+
+    func testSwitchScriptOnlyTakesValidIDs() throws {
+        XCTAssertNil(YouTubeRelated.switchTabScript(bundleIdentifier: "com.apple.Safari", currentVideoID: "aaaaaaaaaaa", newVideoID: "x\" & do shell"))
+        let script = try XCTUnwrap(YouTubeRelated.switchTabScript(bundleIdentifier: "com.apple.Safari", currentVideoID: "aaaaaaaaaaa", newVideoID: "bbbbbbbbbbb"))
+        XCTAssertTrue(script.contains("\"https://www.youtube.com/watch?v=bbbbbbbbbbb\""))
+    }
+}

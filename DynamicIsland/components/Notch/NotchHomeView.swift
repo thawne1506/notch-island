@@ -240,6 +240,8 @@ struct LyricsSidePanelView: View {
     @ObservedObject private var musicManager = MusicManager.shared
     @EnvironmentObject private var vm: DynamicIslandViewModel
     @Default(.pinLyricsWhenClosed) private var pinLyricsWhenClosed
+    @Default(.showYouTubeRelatedVideos) private var showYouTubeRelatedVideos
+    @ObservedObject private var youTubeRelated = YouTubeRelatedManager.shared
     @State private var suppressionToken = UUID()
     @State private var isSuppressing = false
     private var artistLineColor: Color {
@@ -292,17 +294,31 @@ struct LyricsSidePanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text("Lyrics")
+                Text(showsYouTubeRelated ? "Up Next" : "Lyrics")
                     .font(.headline)
                     .foregroundStyle(artistLineColor)
                 Spacer()
-                pinButton
+                if !showsYouTubeRelated {
+                    pinButton
+                }
             }
             .padding(.horizontal, 12)
             .padding(.top, 10)
             .padding(.bottom, 6)
 
-            SyncedLyricsList(musicManager: musicManager, style: lyricsStyle)
+            if showsYouTubeRelated {
+                YouTubeRelatedListView(manager: youTubeRelated, accent: artistLineColor)
+            } else {
+                SyncedLyricsList(musicManager: musicManager, style: lyricsStyle)
+            }
+        }
+        // While the panel shows: is a YouTube video playing in a browser? Asked
+        // again on every track change; nothing runs while the notch is closed.
+        .task(id: youTubeRelatedKey) {
+            await youTubeRelated.refresh(
+                bundleIdentifier: musicManager.bundleIdentifier,
+                title: musicManager.songTitle
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(panelBackground)
@@ -315,6 +331,15 @@ struct LyricsSidePanelView: View {
             updateSuppression(for: false)
             vm.isHoveringLyricsPanel = false
         }
+    }
+
+    /// Suggestions replace the lyrics while a YouTube video plays in a browser.
+    private var showsYouTubeRelated: Bool {
+        showYouTubeRelatedVideos && youTubeRelated.isActive
+    }
+
+    private var youTubeRelatedKey: String {
+        "\(showYouTubeRelatedVideos)|\(musicManager.bundleIdentifier ?? "")|\(musicManager.songTitle)"
     }
 
     /// Keeps the current line under the notch once it closes again.
@@ -927,6 +952,9 @@ struct NotchHomeView: View {
     @State private var liveHomePageOrder: [String]?
     @Default(.lyricsPanelWidth) private var lyricsPanelWidth
     @Default(.lyricsPanelOffset) private var lyricsPanelOffset
+    /// Set when the player leaves while it is the page on screen; if it
+    /// comes back before then, Home turns back to it.
+    @State private var returnToMusicDeadline: Date?
     @State private var showCalendarDeferred = false
     @State private var calendarSyncGeneration = 0
     let albumArtNamespace: Namespace.ID
@@ -1108,6 +1136,12 @@ struct NotchHomeView: View {
         }
         .onChange(of: pages) { oldPages, newPages in
             vm.homePageCount = newPages.count
+            // The player goes for a moment between two videos (a YouTube tab
+            // loading the next one): note it, to come back to it below.
+            let wasOnMusic = oldPages.indices.contains(vm.homePage) && oldPages[vm.homePage] == .music
+            if wasOnMusic && !newPages.contains(.music) {
+                returnToMusicDeadline = Date().addingTimeInterval(8)
+            }
             // Stay on the same page when one comes or goes before it, as the
             // player does when music starts or stops.
             if oldPages.indices.contains(vm.homePage),
@@ -1115,6 +1149,13 @@ struct NotchHomeView: View {
                 vm.homePage = kept
             } else if vm.homePage >= newPages.count {
                 vm.homePage = max(0, newPages.count - 1)
+            }
+            // The player came back soon after: return to it rather than
+            // leaving the reader on the page that slid into its place.
+            if !oldPages.contains(.music), let musicIndex = newPages.firstIndex(of: .music),
+               let deadline = returnToMusicDeadline {
+                returnToMusicDeadline = nil
+                if Date() < deadline { vm.homePage = musicIndex }
             }
             syncCalendarPageState(pages: newPages, index: min(vm.homePage, newPages.count - 1))
         }

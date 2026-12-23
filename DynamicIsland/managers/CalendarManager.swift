@@ -190,13 +190,16 @@ class CalendarManager: ObservableObject {
     }
 
     func updateSelectedCalendars() {
-        switch Defaults[.calendarSelectionState] {
-        case .all:
-            selectedCalendarIDs = Set(allCalendars.map { $0.id })
-        case .selected(let identifiers):
-            selectedCalendarIDs = identifiers
+        let allIDs = Set(allCalendars.map { $0.id })
+        // Stores a choice made before 3.1.9 as the calendars turned off, so
+        // calendars added from now on show.
+        let state = Defaults[.calendarSelectionState]
+        let migrated = state.migrated(allIDs: allIDs)
+        if migrated != state {
+            Defaults[.calendarSelectionState] = migrated
         }
 
+        selectedCalendarIDs = migrated.visibleIDs(among: allIDs)
         selectedCalendars = allCalendars.filter { selectedCalendarIDs.contains($0.id) }
     }
 
@@ -205,29 +208,11 @@ class CalendarManager: ObservableObject {
     }
 
     func setCalendarSelected(_ calendar: CalendarModel, isSelected: Bool) async {
-        var selectionState = Defaults[.calendarSelectionState]
-
-        switch selectionState {
-        case .all:
-            if !isSelected {
-                let identifiers = Set(allCalendars.map { $0.id }).subtracting([calendar.id])
-                selectionState = .selected(identifiers)
-            }
-        case .selected(var identifiers):
-            if isSelected {
-                identifiers.insert(calendar.id)
-            } else {
-                identifiers.remove(calendar.id)
-            }
-
-            if identifiers.isEmpty || identifiers.count == allCalendars.count {
-                selectionState = .all
-            } else {
-                selectionState = .selected(identifiers)
-            }
-        }
-
-        Defaults[.calendarSelectionState] = selectionState
+        Defaults[.calendarSelectionState] = Defaults[.calendarSelectionState].setting(
+            [calendar.id],
+            visible: isSelected,
+            allIDs: Set(allCalendars.map { $0.id })
+        )
         updateSelectedCalendars()
         await updateEvents(force: true)
         await updateLockScreenEvents(force: true)
@@ -387,30 +372,11 @@ class CalendarManager: ObservableObject {
     }
 
     func setCalendarsSelected(_ calendars: [CalendarModel], isSelected: Bool) async {
-        var selectionState = Defaults[.calendarSelectionState]
-        let ids = Set(calendars.map { $0.id })
-
-        switch selectionState {
-        case .all:
-            if !isSelected {
-                let identifiers = Set(allCalendars.map { $0.id }).subtracting(ids)
-                selectionState = .selected(identifiers)
-            }
-        case .selected(var identifiers):
-            if isSelected {
-                identifiers.formUnion(ids)
-            } else {
-                identifiers.subtract(ids)
-            }
-
-            if identifiers.isEmpty || identifiers.count == allCalendars.count {
-                selectionState = .all
-            } else {
-                selectionState = .selected(identifiers)
-            }
-        }
-
-        Defaults[.calendarSelectionState] = selectionState
+        Defaults[.calendarSelectionState] = Defaults[.calendarSelectionState].setting(
+            Set(calendars.map { $0.id }),
+            visible: isSelected,
+            allIDs: Set(allCalendars.map { $0.id })
+        )
         updateSelectedCalendars()
         await updateEvents(force: true)
         await updateLockScreenEvents(force: true)

@@ -356,6 +356,7 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .media, title: "Sneak Peek Style", keywords: ["sneak peek", "preview"], highlightID: SettingsTab.media.highlightID(for: "Sneak Peek Style")),
         SettingsSearchEntry(tab: .media, title: "Pinned lyric context", keywords: ["pinned lyrics", "lyric context", "lyrics lines", "closed notch", "lyrics height"], highlightID: SettingsTab.media.highlightID(for: "Pinned lyric context")),
         SettingsSearchEntry(tab: .media, title: "Keep lyrics under the closed notch", keywords: ["lyrics", "pin", "pinned", "closed notch", "always show"], highlightID: SettingsTab.media.highlightID(for: "Keep lyrics under the closed notch")),
+        SettingsSearchEntry(tab: .media, title: "Show YouTube suggestions instead of lyrics", keywords: ["youtube", "suggestions", "related", "up next", "recommended", "video", "browser"], highlightID: SettingsTab.media.highlightID(for: "Show YouTube suggestions instead of lyrics")),
         SettingsSearchEntry(tab: .media, title: "Show lyrics", keywords: ["lyrics", "song text", "side panel", "calendar", "inline"], highlightID: SettingsTab.media.highlightID(for: "Show lyrics")),
         // Targets the lyrics toggle rather than the Highlight picker: the picker
         // only exists while lyrics are on, so a search result pointing at it
@@ -3650,6 +3651,18 @@ struct Media: View {
                             : ""
                 )
                 .settingsHighlight(id: highlightID("Show lyrics"))
+
+                if enableLyrics && !enableMinimalisticUI && showStandardMediaControls {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Defaults.Toggle(key: .showYouTubeRelatedVideos) {
+                            Text("Show YouTube suggestions instead of lyrics")
+                        }
+                        Text("While a YouTube video plays in Safari, Chrome, Arc, Dia, Zigzag, Edge or Brave, the lyrics panel lists the videos YouTube suggests next; click one to play it in that tab. macOS asks once to let Notch Island control the browser.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .settingsHighlight(id: highlightID("Show YouTube suggestions instead of lyrics"))
+                }
 
                 if enableLyrics && !enableMinimalisticUI && showStandardMediaControls {
                     // Caption inside the row rather than after it: a Form gives
