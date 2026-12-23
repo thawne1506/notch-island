@@ -604,7 +604,7 @@ final class LocalSendService: NSObject, ObservableObject {
 
     private func sendAnnouncement() {
         let payload: [String: Any] = [
-            "alias": Host.current().localizedName ?? "Atoll",
+            "alias": Host.current().localizedName ?? "Notch Island",
             "version": "2.1",
             "deviceModel": "Mac",
             "deviceType": "desktop",
@@ -731,7 +731,7 @@ final class LocalSendService: NSObject, ObservableObject {
             }
 
             let responseJSON: [String: Any] = [
-                "alias": Host.current().localizedName ?? "Atoll",
+                "alias": Host.current().localizedName ?? "Notch Island",
                 "version": "2.1",
                 "deviceModel": "Mac",
                 "deviceType": "desktop",
@@ -745,7 +745,7 @@ final class LocalSendService: NSObject, ObservableObject {
 
         if method == "GET", path == "/api/localsend/v2/info" {
             let responseJSON: [String: Any] = [
-                "alias": Host.current().localizedName ?? "Atoll",
+                "alias": Host.current().localizedName ?? "Notch Island",
                 "version": "2.1",
                 "deviceModel": "Mac",
                 "deviceType": "desktop",
@@ -892,7 +892,7 @@ final class LocalSendService: NSObject, ObservableObject {
 
         let payload: [String: Any] = [
             "info": [
-                "alias": Host.current().localizedName ?? "Atoll",
+                "alias": Host.current().localizedName ?? "Notch Island",
                 "version": "2.1",
                 "deviceModel": "Mac",
                 "deviceType": "desktop",

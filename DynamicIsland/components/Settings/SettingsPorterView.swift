@@ -200,7 +200,7 @@ struct SettingsPorterSection: View {
     private var defaultExportFilename: String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        return "Atoll Settings \(formatter.string(from: Date())).json"
+        return "Notch Island Settings \(formatter.string(from: Date())).json"
     }
 
     private func showError(title: String, error: Error) {

@@ -5,6 +5,21 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+### Changed
+- Check for Updates… and the automatic update switches are now at the top of Settings › General, with the version you have, instead of under About. About no longer shows the old "Release name".
+- Settings, the update windows and the translations call the app Notch Island instead of Atoll. A settings export is named "Notch Island Settings", and the update windows and About show only the version, without a "Stable" or "Dev" channel label.
+- Photos and videos from the camera that couldn't go to Photos are saved in Pictures › Notch Island (older ones stay in Pictures › Atoll).
+- Gesture control, Notch width and the real-time waveform are no longer marked Beta.
+
+### Fixed
+- Export Logs & Crash Reports collects the app's own logs and crash reports; before, it looked for Atoll's and the zip came out almost empty. Copy Latest Crash Report finds the app's reports too.
+- Settings search finds the Notes settings.
+
+### Removed
+- The setup window on first launch (it still said "Welcome to Atoll"). A new install starts with the notch saying hello and the usual defaults; every choice it offered is in Settings, and macOS asks for each permission when a feature first needs it.
+- Sync with Apple Notes (it put notes in a folder called "Atoll" in Notes). Notes in the notch stay where they are, including ones it had brought in from Apple Notes; for Apple Notes itself, use macOS Quick Note.
+- Two settings that did nothing: Color Picker › History Size and Shelf › Expanded drag detection area. A search result for the Atoll extension marketplace, which led nowhere.
+
 ## 3.1.7 (23-12-2026)
 
 ### Changed

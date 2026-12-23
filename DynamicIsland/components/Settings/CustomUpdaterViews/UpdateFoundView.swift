@@ -79,20 +79,6 @@ struct UpdateFoundView: View {
 
                     versionBadge(label: "New", version: newVersion, highlighted: true)
                 }
-
-                // Channel badge
-                HStack(spacing: 4) {
-                    Image(systemName: channel.badgeIcon)
-                        .font(.caption2)
-                    Text(channel.displayName)
-                        .font(.caption2)
-                        .fontWeight(.semibold)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Color(channel.badgeColor).opacity(0.15))
-                .foregroundStyle(Color(channel.badgeColor))
-                .clipShape(Capsule())
             }
             .padding(.top, 28)
             .padding(.horizontal, 24)

@@ -83,14 +83,6 @@ struct UpdateNotFoundView: View {
                 Text("Notch Island \(Bundle.main.releaseVersionNumber ?? String(localized: "Unknown"))")
                     .font(.subheadline)
                     .foregroundStyle(.primary)
-
-                HStack(spacing: 4) {
-                    Image(systemName: channel.badgeIcon)
-                        .font(.caption2)
-                    Text("\(channel.displayName) channel")
-                        .font(.caption)
-                }
-                .foregroundStyle(channelColor)
             }
             .opacity(showCheckmark ? 1.0 : 0)
             .animation(.easeIn(duration: 0.3).delay(0.5), value: showCheckmark)

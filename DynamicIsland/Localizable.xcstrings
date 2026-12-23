@@ -125,13 +125,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When an Atoll timer ends, it rings for the selected duration, then stays silent for the selected interval. This repeats until you stop the timer. Changes also apply to an active reminder."
+            "value" : "When a Notch Island timer ends, it rings for the selected duration, then stays silent for the selected interval. This repeats until you stop the timer. Changes also apply to an active reminder."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 计时结束后，响铃指定时长，再静音等待指定间隔，循环提醒直到你停止计时器。更改设置也会应用于正在进行的提醒。"
+            "value" : "Notch Island 计时结束后，响铃指定时长，再静音等待指定间隔，循环提醒直到你停止计时器。更改设置也会应用于正在进行的提醒。"
           }
         }
       }
@@ -5784,37 +5784,37 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une nouvelle version d'Atoll est disponible !"
+            "value" : "Une nouvelle version de Notch Island est disponible !"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll의 새로운 버전을 사용할 수 있습니다!"
+            "value" : "Notch Island의 새로운 버전을 사용할 수 있습니다!"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er is een nieuwe versie van Atoll beschikbaar!"
+            "value" : "Er is een nieuwe versie va Notch Island beschikbaar!"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll'un yeni bir sürümü mevcut!"
+            "value" : "Notch Island'un yeni bir sürümü mevcut!"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 有新版本可用！"
+            "value" : "Notch Island 有新版本可用！"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 有新版本可用！"
+            "value" : "Notch Island 有新版本可用！"
           }
         }
       }
@@ -9774,43 +9774,43 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisez Atoll à contrôler Notes dans Réglages Système → Confidentialité et sécurité → Automatisation."
+            "value" : "Autorisez Notch Island à contrôler Notes dans Réglages Système → Confidentialité et sécurité → Automatisation."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 Atoll이 메모를 제어하도록 허용하십시오."
+            "value" : "시스템 설정 → 개인정보 보호 및 보안 → 자동화에서 Notch Island이 메모를 제어하도록 허용하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sta toe dat Atoll Notities bedient via Systeeminstellingen › Privacy en beveiliging › Automatisering."
+            "value" : "Sta toe dat Notch Island Notities bedient via Systeeminstellingen › Privacy en beveiliging › Automatisering."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите Atoll доступ к заметкам: «Настройки системы» → «Конфиденциальность и безопасность» → «Автоматизация»."
+            "value" : "Разрешите Notch Island доступ к заметкам: «Настройки системы» → «Конфиденциальность и безопасность» → «Автоматизация»."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll'un Notlar'ı denetlemesine System Settings → Privacy & Security → Automation üzerinden izin verin."
+            "value" : "Notch Island'un Notlar'ı denetlemesine System Settings → Privacy & Security → Automation üzerinden izin verin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“系统设置”→“隐私与安全性”→“自动化”中允许 Atoll 控制“备忘录”。"
+            "value" : "请在“系统设置”→“隐私与安全性”→“自动化”中允许 Notch Island 控制“备忘录”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「系統設定」→「隱私與安全性」→「自動化」中允許 Atoll 控制「備忘錄」。"
+            "value" : "請在「系統設定」→「隱私與安全性」→「自動化」中允許 Notch Island 控制「備忘錄」。"
           }
         }
       }
@@ -10578,7 +10578,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll을 업데이트하는 중 알 수 없는 오류가 발생했습니다."
+            "value" : "Notch Island을 업데이트하는 중 알 수 없는 오류가 발생했습니다."
           }
         }
       }
@@ -11677,43 +11677,43 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll"
+            "value" : "Notch Island"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll"
+            "value" : "Notch Island"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll"
+            "value" : "Notch Island"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll"
+            "value" : "Notch Island"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll"
+            "value" : "Notch Island"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll"
+            "value" : "Notch Island"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll"
+            "value" : "Notch Island"
           }
         }
       },
@@ -11726,31 +11726,31 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll %@"
+            "value" : "Notch Island %@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll %@"
+            "value" : "Notch Island %@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll %@"
+            "value" : "Notch Island %@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll %@"
+            "value" : "Notch Island %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll %@"
+            "value" : "Notch Island %@"
           }
         }
       }
@@ -11761,13 +11761,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages d'Atoll"
+            "value" : "Réglages de Notch Island"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 설정"
+            "value" : "Notch Island 설정"
           }
         }
       }
@@ -11777,13 +11777,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mise à jour d'Atoll"
+            "value" : "Mise à jour de Notch Island"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 업데이트"
+            "value" : "Notch Island 업데이트"
           }
         }
       }
@@ -11795,49 +11795,49 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll écoute toujours les événements de luminosité du fournisseur sélectionné, et n'écoute ceux de volume que si l'écoute externe du volume est activée."
+            "value" : "Notch Island écoute toujours les événements de luminosité du fournisseur sélectionné, et n'écoute ceux de volume que si l'écoute externe du volume est activée."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll은 항상 선택된 제공업체의 밝기 이벤트를 감지하며, 외부 음량 감지 기능이 활성화된 경우에만 제공업체의 음량 이벤트를 감지합니다."
+            "value" : "Notch Island은 항상 선택된 제공업체의 밝기 이벤트를 감지하며, 외부 음량 감지 기능이 활성화된 경우에만 제공업체의 음량 이벤트를 감지합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll luistert altijd naar helderheidsgebeurtenissen van de geselecteerde provider en luistert alleen naar volumegebeurtenissen van de provider als de externe volumelistener is ingeschakeld."
+            "value" : "Notch Island luistert altijd naar helderheidsgebeurtenissen van de geselecteerde provider en luistert alleen naar volumegebeurtenissen van de provider als de externe volumelistener is ingeschakeld."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll отслеживает яркость от выбранного провайдера, а громкость — только при внешнем контроле."
+            "value" : "Notch Island отслеживает яркость от выбранного провайдера, а громкость — только при внешнем контроле."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll รับฟังเหตุการณ์ความสว่างจากผู้ให้บริการที่เลือกเสมอ และรับฟังเหตุการณ์ระดับเสียงเมื่อเปิดใช้ตัวรับฟังระดับเสียงภายนอก"
+            "value" : "Notch Island รับฟังเหตุการณ์ความสว่างจากผู้ให้บริการที่เลือกเสมอ และรับฟังเหตุการณ์ระดับเสียงเมื่อเปิดใช้ตัวรับฟังระดับเสียงภายนอก"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll, seçili sağlayıcının parlaklık olaylarını her zaman dinler; sağlayıcı ses düzeyi olaylarını ise yalnızca harici ses düzeyi dinleyicisi etkinken dinler."
+            "value" : "Notch Island, seçili sağlayıcının parlaklık olaylarını her zaman dinler; sağlayıcı ses düzeyi olaylarını ise yalnızca harici ses düzeyi dinleyicisi etkinken dinler."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 始终监听所选提供商的亮度事件，仅在启用外部音量监听器时监听提供商的音量事件。"
+            "value" : "Notch Island 始终监听所选提供商的亮度事件，仅在启用外部音量监听器时监听提供商的音量事件。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 始終監聽所選提供商的亮度事件，僅在啟用外部音量監聽器時監聽提供商的音量事件。"
+            "value" : "Notch Island 始終監聽所選提供商的亮度事件，僅在啟用外部音量監聽器時監聽提供商的音量事件。"
           }
         }
       }
@@ -11847,25 +11847,25 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll peut afficher tous vos prochains événements au même endroit. L'accès à votre calendrier est nécessaire pour afficher votre emploi du temps."
+            "value" : "Notch Island peut afficher tous vos prochains événements au même endroit. L'accès à votre calendrier est nécessaire pour afficher votre emploi du temps."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll은 예정된 모든 일정을 한곳에 모아 보여줍니다. 일정을 표시하려면 캘린더 접근 권한이 필요합니다."
+            "value" : "Notch Island은 예정된 모든 일정을 한곳에 모아 보여줍니다. 일정을 표시하려면 캘린더 접근 권한이 필요합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll kan al je aankomende activiteiten op één plek weergeven. Toegang tot je agenda is nodig om je planning te tonen."
+            "value" : "Notch Island kan al je aankomende activiteiten op één plek weergeven. Toegang tot je agenda is nodig om je planning te tonen."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Atoll pode mostrar todos os seus próximos eventos em um só lugar. O acesso ao seu calendário é necessário para exibir sua agenda."
+            "value" : "O Notch Island pode mostrar todos os seus próximos eventos em um só lugar. O acesso ao seu calendário é necessário para exibir sua agenda."
           }
         },
         "ru" : {
@@ -11877,25 +11877,25 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll สามารถแสดงกิจกรรมที่กำลังจะมาถึงทั้งหมดในที่เดียว ต้องการสิทธิ์เข้าถึงปฏิทินเพื่อแสดงตารางของคุณ"
+            "value" : "Notch Island สามารถแสดงกิจกรรมที่กำลังจะมาถึงทั้งหมดในที่เดียว ต้องการสิทธิ์เข้าถึงปฏิทินเพื่อแสดงตารางของคุณ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll, yaklaşan tüm etkinliklerinizi tek bir yerde gösterebilir. Programınızı görüntülemek için takviminize erişim gerekir."
+            "value" : "Notch Island, yaklaşan tüm etkinliklerinizi tek bir yerde gösterebilir. Programınızı görüntülemek için takviminize erişim gerekir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 可以在一处显示您所有即将到来的事件。需要访问您的日历才能显示您的日程。"
+            "value" : "Notch Island 可以在一处显示您所有即将到来的事件。需要访问您的日历才能显示您的日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 可以在一處顯示你所有即將到來的事件。需要存取你的行事曆才能顯示你的日程。"
+            "value" : "Notch Island 可以在一處顯示你所有即將到來的事件。需要存取你的行事曆才能顯示你的日程。"
           }
         }
       }
@@ -11907,7 +11907,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll comprend un miroir qui permet de vérifier rapidement votre apparence avec la caméra, directement depuis l'encoche. L'accès à la caméra sert uniquement à afficher cet aperçu en direct. Vous pouvez activer ou désactiver le miroir à tout moment dans l'app."
+            "value" : "Notch Island comprend un miroir qui permet de vérifier rapidement votre apparence avec la caméra, directement depuis l'encoche. L'accès à la caméra sert uniquement à afficher cet aperçu en direct. Vous pouvez activer ou désactiver le miroir à tout moment dans l'app."
           }
         },
         "ko" : {
@@ -11919,13 +11919,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll bevat een spiegelfunctie waarmee je via de camera snel je uiterlijk kunt bekijken, rechtstreeks vanuit de inkeping. Cameratoegang is alleen nodig voor deze livevoorvertoning. Je kunt de spiegelfunctie op elk moment in de app in- of uitschakelen."
+            "value" : "Notch Island bevat een spiegelfunctie waarmee je via de camera snel je uiterlijk kunt bekijken, rechtstreeks vanuit de inkeping. Cameratoegang is alleen nodig voor deze livevoorvertoning. Je kunt de spiegelfunctie op elk moment in de app in- of uitschakelen."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Atoll possui um recurso de espelho que permite verificar rapidamente sua aparência usando sua câmera, direto do notch. O acesso à câmera é necessário apenas para mostrar esta visualização ao vivo. Você pode ligar ou desligar o recurso de espelho a qualquer momento no aplicativo."
+            "value" : "O Notch Island possui um recurso de espelho que permite verificar rapidamente sua aparência usando sua câmera, direto do notch. O acesso à câmera é necessário apenas para mostrar esta visualização ao vivo. Você pode ligar ou desligar o recurso de espelho a qualquer momento no aplicativo."
           }
         },
         "ru" : {
@@ -11937,25 +11937,25 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll มีฟีเจอร์กระจกเงาที่ให้คุณตรวจสอบลักษณะของคุณโดยใช้กล้อง จากรอยบากได้ทันที สิทธิ์เข้าถึงกล้องต้องใช้เฉพาะเพื่อแสดงตัวอย่างสดนี้ คุณสามารถเปิดหรือปิดฟีเจอร์กระจกเงาได้ทุกเมื่อในแอป"
+            "value" : "Notch Island มีฟีเจอร์กระจกเงาที่ให้คุณตรวจสอบลักษณะของคุณโดยใช้กล้อง จากรอยบากได้ทันที สิทธิ์เข้าถึงกล้องต้องใช้เฉพาะเพื่อแสดงตัวอย่างสดนี้ คุณสามารถเปิดหรือปิดฟีเจอร์กระจกเงาได้ทุกเมื่อในแอป"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll, kameranızı kullanarak görünümünüzü doğrudan çentikten hızlıca kontrol etmenizi sağlayan bir ayna özelliği içerir. Kamera erişimi yalnızca bu canlı önizlemeyi göstermek için gereklidir. Ayna özelliğini uygulamada istediğiniz zaman açıp kapatabilirsiniz."
+            "value" : "Notch Island, kameranızı kullanarak görünümünüzü doğrudan çentikten hızlıca kontrol etmenizi sağlayan bir ayna özelliği içerir. Kamera erişimi yalnızca bu canlı önizlemeyi göstermek için gereklidir. Ayna özelliğini uygulamada istediğiniz zaman açıp kapatabilirsiniz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 包含镜像功能，让您可以直接从刘海处使用相机快速检查外观。相机访问仅用于显示实时预览。您可以随时在应用中开启或关闭镜像功能。"
+            "value" : "Notch Island 包含镜像功能，让您可以直接从刘海处使用相机快速检查外观。相机访问仅用于显示实时预览。您可以随时在应用中开启或关闭镜像功能。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 包含鏡像功能，讓你可以直接從瀏海處使用相機快速檢查外觀。相機存取僅用於顯示即時預覽。你可以隨時在 App 中開啟或關閉鏡像功能。"
+            "value" : "Notch Island 包含鏡像功能，讓你可以直接從瀏海處使用相機快速檢查外觀。相機存取僅用於顯示即時預覽。你可以隨時在 App 中開啟或關閉鏡像功能。"
           }
         }
       }
@@ -11968,19 +11968,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll continue d'intercepter les touches de volume du système. Les changements de volume venant d'un fournisseur externe sont ignorés tant que cette option est désactivée."
+            "value" : "Notch Island continue d'intercepter les touches de volume du système. Les changements de volume venant d'un fournisseur externe sont ignorés tant que cette option est désactivée."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll은 시스템 기본 음량 키 제어 기능을 유지합니다. 이 기능을 끄면 외부 제공업체의 음량 데이터가 무시됩니다."
+            "value" : "Notch Island은 시스템 기본 음량 키 제어 기능을 유지합니다. 이 기능을 끄면 외부 제공업체의 음량 데이터가 무시됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll behoudt de onderschepping van de oorspronkelijke volumesleutel. Volumepayloads van externe providers worden genegeerd als dit is uitgeschakeld."
+            "value" : "Notch Island behoudt de onderschepping van de oorspronkelijke volumesleutel. Volumepayloads van externe providers worden genegeerd als dit is uitgeschakeld."
           }
         },
         "ru" : {
@@ -11992,25 +11992,25 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll ยังคงดักจับปุ่มระดับเสียงเดิม ข้อมูลระดับเสียงจากผู้ให้บริการภายนอกจะถูกละเลยเมื่อปิด"
+            "value" : "Notch Island ยังคงดักจับปุ่มระดับเสียงเดิม ข้อมูลระดับเสียงจากผู้ให้บริการภายนอกจะถูกละเลยเมื่อปิด"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll yerel ses tuşu yakalamayı korur. Bu kapalıyken harici sağlayıcı ses düzeyi verileri yok sayılır."
+            "value" : "Notch Island yerel ses tuşu yakalamayı korur. Bu kapalıyken harici sağlayıcı ses düzeyi verileri yok sayılır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 保持原生音量键拦截。关闭此项时将忽略外部提供商的音量数据。"
+            "value" : "Notch Island 保持原生音量键拦截。关闭此项时将忽略外部提供商的音量数据。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 保持原生音量鍵攔截。關閉此項時將忽略外部提供商的音量資料。"
+            "value" : "Notch Island 保持原生音量鍵攔截。關閉此項時將忽略外部提供商的音量資料。"
           }
         }
       }
@@ -12021,55 +12021,55 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll a besoin de l'accès complet au disque pour lire la base des notifications du système. Si Atoll n'apparaît pas dans la liste, utilisez « Afficher l'app dans le Finder » et faites-la glisser dans la fenêtre des réglages."
+            "value" : "Notch Island a besoin de l'accès complet au disque pour lire la base des notifications du système. Si Notch Island n'apparaît pas dans la liste, utilisez « Afficher l'app dans le Finder » et faites-la glisser dans la fenêtre des réglages."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll이 시스템 알림 데이터베이스를 읽으려면 '전체 디스크 접근 권한'이 필요합니다. 목록에 Atoll이 표시되지 않으면 'Finder에서 앱 보기'를 사용하여 앱을 설정 윈도우로 드래그하세요."
+            "value" : "Notch Island이 시스템 알림 데이터베이스를 읽으려면 '전체 디스크 접근 권한'이 필요합니다. 목록에 Notch Island이 표시되지 않으면 'Finder에서 앱 보기'를 사용하여 앱을 설정 윈도우로 드래그하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll heeft volledige schijftoegang nodig om de database met systeemmeldingen te lezen. Als Atoll niet in de lijst verschijnt, gebruik dan 'Reveal App in Finder' en sleep het naar het instellingenvenster."
+            "value" : "Notch Island heeft volledige schijftoegang nodig om de database met systeemmeldingen te lezen. Als Notch Island niet in de lijst verschijnt, gebruik dan 'Reveal App in Finder' en sleep het naar het instellingenvenster."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Atoll precisa de Acesso Completo ao Disco para ler o banco de dados de notificações do sistema. Se o Atoll não aparecer na lista, use ‘Mostrar aplicativo no Finder' e arraste-o para a janela de configurações."
+            "value" : "O Notch Island precisa de Acesso Completo ao Disco para ler o banco de dados de notificações do sistema. Se o Notch Island não aparecer na lista, use ‘Mostrar aplicativo no Finder' e arraste-o para a janela de configurações."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для чтения уведомлений нужен полный доступ к диску. Добавьте Atoll в настройках вручную, если его нет."
+            "value" : "Для чтения уведомлений нужен полный доступ к диску. Добавьте Notch Island в настройках вручную, если его нет."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll ต้องการ Full Disk Access เพื่ออ่านฐานข้อมูลการแจ้งเตือนของระบบ หาก Atoll ไม่ปรากฏในรายการ ใช้ 'เปิดตำแหน่งแอปใน Finder' แล้วลากไปในหน้าต่างการตั้งค่า"
+            "value" : "Notch Island ต้องการ Full Disk Access เพื่ออ่านฐานข้อมูลการแจ้งเตือนของระบบ หาก Notch Island ไม่ปรากฏในรายการ ใช้ 'เปิดตำแหน่งแอปใน Finder' แล้วลากไปในหน้าต่างการตั้งค่า"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll'un sistem bildirim veritabanını okuyabilmesi için Tam Disk Erişimi gerekir. Atoll listede görünmüyorsa 'Finder'da Uygulamayı Göster' seçeneğini kullanın ve uygulamayı ayarlar penceresine sürükleyin."
+            "value" : "Notch Island'un sistem bildirim veritabanını okuyabilmesi için Tam Disk Erişimi gerekir. Notch Island listede görünmüyorsa 'Finder'da Uygulamayı Göster' seçeneğini kullanın ve uygulamayı ayarlar penceresine sürükleyin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 需要完全磁盘访问权限来读取系统通知数据库。如果 Atoll 未出现在列表中，请使用「在 Finder 中显示应用」并将其拖入设置窗口。"
+            "value" : "Notch Island 需要完全磁盘访问权限来读取系统通知数据库。如果 Notch Island 未出现在列表中，请使用「在 Finder 中显示应用」并将其拖入设置窗口。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 需要完整磁碟取用權來讀取系統通知資料庫。如果 Atoll 未出現在列表中，請使用「在 Finder 中顯示 App」並將其拖入設定視窗。"
+            "value" : "Notch Island 需要完整磁碟取用權來讀取系統通知資料庫。如果 Notch Island 未出現在列表中，請使用「在 Finder 中顯示 App」並將其拖入設定視窗。"
           }
         }
       }
@@ -12079,13 +12079,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll a besoin de l'autorisation d'enregistrement audio pour régler le volume des apps."
+            "value" : "Notch Island a besoin de l'autorisation d'enregistrement audio pour régler le volume des apps."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앱별 음량을 조절하려면 Atoll에 오디오 녹음 권한이 필요합니다."
+            "value" : "앱별 음량을 조절하려면 Notch Island에 오디오 녹음 권한이 필요합니다."
           }
         }
       }
@@ -12097,49 +12097,49 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll utilise le cookie `sp_dc` local uniquement pour demander le jeton interne du lecteur web de Spotify et récupérer le Canvas du morceau en cours."
+            "value" : "Notch Island utilise le cookie `sp_dc` local uniquement pour demander le jeton interne du lecteur web de Spotify et récupérer le Canvas du morceau en cours."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll은 로컬 `sp_dc` 쿠키를 Spotify 내부 웹 플레이어 토큰을 요청하고 현재 트랙에 해당하는 Canvas를 가져오는 용도로만 사용합니다."
+            "value" : "Notch Island은 로컬 `sp_dc` 쿠키를 Spotify 내부 웹 플레이어 토큰을 요청하고 현재 트랙에 해당하는 Canvas를 가져오는 용도로만 사용합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll gebruikt de lokale `sp_dc` cookie alleen om Spotify's interne webplayer-token op te vragen en het overeenkomende Canvas voor het huidige nummer op te halen."
+            "value" : "Notch Island gebruikt de lokale `sp_dc` cookie alleen om Spotify's interne webplayer-token op te vragen en het overeenkomende Canvas voor het huidige nummer op te halen."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll использует cookie sp_dc только для получения токена веб-плеера Spotify и загрузки Canvas для текущего трека."
+            "value" : "Notch Island использует cookie sp_dc только для получения токена веб-плеера Spotify и загрузки Canvas для текущего трека."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll ใช้คุกกี้ `sp_dc` ในเครื่องเพื่อขอโทเค็น Spotify web-player และดึง Canvas ที่ตรงกันสำหรับแทร็กปัจจุบันเท่านั้น"
+            "value" : "Notch Island ใช้คุกกี้ `sp_dc` ในเครื่องเพื่อขอโทเค็น Spotify web-player และดึง Canvas ที่ตรงกันสำหรับแทร็กปัจจุบันเท่านั้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll, yerel `sp_dc` çerezini yalnızca Spotify'ın dahili web oynatıcı jetonunu istemek ve geçerli parça için eşleşen Canvas'ı almak amacıyla kullanır."
+            "value" : "Notch Island, yerel `sp_dc` çerezini yalnızca Spotify'ın dahili web oynatıcı jetonunu istemek ve geçerli parça için eşleşen Canvas'ı almak amacıyla kullanır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 仅使用本地 `sp_dc` cookie 来请求 Spotify 内部的 web-player 令牌，并获取当前曲目匹配的 Canvas。"
+            "value" : "Notch Island 仅使用本地 `sp_dc` cookie 来请求 Spotify 内部的 web-player 令牌，并获取当前曲目匹配的 Canvas。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 僅使用本機 `sp_dc` cookie 來請求 Spotify 內部的 web-player 權杖，並取得目前曲目匹配的 Canvas。"
+            "value" : "Notch Island 僅使用本機 `sp_dc` cookie 來請求 Spotify 內部的 web-player 權杖，並取得目前曲目匹配的 Canvas。"
           }
         }
       }
@@ -12151,37 +12151,37 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll recherchera automatiquement les mises à jour à intervalles réguliers."
+            "value" : "Notch Island recherchera automatiquement les mises à jour à intervalles réguliers."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll이 주기적으로 업데이트를 자동 확인합니다."
+            "value" : "Notch Island이 주기적으로 업데이트를 자동 확인합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll controleert regelmatig automatisch op updates."
+            "value" : "Notch Island controleert regelmatig automatisch op updates."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll, güncellemeleri düzenli aralıklarla otomatik denetleyecek."
+            "value" : "Notch Island, güncellemeleri düzenli aralıklarla otomatik denetleyecek."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 会定期自动检查更新。"
+            "value" : "Notch Island 会定期自动检查更新。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 會定期自動檢查更新。"
+            "value" : "Notch Island 會定期自動檢查更新。"
           }
         }
       }
@@ -12193,19 +12193,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'interception intégrée des touches de volume d'Atoll est désactivée tant que l'écoute externe du volume est activée. L'indicateur de volume suivra les changements envoyés par %@."
+            "value" : "L'interception intégrée des touches de volume de Notch Island est désactivée tant que l'écoute externe du volume est activée. L'indicateur de volume suivra les changements envoyés par %@."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "외부 음량 감지 기능이 켜져 있으면 Atoll의 내장 음량 키 제어 기능이 비활성화됩니다. 음량 HUD/OSD는 %@ 데이터를 기준으로 표시됩니다."
+            "value" : "외부 음량 감지 기능이 켜져 있으면 Notch Island의 내장 음량 키 제어 기능이 비활성화됩니다. 음량 HUD/OSD는 %@ 데이터를 기준으로 표시됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De ingebouwde onderschepping van de volumetoetsen van Atoll is uitgeschakeld terwijl luisteren naar extern volume is ingeschakeld. Volume-HUD/OSD volgt %@ payloads."
+            "value" : "De ingebouwde onderschepping van de volumetoetsen va Notch Island is uitgeschakeld terwijl luisteren naar extern volume is ingeschakeld. Volume-HUD/OSD volgt %@ payloads."
           }
         },
         "ru" : {
@@ -12217,25 +12217,25 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll's built-in volume key interception is disabled while external volume listening is on. Volume HUD/OSD will follow %@ payloads."
+            "value" : "Notch Island's built-in volume key interception is disabled while external volume listening is on. Volume HUD/OSD will follow %@ payloads."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Harici ses dinleme açıkken Atoll'un yerleşik ses tuşu yakalaması devre dışı bırakılır. Ses HUD/OSD gösterimi %@ verilerini izler."
+            "value" : "Harici ses dinleme açıkken Notch Island'un yerleşik ses tuşu yakalaması devre dışı bırakılır. Ses HUD/OSD gösterimi %@ verilerini izler."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用外部音量监听时，Atoll 的内置音量键拦截已禁用。音量 HUD/OSD 将跟随 %@ 的数据。"
+            "value" : "启用外部音量监听时，Notch Island 的内置音量键拦截已禁用。音量 HUD/OSD 将跟随 %@ 的数据。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "啟用外部音量監聽時，Atoll 的內建音量鍵攔截已停用。音量 HUD/OSD 將跟隨 %@ 的資料。"
+            "value" : "啟用外部音量監聽時，Notch Island 的內建音量鍵攔截已停用。音量 HUD/OSD 將跟隨 %@ 的資料。"
           }
         }
       }
@@ -14624,19 +14624,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le cadre bleu en pointillés indique la taille réelle dans Atoll"
+            "value" : "Le cadre bleu en pointillés indique la taille réelle dans Notch Island"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "파란색 점선 상자는 Atoll에서의 실제 크기를 나타냅니다."
+            "value" : "파란색 점선 상자는 Notch Island에서의 실제 크기를 나타냅니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het blauw gestippelde vak geeft de werkelijke grootte op Atoll weer"
+            "value" : "Het blauw gestippelde vak geeft de werkelijke grootte op Notch Island weer"
           }
         },
         "pt-BR" : {
@@ -14648,31 +14648,31 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Экранные индикаторы BetterDisplay будут отображаться в активном стиле панели Atoll. Убедитесь, что интеграция индикатора включена в BetterDisplay: Настройки › Приложение › Интеграция."
+            "value" : "Экранные индикаторы BetterDisplay будут отображаться в активном стиле панели Notch Island. Убедитесь, что интеграция индикатора включена в BetterDisplay: Настройки › Приложение › Интеграция."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "กล่องเส้นประสีน้ำเงินแสดงขนาดจริงใน Atoll"
+            "value" : "กล่องเส้นประสีน้ำเงินแสดงขนาดจริงใน Notch Island"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mavi kesikli kutu Atoll içindeki gerçek boyutu gösterir"
+            "value" : "Mavi kesikli kutu Notch Island içindeki gerçek boyutu gösterir"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "蓝色虚线框显示 Atoll 中的实际大小"
+            "value" : "蓝色虚线框显示 Notch Island 中的实际大小"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "藍色虛線框顯示 Atoll 中的實際大小"
+            "value" : "藍色虛線框顯示 Notch Island 中的實際大小"
           }
         }
       }
@@ -18423,31 +18423,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wählen Sie die Animation aus, die angezeigt werden soll, wenn Atoll im Leerlauf ist. Tippen Sie zum Auswählen und halten Sie zum Löschen benutzerdefinierter Animationen gedrückt."
+            "value" : "Wählen Sie die Animation aus, die angezeigt werden soll, wenn Notch Island im Leerlauf ist. Tippen Sie zum Auswählen und halten Sie zum Löschen benutzerdefinierter Animationen gedrückt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez l'animation à afficher quand Atoll est inactif. Touchez pour sélectionner, maintenez pour supprimer une animation personnalisée."
+            "value" : "Choisissez l'animation à afficher quand Notch Island est inactif. Touchez pour sélectionner, maintenez pour supprimer une animation personnalisée."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll이 유휴 상태일 때 표시할 애니메이션을 선택하세요. 탭하여 선택하고, 길게 눌러 사용자 지정 애니메이션을 삭제할 수 있습니다."
+            "value" : "Notch Island이 유휴 상태일 때 표시할 애니메이션을 선택하세요. 탭하여 선택하고, 길게 눌러 사용자 지정 애니메이션을 삭제할 수 있습니다."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll이 대기 중일 때 표시할 애니메이션을 고르세요. 클릭해 선택하고, 길게 눌러 사용자 설정 애니메이션을 삭제할 수 있습니다."
+            "value" : "Notch Island이 대기 중일 때 표시할 애니메이션을 고르세요. 클릭해 선택하고, 길게 눌러 사용자 설정 애니메이션을 삭제할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies de animatie die wordt weergegeven wanneer Atoll inactief is. Klik om te selecteren; houd ingedrukt om aangepaste animaties te verwijderen."
+            "value" : "Kies de animatie die wordt weergegeven wanneer Notch Island inactief is. Klik om te selecteren; houd ingedrukt om aangepaste animaties te verwijderen."
           }
         },
         "pt-BR" : {
@@ -18465,25 +18465,25 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เลือกแอนิเมชันที่จะแสดงเมื่อ Atoll ไม่ได้ใช้งาน แตะเพื่อเลือก กดค้างเพื่อลบแอนิเมชันกำหนดเอง"
+            "value" : "เลือกแอนิเมชันที่จะแสดงเมื่อ Notch Island ไม่ได้ใช้งาน แตะเพื่อเลือก กดค้างเพื่อลบแอนิเมชันกำหนดเอง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll boştayken gösterilecek animasyonu seçin. Seçmek için dokunun, özel animasyonları silmek için basılı tutun."
+            "value" : "Notch Island boştayken gösterilecek animasyonu seçin. Seçmek için dokunun, özel animasyonları silmek için basılı tutun."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择 Atoll 空闲时显示的动画。点击选择，长按删除自定义动画。"
+            "value" : "选择 Notch Island 空闲时显示的动画。点击选择，长按删除自定义动画。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇 Atoll 閒置時顯示的動畫。點按選擇，長按刪除自訂動畫。"
+            "value" : "選擇 Notch Island 閒置時顯示的動畫。點按選擇，長按刪除自訂動畫。"
           }
         }
       }
@@ -31405,7 +31405,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용자 설정 집중 모드 표시기를 감지하고 서랍을 사용하려면 '전체 디스크 접근 권한'이 필요합니다. '계속'을 클릭해 전체 디스크 접근 권한 설정을 열고, + 버튼을 눌러 Atoll을 선택하세요(Finder에서 위치를 열어 드립니다)."
+            "value" : "사용자 설정 집중 모드 표시기를 감지하고 서랍을 사용하려면 '전체 디스크 접근 권한'이 필요합니다. '계속'을 클릭해 전체 디스크 접근 권한 설정을 열고, + 버튼을 눌러 Notch Island을 선택하세요(Finder에서 위치를 열어 드립니다)."
           }
         },
         "zh-Hans" : {
@@ -31427,7 +31427,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll의 메모리 사용량이 높습니다"
+            "value" : "Notch Island의 메모리 사용량이 높습니다"
           }
         },
         "zh-Hans" : {
@@ -33727,49 +33727,49 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez le suivi système intégré pour remplacer les ATH de macOS par ceux d’Atoll."
+            "value" : "Activez le suivi système intégré pour remplacer les ATH de macOS par ceux de Notch Island."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내장 시스템 모니터링을 활성화하여 macOS HUD 알림을 Atoll 디스플레이로 대체할 수 있습니다."
+            "value" : "내장 시스템 모니터링을 활성화하여 macOS HUD 알림을 Notch Island 디스플레이로 대체할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schakel ingebouwde systeemmonitoring in om macOS HUD-meldingen te vervangen door Atoll-displays."
+            "value" : "Schakel ingebouwde systeemmonitoring in om macOS HUD-meldingen te vervangen door Notch Island-displays."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Заменяет стандартные HUD-уведомления macOS (яркость/громкость) красивыми элементами Atoll."
+            "value" : "Заменяет стандартные HUD-уведомления macOS (яркость/громкость) красивыми элементами Notch Island."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิดใช้การตรวจสอบระบบในตัวเพื่อแทนที่การแจ้งเตือน HUD macOS ด้วยการแสดงผล Atoll"
+            "value" : "เปิดใช้การตรวจสอบระบบในตัวเพื่อแทนที่การแจ้งเตือน HUD macOS ด้วยการแสดงผล Notch Island"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS HUD bildirimlerini Atoll ekranlarıyla değiştirmek için yerleşik sistem izlemeyi etkinleştirin."
+            "value" : "macOS HUD bildirimlerini Notch Island ekranlarıyla değiştirmek için yerleşik sistem izlemeyi etkinleştirin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用内置系统监控，用 Atoll 显示替代 macOS HUD 通知。"
+            "value" : "启用内置系统监控，用 Notch Island 显示替代 macOS HUD 通知。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "啟用內建系統監控，用 Atoll 顯示替代 macOS HUD 通知。"
+            "value" : "啟用內建系統監控，用 Notch Island 顯示替代 macOS HUD 通知。"
           }
         }
       }
@@ -34118,25 +34118,25 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez les extensions pour permettre à des apps tierces d'afficher des activités en direct et des widgets d'écran verrouillé dans Atoll."
+            "value" : "Activez les extensions pour permettre à des apps tierces d'afficher des activités en direct et des widgets d'écran verrouillé dans Notch Island."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll에서 서드파티 앱의 실시간 현황 및 잠금 화면 위젯을 표시할 수 있도록 확장 프로그램을 활성화하세요."
+            "value" : "Notch Island에서 서드파티 앱의 실시간 현황 및 잠금 화면 위젯을 표시할 수 있도록 확장 프로그램을 활성화하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schakel extensies in zodat apps van derden live activiteiten en widgets op het vergrendelscherm in Atoll kunnen weergeven."
+            "value" : "Schakel extensies in zodat apps van derden live activiteiten en widgets op het vergrendelscherm in Notch Island kunnen weergeven."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative extensões para permitir que aplicativos de terceiros exibam atividades ao vivo e widgets de tela de bloqueio no Atoll."
+            "value" : "Ative extensões para permitir que aplicativos de terceiros exibam atividades ao vivo e widgets de tela de bloqueio no Notch Island."
           }
         },
         "ru" : {
@@ -34148,25 +34148,25 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิดใช้ส่วนขยายเพื่ออนุญาตให้แอปบุคคลที่สามแสดงกิจกรรมสดและวิดเจ็ตหน้าจอล็อกใน Atoll"
+            "value" : "เปิดใช้ส่วนขยายเพื่ออนุญาตให้แอปบุคคลที่สามแสดงกิจกรรมสดและวิดเจ็ตหน้าจอล็อกใน Notch Island"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üçüncü taraf uygulamaların Atoll içinde canlı etkinlikler ve kilit ekranı widget'ları göstermesine izin vermek için uzantıları etkinleştirin."
+            "value" : "Üçüncü taraf uygulamaların Notch Island içinde canlı etkinlikler ve kilit ekranı widget'ları göstermesine izin vermek için uzantıları etkinleştirin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用扩展以允许第三方应用在 Atoll 中显示实时活动和锁屏小组件。"
+            "value" : "启用扩展以允许第三方应用在 Notch Island 中显示实时活动和锁屏小组件。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "啟用延伸功能以允許第三方 App 在 Atoll 中顯示即時動態和鎖定畫面小工具。"
+            "value" : "啟用延伸功能以允許第三方 App 在 Notch Island 中顯示即時動態和鎖定畫面小工具。"
           }
         }
       }
@@ -35880,49 +35880,49 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez cette option pour faire passer les réglages de BetterDisplay ou de Lunar par le style d'indicateur actif d'Atoll."
+            "value" : "Activez cette option pour faire passer les réglages de BetterDisplay ou de Lunar par le style d'indicateur actif de Notch Island."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "BetterDisplay 또는 Lunar의 디스플레이 조정을 Atoll의 활성 HUD 스타일로 연결하려면 활성화하세요."
+            "value" : "BetterDisplay 또는 Lunar의 디스플레이 조정을 Notch Island의 활성 HUD 스타일로 연결하려면 활성화하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schakel in om BetterDisplay- of Lunar-weergaveaanpassingen via de actieve HUD-stijl van Atoll te routeren."
+            "value" : "Schakel in om BetterDisplay- of Lunar-weergaveaanpassingen via de actieve HUD-stijl va Notch Island te routeren."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Маршрутизировать изменения дисплея через Atoll."
+            "value" : "Маршрутизировать изменения дисплея через Notch Island."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิดใช้เพื่อส่งการปรับจอ BetterDisplay หรือ Lunar ผ่านสไตล์ HUD ที่ใช้งานของ Atoll"
+            "value" : "เปิดใช้เพื่อส่งการปรับจอ BetterDisplay หรือ Lunar ผ่านสไตล์ HUD ที่ใช้งานของ Notch Island"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "BetterDisplay veya Lunar ekran ayarlarını Atoll'un etkin HUD stili üzerinden yönlendirmek için etkinleştirin."
+            "value" : "BetterDisplay veya Lunar ekran ayarlarını Notch Island'un etkin HUD stili üzerinden yönlendirmek için etkinleştirin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用后通过 Atoll 的活跃 HUD 样式传递 BetterDisplay 或 Lunar 的显示调整。"
+            "value" : "启用后通过 Notch Island 的活跃 HUD 样式传递 BetterDisplay 或 Lunar 的显示调整。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "啟用後透過 Atoll 的活躍 HUD 樣式傳遞 BetterDisplay 或 Lunar 的顯示調整。"
+            "value" : "啟用後透過 Notch Island 的活躍 HUD 樣式傳遞 BetterDisplay 或 Lunar 的顯示調整。"
           }
         }
       }
@@ -35932,19 +35932,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez cette option quand l'échelle dépasse 30x20 px, pour qu'Atoll s'ouvre en douceur."
+            "value" : "Activez cette option quand l'échelle dépasse 30x20 px, pour que Notch Island s'ouvre en douceur."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "30x20px 이상으로 확대할 때 Atoll이 자연스럽게 열리도록 활성화합니다."
+            "value" : "30x20px 이상으로 확대할 때 Notch Island이 자연스럽게 열리도록 활성화합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schakel dit in bij schalen voorbij 30 × 20 px, zodat Atoll vloeiend wordt geopend."
+            "value" : "Schakel dit in bij schalen voorbij 30 × 20 px, zodat Notch Island vloeiend wordt geopend."
           }
         },
         "pt-BR" : {
@@ -35956,31 +35956,31 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите, чтобы отображать изменения яркости и громкости BetterDisplay через панель Atoll вместо системных экранных индикаторов."
+            "value" : "Включите, чтобы отображать изменения яркости и громкости BetterDisplay через панель Notch Island вместо системных экранных индикаторов."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิดใช้เมื่อสเกลเกิน 30x20px เพื่อให้ Atoll เปิดอย่างนุ่มนวล"
+            "value" : "เปิดใช้เมื่อสเกลเกิน 30x20px เพื่อให้ Notch Island เปิดอย่างนุ่มนวล"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll'un sorunsuz açılması için 30x20 pikselin üzerine ölçeklendirirken etkinleştirin."
+            "value" : "Notch Island'un sorunsuz açılması için 30x20 pikselin üzerine ölçeklendirirken etkinleştirin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当缩放超过 30x20 像素时启用以使 Atoll 优雅打开。"
+            "value" : "当缩放超过 30x20 像素时启用以使 Notch Island 优雅打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當縮放超過 30x20 畫素時啟用以使 Atoll 優雅開啟。"
+            "value" : "當縮放超過 30x20 畫素時啟用以使 Notch Island 優雅開啟。"
           }
         }
       }
@@ -40887,13 +40887,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Donne à chaque app son propre volume et sa coupure du son, indépendamment du volume du système. macOS demandera l'autorisation d'enregistrement audio la première fois qu'un niveau change : faire passer le son d'une app par Atoll est le seul moyen de le régler, et rien n'est jamais enregistré ni écrit sur le disque. Les apps laissées à 100 % et non coupées gardent leur chemin normal vers les haut-parleurs."
+            "value" : "Donne à chaque app son propre volume et sa coupure du son, indépendamment du volume du système. macOS demandera l'autorisation d'enregistrement audio la première fois qu'un niveau change : faire passer le son d'une app par Notch Island est le seul moyen de le régler, et rien n'est jamais enregistré ni écrit sur le disque. Les apps laissées à 100 % et non coupées gardent leur chemin normal vers les haut-parleurs."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시스템 음량과 별도로 각 앱의 음량을 조절하거나 소리를 끌 수 있습니다. 처음으로 앱 음량을 바꿀 때 macOS가 오디오 녹음 권한을 요청합니다. 음량을 조절하려면 앱의 소리가 Atoll을 거쳐야 하며, 오디오는 녹음되거나 디스크에 저장되지 않습니다. 음량이 100%이고 음소거하지 않은 앱의 소리는 평소처럼 스피커로 출력됩니다."
+            "value" : "시스템 음량과 별도로 각 앱의 음량을 조절하거나 소리를 끌 수 있습니다. 처음으로 앱 음량을 바꿀 때 macOS가 오디오 녹음 권한을 요청합니다. 음량을 조절하려면 앱의 소리가 Notch Island을 거쳐야 하며, 오디오는 녹음되거나 디스크에 저장되지 않습니다. 음량이 100%이고 음소거하지 않은 앱의 소리는 평소처럼 스피커로 출력됩니다."
           }
         }
       }
@@ -48386,37 +48386,37 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche d'une nouvelle version d'Atoll"
+            "value" : "Recherche d'une nouvelle version de Notch Island"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll의 새로운 버전을 확인하는 중"
+            "value" : "Notch Island의 새로운 버전을 확인하는 중"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoeken naar een nieuwe versie van Atoll"
+            "value" : "Zoeken naar een nieuwe versie va Notch Island"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll'un yeni sürümü aranıyor"
+            "value" : "Notch Island'un yeni sürümü aranıyor"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在查找 Atoll 的新版本"
+            "value" : "正在查找 Notch Island 的新版本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在尋找 Atoll 新版本"
+            "value" : "正在尋找 Notch Island 新版本"
           }
         }
       }
@@ -55956,7 +55956,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll의 충돌 보고서를 찾을 수 없습니다"
+            "value" : "Notch Island의 충돌 보고서를 찾을 수 없습니다"
           }
         },
         "zh-Hans" : {
@@ -62603,13 +62603,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La lecture n'en a pas besoin. La commande « Morceau favori », si : le système « À l'écoute » de macOS ne transmet pas les favoris, Atoll doit donc le demander à Cider."
+            "value" : "La lecture n'en a pas besoin. La commande « Morceau favori », si : le système « À l'écoute » de macOS ne transmet pas les favoris, Notch Island doit donc le demander à Cider."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "재생은 별도 설정 없이 제어할 수 있습니다. 곡 즐겨찾기를 사용하려면 Atoll이 Cider에 직접 연결해야 합니다."
+            "value" : "재생은 별도 설정 없이 제어할 수 있습니다. 곡 즐겨찾기를 사용하려면 Notch Island이 Cider에 직접 연결해야 합니다."
           }
         }
       }
@@ -64897,7 +64897,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitter Atoll"
+            "value" : "Quitter Notch Island"
           }
         },
         "ko" : {
@@ -68453,55 +68453,55 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Relancer Atoll"
+            "value" : "Relancer Notch Island"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll 재시작"
+            "value" : "Notch Island 재시작"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll opnieuw starten"
+            "value" : "Notch Island opnieuw starten"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reiniciar Atoll"
+            "value" : "Reiniciar Notch Island"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезапустить Atoll"
+            "value" : "Перезапустить Notch Island"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รีสตาร์ท Atoll"
+            "value" : "รีสตาร์ท Notch Island"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll'u yeniden başlat"
+            "value" : "Notch Island'u yeniden başlat"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重启 Atoll"
+            "value" : "重启 Notch Island"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重啟 Atoll"
+            "value" : "重啟 Notch Island"
           }
         }
       }
@@ -69341,7 +69341,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites un clic droit sur la pochette dans l'écran verrouillé pour la définir comme fond d'écran. Faites de nouveau un clic droit, ou cliquez sur l'arrière-plan, pour restaurer le fond d'écran d'origine. Si un canevas est disponible, Atoll peut aussi conserver la même disposition pochette + lecteur par-dessus le canevas animé."
+            "value" : "Faites un clic droit sur la pochette dans l'écran verrouillé pour la définir comme fond d'écran. Faites de nouveau un clic droit, ou cliquez sur l'arrière-plan, pour restaurer le fond d'écran d'origine. Si un canevas est disponible, Notch Island peut aussi conserver la même disposition pochette + lecteur par-dessus le canevas animé."
           }
         },
         "ko" : {
@@ -69353,7 +69353,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klik met de rechtermuisknop op de albumhoes op het vergrendelscherm om deze als achtergrond in te stellen. Klik nogmaals met de rechtermuisknop of klik op de achtergrond om de originele achtergrond te herstellen. Als er een canvas beschikbaar is, kan Atoll ook dezelfde albumhoezen en spelerindeling bovenop het live canvas behouden."
+            "value" : "Klik met de rechtermuisknop op de albumhoes op het vergrendelscherm om deze als achtergrond in te stellen. Klik nogmaals met de rechtermuisknop of klik op de achtergrond om de originele achtergrond te herstellen. Als er een canvas beschikbaar is, ka Notch Island ook dezelfde albumhoezen en spelerindeling bovenop het live canvas behouden."
           }
         },
         "ru" : {
@@ -69365,25 +69365,25 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คลิกขวาที่ปกอัลบั้มบนหน้าจอล็อกเพื่อตั้งเป็นวอลเปเปอร์ คลิกขวาอีกครั้งหรือคลิกพื้นหลังเพื่อกู้คืนวอลเปเปอร์เดิม หากมี Canvas Atoll สามารถคงปกอัลบั้ม + เลย์เอาต์เครื่องเล่นเดิมไว้บน Canvas สด"
+            "value" : "คลิกขวาที่ปกอัลบั้มบนหน้าจอล็อกเพื่อตั้งเป็นวอลเปเปอร์ คลิกขวาอีกครั้งหรือคลิกพื้นหลังเพื่อกู้คืนวอลเปเปอร์เดิม หากมี Canvas Notch Island สามารถคงปกอัลบั้ม + เลย์เอาต์เครื่องเล่นเดิมไว้บน Canvas สด"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Duvar kâğıdı olarak ayarlamak için kilit ekranındaki albüm kapağına sağ tıklayın. Orijinal duvar kâğıdını geri yüklemek için tekrar sağ tıklayın veya arka plana tıklayın. Bir Canvas mevcutsa Atoll, aynı albüm kapağı + oynatıcı düzenini canlı Canvas'ın üzerinde de tutabilir."
+            "value" : "Duvar kâğıdı olarak ayarlamak için kilit ekranındaki albüm kapağına sağ tıklayın. Orijinal duvar kâğıdını geri yüklemek için tekrar sağ tıklayın veya arka plana tıklayın. Bir Canvas mevcutsa Notch Island, aynı albüm kapağı + oynatıcı düzenini canlı Canvas'ın üzerinde de tutabilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在锁屏上右键点击专辑封面将其设置为壁纸。再次右键点击或点击背景恢复原始壁纸。如果有 Canvas 可用，Atoll 还可以在动态 Canvas 上方保留相同的专辑封面和播放器布局。"
+            "value" : "在锁屏上右键点击专辑封面将其设置为壁纸。再次右键点击或点击背景恢复原始壁纸。如果有 Canvas 可用，Notch Island 还可以在动态 Canvas 上方保留相同的专辑封面和播放器布局。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在鎖定畫面上右鍵點按專輯封面將其設定為桌面背景。再次右鍵點按或點按背景恢復原始桌面背景。如果有 Canvas 可用，Atoll 還可以在動態 Canvas 上方保留相同的專輯封面和播放器版面配置。"
+            "value" : "在鎖定畫面上右鍵點按專輯封面將其設定為桌面背景。再次右鍵點按或點按背景恢復原始桌面背景。如果有 Canvas 可用，Notch Island 還可以在動態 Canvas 上方保留相同的專輯封面和播放器版面配置。"
           }
         }
       }
@@ -83568,13 +83568,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur d'API local de l'app de bureau th-ch, auprès duquel Atoll est déjà authentifié."
+            "value" : "Le serveur d'API local de l'app de bureau th-ch, auprès duquel Notch Island est déjà authentifié."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll이 이미 인증을 마친 th-ch 데스크톱 앱의 로컬 API 서버를 사용합니다."
+            "value" : "Notch Island이 이미 인증을 마친 th-ch 데스크톱 앱의 로컬 API 서버를 사용합니다."
           }
         }
       }
@@ -84176,13 +84176,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cela retire %@ et sa clé d'API enregistrée d'Atoll."
+            "value" : "Cela retire %@ et sa clé d'API enregistrée de Notch Island."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll에서 %@ 계정과 저장된 API 키가 삭제됩니다."
+            "value" : "Notch Island에서 %@ 계정과 저장된 API 키가 삭제됩니다."
           }
         }
       }
@@ -86604,43 +86604,43 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchronisation bidirectionnelle avec l'app Notes de macOS. Les notes créées dans Atoll apparaissent dans le dossier Atoll de Notes, et vos notes existantes sont importées dans l'encoche. Autorisez l'Automatisation pour Notes lorsque le système vous le demande."
+            "value" : "Synchronisation bidirectionnelle avec l'app Notes de macOS. Les notes créées dans Notch Island apparaissent dans le dossier Notch Island de Notes, et vos notes existantes sont importées dans l'encoche. Autorisez l'Automatisation pour Notes lorsque le système vous le demande."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 메모 앱과 양방향으로 동기화합니다. Atoll에서 작성한 메모는 메모 앱의 Atoll 폴더에 표시되고, 기존 Apple 메모는 노치로 가져옵니다. 요청이 표시되면 메모에 대한 자동화 권한을 허용하세요."
+            "value" : "macOS 메모 앱과 양방향으로 동기화합니다. Notch Island에서 작성한 메모는 메모 앱의 Notch Island 폴더에 표시되고, 기존 Apple 메모는 노치로 가져옵니다. 요청이 표시되면 메모에 대한 자동화 권한을 허용하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchroniseer in twee richtingen met de macOS-app Notities. Notities die in Atoll worden aangemaakt, verschijnen in de map Atoll in Notities en bestaande notities uit Apple Notities worden in de inkeping geïmporteerd. Sta automatisering van Notities toe wanneer daarom wordt gevraagd."
+            "value" : "Synchroniseer in twee richtingen met de macOS-app Notities. Notities die in Notch Island worden aangemaakt, verschijnen in de map Notch Island in Notities en bestaande notities uit Apple Notities worden in de inkeping geïmporteerd. Sta automatisering van Notities toe wanneer daarom wordt gevraagd."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Двусторонняя синхронизация с Apple Заметками. Заметки Atoll появляются в папке Atoll, а существующие заметки импортируются в вырез. При запросе предоставьте разрешение на автоматизацию для Заметок."
+            "value" : "Двусторонняя синхронизация с Apple Заметками. Заметки Notch Island появляются в папке Notch Island, а существующие заметки импортируются в вырез. При запросе предоставьте разрешение на автоматизацию для Заметок."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS Notlar uygulamasıyla iki yönlü eşitleme. Atoll'da oluşturulan notlar Notlar'daki Atoll klasöründe görünür ve mevcut Apple Notlarınız notch'a aktarılır. İstendiğinde Notlar için Otomasyon iznini verin."
+            "value" : "macOS Notlar uygulamasıyla iki yönlü eşitleme. Notch Island'da oluşturulan notlar Notlar'daki Notch Island klasöründe görünür ve mevcut Apple Notlarınız notch'a aktarılır. İstendiğinde Notlar için Otomasyon iznini verin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与 macOS“备忘录”进行双向同步。在 Atoll 中创建的备忘录会显示在“备忘录”的 Atoll 文件夹中，现有的 Apple 备忘录也会导入刘海区域。出现提示时，请授予“备忘录”自动化权限。"
+            "value" : "与 macOS“备忘录”进行双向同步。在 Notch Island 中创建的备忘录会显示在“备忘录”的 Notch Island 文件夹中，现有的 Apple 备忘录也会导入刘海区域。出现提示时，请授予“备忘录”自动化权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與 macOS「備忘錄」進行雙向同步。在 Atoll 中建立的備忘錄會顯示在「備忘錄」的 Atoll 資料夾中，現有的 Apple 備忘錄也會匯入瀏海區域。出現提示時，請授予「備忘錄」自動化權限。"
+            "value" : "與 macOS「備忘錄」進行雙向同步。在 Notch Island 中建立的備忘錄會顯示在「備忘錄」的 Notch Island 資料夾中，現有的 Apple 備忘錄也會匯入瀏海區域。出現提示時，請授予「備忘錄」自動化權限。"
           }
         }
       }
@@ -91565,7 +91565,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При включении, Atoll будет получать экранные уведомления от BetterDisplay и отображать их в выбранном выше стиле панели. Это работает вместе с существующим перехватом мультимедийных клавиш — BetterDisplay управляет внешними дисплеями, а Atoll обеспечивает визуальную индикацию."
+            "value" : "При включении, Notch Island будет получать экранные уведомления от BetterDisplay и отображать их в выбранном выше стиле панели. Это работает вместе с существующим перехватом мультимедийных клавиш — BetterDisplay управляет внешними дисплеями, а Notch Island обеспечивает визуальную индикацию."
           }
         },
         "th" : {
@@ -93095,7 +93095,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll is up-to-date!"
+            "value" : "Notch Island is up-to-date!"
           }
         },
         "tr" : {
@@ -96260,19 +96260,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bienvenue dans Atoll"
+            "value" : "Bienvenue dans Notch Island"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll에 오신 것을 환영합니다"
+            "value" : "Notch Island에 오신 것을 환영합니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "欢迎使用 Atoll"
+            "value" : "欢迎使用 Notch Island"
           }
         }
       }
@@ -96458,19 +96458,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remplace les HUD système de volume, de luminosité et de clavier par ceux d'Atoll."
+            "value" : "Remplace les HUD système de volume, de luminosité et de clavier par ceux de Notch Island."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시스템 음량, 밝기, 키보드 HUD를 Atoll의 HUD로 대체합니다."
+            "value" : "시스템 음량, 밝기, 키보드 HUD를 Notch Island의 HUD로 대체합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用 Atoll 自己的 HUD 替换系统的音量、亮度和键盘 HUD。"
+            "value" : "用 Notch Island 自己的 HUD 替换系统的音量、亮度和键盘 HUD。"
           }
         }
       }
@@ -100499,7 +100499,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atoll a atteint sa limite de contenus d'extensions simultanés."
+            "value" : "Notch Island a atteint sa limite de contenus d'extensions simultanés."
           }
         }
       }
@@ -100519,7 +100519,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les indicateurs de BetterDisplay passeront par le style d'indicateur actif d'Atoll. La luminosité passe toujours par Atoll ; le volume aussi quand l'écoute du volume externe est activée ci-dessous. Vérifiez que l'intégration OSD de BetterDisplay est activée dans Réglages › Application › Integration."
+            "value" : "Les indicateurs de BetterDisplay passeront par le style d'indicateur actif de Notch Island. La luminosité passe toujours par Notch Island ; le volume aussi quand l'écoute du volume externe est activée ci-dessous. Vérifiez que l'intégration OSD de BetterDisplay est activée dans Réglages › Application › Integration."
           }
         }
       }
@@ -100609,7 +100609,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecté au socket DDC de Lunar. Les réglages de luminosité et de contraste s'affichent dans l'indicateur d'Atoll ; le volume aussi quand l'écoute du volume externe est activée ci-dessous."
+            "value" : "Connecté au socket DDC de Lunar. Les réglages de luminosité et de contraste s'affichent dans l'indicateur de Notch Island ; le volume aussi quand l'écoute du volume externe est activée ci-dessous."
           }
         }
       }
@@ -100789,7 +100789,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les extensions sont actuellement désactivées dans Atoll."
+            "value" : "Les extensions sont actuellement désactivées dans Notch Island."
           }
         }
       }
@@ -101019,7 +101019,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installez [BetterDisplay](https://betterdisplay.pro) pour régler la luminosité de l'écran externe (et, au choix, le volume) depuis l'indicateur d'Atoll."
+            "value" : "Installez [BetterDisplay](https://betterdisplay.pro) pour régler la luminosité de l'écran externe (et, au choix, le volume) depuis l'indicateur de Notch Island."
           }
         }
       }
@@ -101029,7 +101029,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installez [Lunar](https://lunar.fyi) pour régler la luminosité, le contraste et, au choix, le volume de l'écran externe depuis l'indicateur d'Atoll, par DDC."
+            "value" : "Installez [Lunar](https://lunar.fyi) pour régler la luminosité, le contraste et, au choix, le volume de l'écran externe depuis l'indicateur de Notch Island, par DDC."
           }
         }
       }

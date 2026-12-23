@@ -46,3 +46,26 @@ final class ExtensionAndExportSafetyTests: XCTestCase {
         XCTAssertNil(ExtensionRPCServer.safeShelfFileName(""))
     }
 }
+
+/// Which files in DiagnosticReports the crash tools pick up.
+final class CrashReportsTests: XCTestCase {
+    func testMatchesOnlyThisAppsReports() {
+        XCTAssertTrue(CrashReports.isCrashReport("NotchIsland-2026-12-23-101112.ips"))
+        XCTAssertTrue(CrashReports.isCrashReport("NotchIsland-2025-01-02-030405.crash"))
+        XCTAssertFalse(CrashReports.isCrashReport("NotchIsland-2026-12-23-101112.diag"))
+        XCTAssertFalse(CrashReports.isCrashReport("Atoll-2026-12-23-101112.ips"))
+        XCTAssertFalse(CrashReports.isCrashReport("NotchIslandHelper-2026-12-23-101112.ips"))
+        XCTAssertFalse(CrashReports.isCrashReport("Safari-2026-12-23-101112.ips"))
+    }
+
+    func testLatestIsTheNewest() {
+        let files = [
+            "NotchIsland-2026-12-20-090000.ips",
+            "Safari-2026-12-24-000000.ips",
+            "NotchIsland-2026-12-23-101112.ips",
+            "NotchIsland-2026-12-22-235959.crash"
+        ]
+        XCTAssertEqual(CrashReports.latest(in: files), "NotchIsland-2026-12-23-101112.ips")
+        XCTAssertNil(CrashReports.latest(in: ["Safari-2026-12-24-000000.ips"]))
+    }
+}

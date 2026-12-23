@@ -541,6 +541,32 @@ enum MediaControllerType: String, CaseIterable, Identifiable, Defaults.Serializa
     }
 }
 
+/// The one-line explanation Settings shows under the music source picker.
+extension MediaControllerType {
+    var description: String {
+        switch self {
+        case .nowPlaying:
+            return String(localized: "Works with most media apps, including browsers, to detect what's playing. Note: This may be removed in a future macOS version.")
+        case .netEaseCloudMusic:
+            return String(localized: "Uses macOS Now Playing when the NetEase Cloud Music desktop app is the active media source.")
+        case .qqMusic:
+            return String(localized: "Uses macOS Now Playing when the QQ Music desktop app is the active media source.")
+        case .spotify:
+            return String(localized: "Connects directly to the Spotify app.")
+        case .appleMusic:
+            return String(localized: "Connects directly to the Apple Music app.")
+        case .youtubeMusic:
+            return String(localized: "Requires a third-party client with API plugin enabled.")
+        case .amazonMusic:
+            return String(localized: "Uses macOS Now Playing when the Amazon Music app is the active media source. Playback controls follow the system Now Playing target. Scrubbing the timeline may not work if the Amazon Music app does not support remote seek.")
+        case .tidal:
+            return String(localized: "Uses macOS Now Playing when the TIDAL app is the active media source. Playback controls follow the system Now Playing target. Scrubbing, shuffle, or repeat may not work if TIDAL does not support the corresponding remote command.")
+        case .cider:
+            return String(localized: "Uses macOS Now Playing when Cider is the active media source. Playback controls follow the system Now Playing target.")
+        }
+    }
+}
+
 // Sneak peek styles for selection in settings
 enum SneakPeekStyle: String, CaseIterable, Identifiable, Defaults.Serializable {
     case standard = "Default"
@@ -923,11 +949,10 @@ struct NoteItem: Codable, Identifiable, Defaults.Serializable, Hashable {
     var colorIndex: Int // 0: Yellow, 1: Blue, 2: Red, 3: Green
     var isPinned: Bool = false
     var imageFileName: String? = nil // Store filename instead of raw data
-    var appleNotesId: String? = nil
     
     // Internal property for migration
     private enum CodingKeys: String, CodingKey {
-        case id, title, content, creationDate, modificationDate, colorIndex, isPinned, imageFileName, imageData, appleNotesId
+        case id, title, content, creationDate, modificationDate, colorIndex, isPinned, imageFileName, imageData
     }
     
     init(
@@ -938,8 +963,7 @@ struct NoteItem: Codable, Identifiable, Defaults.Serializable, Hashable {
         modificationDate: Date? = nil,
         colorIndex: Int,
         isPinned: Bool = false,
-        imageFileName: String? = nil,
-        appleNotesId: String? = nil
+        imageFileName: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -949,7 +973,6 @@ struct NoteItem: Codable, Identifiable, Defaults.Serializable, Hashable {
         self.colorIndex = colorIndex
         self.isPinned = isPinned
         self.imageFileName = imageFileName
-        self.appleNotesId = appleNotesId
     }
     
     init(from decoder: Decoder) throws {
@@ -961,7 +984,6 @@ struct NoteItem: Codable, Identifiable, Defaults.Serializable, Hashable {
         modificationDate = try container.decodeIfPresent(Date.self, forKey: .modificationDate) ?? creationDate
         colorIndex = try container.decode(Int.self, forKey: .colorIndex)
         isPinned = try container.decode(Bool.self, forKey: .isPinned)
-        appleNotesId = try container.decodeIfPresent(String.self, forKey: .appleNotesId)
         
         // Migration logic: if imageData exists but imageFileName doesn't, save it to disk
         if let data = try container.decodeIfPresent(Data.self, forKey: .imageData) {
@@ -984,7 +1006,6 @@ struct NoteItem: Codable, Identifiable, Defaults.Serializable, Hashable {
         try container.encode(colorIndex, forKey: .colorIndex)
         try container.encode(isPinned, forKey: .isPinned)
         try container.encode(imageFileName, forKey: .imageFileName)
-        try container.encodeIfPresent(appleNotesId, forKey: .appleNotesId)
     }
     
     static let colors: [Color] = [.yellow, .blue, .red, .green, .purple, .orange]
@@ -1072,7 +1093,6 @@ extension Defaults.Keys {
         //static let openLastTabByDefault = Key<Bool>("openLastTabByDefault", default: false)
     
         // MARK: Appearance
-    static let showEmojis = Key<Bool>("showEmojis", default: false)
         //static let alwaysShowTabs = Key<Bool>("alwaysShowTabs", default: true)
     static let showMirror = Key<Bool>("showMirror", default: false)
     /// A Camera tab beside the Timer tab, showing a live mirror while it is open.
@@ -1310,7 +1330,6 @@ extension Defaults.Keys {
     static let enableSafariDownloads = Key<Bool>("enableSafariDownloads", default: true)
     static let selectedDownloadIndicatorStyle = Key<DownloadIndicatorStyle>("selectedDownloadIndicatorStyle", default: DownloadIndicatorStyle.progress)
     static let showDownloadSpeed = Key<Bool>("showDownloadSpeed", default: false)
-    static let selectedDownloadIconStyle = Key<DownloadIconStyle>("selectedDownloadIconStyle", default: DownloadIconStyle.onlyAppIcon)
     
         // MARK: HUD
     static let inlineHUD = Key<Bool>("inlineHUD", default: true)
@@ -1334,7 +1353,6 @@ extension Defaults.Keys {
         // volume, which reads as data loss.
         static let allowMoveOnDrag = Key<Bool>("allowMoveOnDrag", default: false)
         static let autoRemoveShelfItems = Key<Bool>("autoRemoveShelfItems", default: false)
-        static let expandedDragDetection = Key<Bool>("expandedDragDetection", default: true)
     
         // MARK: Shelf Conversion
     static let enableShelfConversion = Key<Bool>("enableShelfConversion", default: true)
@@ -1481,7 +1499,6 @@ extension Defaults.Keys {
     static let enableColorPickerFeature = Key<Bool>("enableColorPickerFeature", default: true)
     static let showColorFormats = Key<Bool>("showColorFormats", default: true)
     static let colorPickerDisplayMode = Key<ColorPickerDisplayMode>("colorPickerDisplayMode", default: .panel)
-    static let colorHistorySize = Key<Int>("colorHistorySize", default: 10)
     static let showColorPickerIcon = Key<Bool>("showColorPickerIcon", default: true)
     
     // MARK: Clipboard Feature
@@ -1548,7 +1565,6 @@ extension Defaults.Keys {
     static let enableVolumeHUD = Key<Bool>("enableVolumeHUD", default: true)
     static let enableBrightnessHUD = Key<Bool>("enableBrightnessHUD", default: true)
     static let enableKeyboardBacklightHUD = Key<Bool>("enableKeyboardBacklightHUD", default: true)
-    static let systemHUDSensitivity = Key<Int>("systemHUDSensitivity", default: 5)
     static let playVolumeChangeFeedback = Key<Bool>("playVolumeChangeFeedback", default: false)
 
     // Step sizes for hardware media keys (percent of full range, 1-25)
@@ -1596,7 +1612,6 @@ extension Defaults.Keys {
     static let enableBetterDisplayIntegration = Key<Bool>("enableBetterDisplayIntegration", default: false)
     static let enableLunarIntegration = Key<Bool>("enableLunarIntegration", default: false)
     
-    static let hasSeenOSDAlphaWarning = Key<Bool>("hasSeenOSDAlphaWarning", default: false)
     static let enableOSDVolume = Key<Bool>("enableOSDVolume", default: true)
     static let enableOSDBrightness = Key<Bool>("enableOSDBrightness", default: true)
     static let enableOSDKeyboardBacklight = Key<Bool>("enableOSDKeyboardBacklight", default: true)
@@ -1677,8 +1692,6 @@ extension Defaults.Keys {
     static let enableCreateFromClipboard = Key<Bool>("enableCreateFromClipboard", default: true)
     static let enableNoteCharCount = Key<Bool>("enableNoteCharCount", default: true)
     static let savedNotes = Key<[NoteItem]>("savedNotes", default: [])
-    static let enableAppleNotesSync = Key<Bool>("enableAppleNotesSync", default: false)
-    static let appleNotesLastSyncDate = Key<Date?>("appleNotesLastSyncDate", default: nil)
     
     // Helper to determine the default media controller based on macOS version
     /// Now Playing follows whatever plays: a browser tab as well as the music

@@ -88,7 +88,7 @@ final class CameraCaptureManager: NSObject, ObservableObject {
     ///
     /// Runs synchronously: the process ends right after this returns. Photos
     /// cannot ask for permission while the app is quitting, so without it the
-    /// capture goes to ~/Pictures/Atoll instead.
+    /// capture goes to ~/Pictures/Notch Island instead.
     @objc private func applicationWillTerminate() {
         guard let item = lastCapture, !item.isSaved else { return }
         defer {
@@ -117,12 +117,12 @@ final class CameraCaptureManager: NSObject, ObservableObject {
     private func saveToPicturesFolder(_ item: CapturedItem) {
         let fileManager = FileManager.default
         guard let pictures = fileManager.urls(for: .picturesDirectory, in: .userDomainMask).first else { return }
-        let folder = pictures.appendingPathComponent("Atoll", isDirectory: true)
+        let folder = pictures.appendingPathComponent("Notch Island", isDirectory: true)
         try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
 
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        let name = "Atoll \(formatter.string(from: Date()))"
+        let name = "Notch Island \(formatter.string(from: Date()))"
 
         if let url = item.videoURL {
             try? fileManager.copyItem(at: url, to: folder.appendingPathComponent(name).appendingPathExtension("mov"))

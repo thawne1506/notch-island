@@ -252,6 +252,9 @@ private enum SettingsSearchIndex {
     static let entries: [SettingsSearchEntry] = [
         // General
         SettingsSearchEntry(tab: .general, title: "Enable Minimalistic UI", keywords: ["minimalistic", "ui mode", "general"], highlightID: SettingsTab.general.highlightID(for: "Enable Minimalistic UI")),
+        SettingsSearchEntry(tab: .general, title: "Check for Updates", keywords: ["update", "software update", "upgrade", "new version", "sparkle", "version"], highlightID: SettingsTab.general.highlightID(for: "Check for Updates")),
+        SettingsSearchEntry(tab: .general, title: "Automatically check for updates", keywords: ["update", "auto update", "software update"], highlightID: SettingsTab.general.highlightID(for: "Automatically check for updates")),
+        SettingsSearchEntry(tab: .general, title: "Automatically download updates", keywords: ["update", "download", "auto update"], highlightID: SettingsTab.general.highlightID(for: "Automatically download updates")),
         SettingsSearchEntry(tab: .general, title: "Menubar icon", keywords: ["menu bar", "status bar", "icon"], highlightID: SettingsTab.general.highlightID(for: "Menubar icon")),
         SettingsSearchEntry(tab: .general, title: "Launch at login", keywords: ["autostart", "startup"], highlightID: SettingsTab.general.highlightID(for: "Launch at login")),
         SettingsSearchEntry(tab: .general, title: "Show on all displays", keywords: ["multi-display", "external monitor"], highlightID: SettingsTab.general.highlightID(for: "Show on all displays")),
@@ -401,7 +404,6 @@ private enum SettingsSearchIndex {
         // Shelf
         SettingsSearchEntry(tab: .shelf, title: "Enable shelf", keywords: ["shelf", "dock"], highlightID: SettingsTab.shelf.highlightID(for: "Enable shelf")),
         SettingsSearchEntry(tab: .shelf, title: "Open shelf tab by default if items added", keywords: ["auto open", "shelf tab"], highlightID: SettingsTab.shelf.highlightID(for: "Open shelf tab by default if items added")),
-        SettingsSearchEntry(tab: .shelf, title: "Expanded drag detection area", keywords: ["shelf", "drag"], highlightID: SettingsTab.shelf.highlightID(for: "Expanded drag detection area")),
         SettingsSearchEntry(tab: .shelf, title: "Copy items on drag", keywords: ["shelf", "drag", "copy"], highlightID: SettingsTab.shelf.highlightID(for: "Copy items on drag")),
         SettingsSearchEntry(tab: .shelf, title: "Remove from shelf after dragging", keywords: ["shelf", "drag", "remove"], highlightID: SettingsTab.shelf.highlightID(for: "Remove from shelf after dragging")),
         SettingsSearchEntry(tab: .shelf, title: "Quick Share Service", keywords: ["shelf", "share", "airdrop", "localsend"], highlightID: SettingsTab.shelf.highlightID(for: "Quick Share Service")),
@@ -468,7 +470,6 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .extensions, title: "Allow extension lock screen widgets", keywords: ["extensions", "lock screen", "widgets"], highlightID: SettingsTab.extensions.highlightID(for: "Allow extension lock screen widgets")),
         SettingsSearchEntry(tab: .extensions, title: "Enable extension diagnostics logging", keywords: ["extensions", "diagnostics", "logging"], highlightID: SettingsTab.extensions.highlightID(for: "Enable extension diagnostics logging")),
         SettingsSearchEntry(tab: .extensions, title: "Manage app permissions", keywords: ["extensions", "permissions", "apps"], highlightID: SettingsTab.extensions.highlightID(for: "App permissions list")),
-        SettingsSearchEntry(tab: .extensions, title: "Browse the Marketplace", keywords: ["marketplace", "extensions", "install", "download", "store", "getatoll"], highlightID: SettingsTab.extensions.highlightID(for: "Browse the Marketplace")),
 
         // Shortcuts
         SettingsSearchEntry(tab: .shortcuts, title: "Enable global keyboard shortcuts", keywords: ["keyboard", "shortcut"], highlightID: SettingsTab.shortcuts.highlightID(for: "Enable global keyboard shortcuts")),
@@ -512,6 +513,12 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .stats, title: "Disk I/O", keywords: ["disk", "io"], highlightID: SettingsTab.stats.highlightID(for: "Disk I/O")),
 
         // Clipboard
+        SettingsSearchEntry(tab: .notes, title: "Enable Notes", keywords: ["notes", "note"], highlightID: SettingsTab.notes.highlightID(for: "Enable Notes")),
+        SettingsSearchEntry(tab: .notes, title: "Enable Note Pinning", keywords: ["pin", "notes"], highlightID: SettingsTab.notes.highlightID(for: "Enable Note Pinning")),
+        SettingsSearchEntry(tab: .notes, title: "Enable Note Search", keywords: ["search", "notes"], highlightID: SettingsTab.notes.highlightID(for: "Enable Note Search")),
+        SettingsSearchEntry(tab: .notes, title: "Enable Color Filtering", keywords: ["color", "filter", "notes"], highlightID: SettingsTab.notes.highlightID(for: "Enable Color Filtering")),
+        SettingsSearchEntry(tab: .notes, title: "Enable Create from Clipboard", keywords: ["clipboard", "paste", "notes"], highlightID: SettingsTab.notes.highlightID(for: "Enable Create from Clipboard")),
+        SettingsSearchEntry(tab: .notes, title: "Show Character Count", keywords: ["characters", "count", "notes"], highlightID: SettingsTab.notes.highlightID(for: "Show Character Count")),
         SettingsSearchEntry(tab: .clipboard, title: "Enable Clipboard Manager", keywords: ["clipboard", "manager"], highlightID: SettingsTab.clipboard.highlightID(for: "Enable Clipboard Manager")),
         SettingsSearchEntry(tab: .clipboard, title: "Clipboard Source", keywords: ["maccy", "provider", "third-party", "clipboard"], highlightID: SettingsTab.clipboard.highlightID(for: "Clipboard Source")),
         SettingsSearchEntry(tab: .clipboard, title: "Show Clipboard Icon", keywords: ["icon", "clipboard"], highlightID: SettingsTab.clipboard.highlightID(for: "Show Clipboard Icon")),
@@ -526,7 +533,6 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .colorPicker, title: "Enable Color Picker", keywords: ["color picker", "eyedropper"], highlightID: SettingsTab.colorPicker.highlightID(for: "Enable Color Picker")),
         SettingsSearchEntry(tab: .colorPicker, title: "Show Color Picker Icon", keywords: ["color icon", "toolbar"], highlightID: SettingsTab.colorPicker.highlightID(for: "Show Color Picker Icon")),
         SettingsSearchEntry(tab: .colorPicker, title: "Display Mode", keywords: ["color", "list"], highlightID: SettingsTab.colorPicker.highlightID(for: "Display Mode")),
-        SettingsSearchEntry(tab: .colorPicker, title: "History Size", keywords: ["color history"], highlightID: SettingsTab.colorPicker.highlightID(for: "History Size")),
         SettingsSearchEntry(tab: .colorPicker, title: "Show All Color Formats", keywords: ["hex", "hsl", "color formats"], highlightID: SettingsTab.colorPicker.highlightID(for: "Show All Color Formats")),
 
         // Terminal
@@ -1050,7 +1056,7 @@ struct SettingsView: View {
         switch tab {
         case .general:
             SettingsForm(tab: .general) {
-                GeneralSettings()
+                GeneralSettings(updater: updaterController?.updater)
             }
         case .homePages:
             SettingsForm(tab: .homePages) {
@@ -1209,12 +1215,13 @@ private struct HomePagesSettings: View {
 }
 
 struct GeneralSettings: View {
+    /// Sparkle's updater, for the Software Update section on top.
+    var updater: SPUUpdater?
     @State private var screens: [(uuid: String, label: String)] = NSScreen.displayPickerItems()
     @EnvironmentObject var vm: DynamicIslandViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     @Default(.mirrorShape) var mirrorShape
-    @Default(.showEmojis) var showEmojis
     @Default(.gestureSensitivity) var gestureSensitivity
     @Default(.minimumHoverDuration) var minimumHoverDuration
     @Default(.notchAnimationSpeed) var notchAnimationSpeed
@@ -1259,6 +1266,10 @@ struct GeneralSettings: View {
 
     var body: some View {
         Form {
+            if let updater {
+                SoftwareUpdateSection(updater: updater, highlightID: highlightID)
+            }
+
             Section {
                 Defaults.Toggle(key: .menubarIcon) {
                     Text("Menubar icon")
@@ -1520,7 +1531,6 @@ struct GeneralSettings: View {
         } header: {
             HStack {
                 Text("Gesture control")
-                customBadge(text: "Beta")
             }
         } footer: {
             Text("Two-finger swipe up on notch to close, two-finger swipe down on notch to open when **Open notch on hover** option is disabled")
@@ -1937,7 +1947,6 @@ struct Charge: View {
 
 struct Downloads: View {
     @Default(.selectedDownloadIndicatorStyle) var selectedDownloadIndicatorStyle
-    @Default(.selectedDownloadIconStyle) var selectedDownloadIconStyle
     @Default(.enableDownloadListener) var enableDownloadListener
 
     private func highlightID(_ title: String) -> String {
@@ -2719,21 +2728,21 @@ private struct ExternalDisplayIntegrationsSection: View {
         switch thirdPartyDDCProvider {
         case .betterDisplay:
             if !betterDisplayManager.isDetected {
-                return "Install [BetterDisplay](https://betterdisplay.pro) to control external display brightness (and optional volume) through Atoll's HUD."
+                return "Install [BetterDisplay](https://betterdisplay.pro) to control external display brightness (and optional volume) through Notch Island's HUD."
             }
             if !ddcProviderRunning {
                 return "BetterDisplay is installed but not currently running. Launch BetterDisplay to enable integration."
             }
-            return "BetterDisplay OSD events will be routed through Atoll's active HUD style. Brightness is always routed; volume is routed when external volume control listener is enabled below. Make sure BetterDisplay's OSD integration is enabled in Settings › Application › Integration."
+            return "BetterDisplay OSD events will be routed through Notch Island's active HUD style. Brightness is always routed; volume is routed when external volume control listener is enabled below. Make sure BetterDisplay's OSD integration is enabled in Settings › Application › Integration."
         case .lunar:
             if !lunarManager.isDetected {
-                return "Install [Lunar](https://lunar.fyi) to control external display brightness, contrast, and optional volume through Atoll's HUD via DDC."
+                return "Install [Lunar](https://lunar.fyi) to control external display brightness, contrast, and optional volume through Notch Island's HUD via DDC."
             }
             if !ddcProviderRunning {
                 return "Lunar is installed but not currently running. Launch Lunar to enable integration."
             }
             if lunarManager.isConnected {
-                return "Connected to Lunar's DDC socket. Brightness and contrast adjustments are shown through Atoll's HUD; volume follows when external volume control listener is enabled below."
+                return "Connected to Lunar's DDC socket. Brightness and contrast adjustments are shown through Notch Island's HUD; volume follows when external volume control listener is enabled below."
             }
             return "Lunar is running but the socket connection is not yet established. It will connect automatically."
         }
@@ -2847,8 +2856,8 @@ private struct ExternalDisplayIntegrationsSection: View {
 
                     Text(
                         enableExternalVolumeControlListener
-                        ? "While sound plays through a display, the volume keys are left to \(thirdPartyDDCProvider.displayName) and Atoll shows its volume events. With built-in speakers or Bluetooth audio, Atoll handles the volume keys itself."
-                        : "Atoll keeps native volume key interception. External provider volume payloads are ignored while this is off."
+                        ? "While sound plays through a display, the volume keys are left to \(thirdPartyDDCProvider.displayName) and Notch Island shows its volume events. With built-in speakers or Bluetooth audio, Notch Island handles the volume keys itself."
+                        : "Notch Island keeps native volume key interception. External provider volume payloads are ignored while this is off."
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -3069,7 +3078,6 @@ struct HUD: View {
     @Default(.enableBrightnessHUD) var enableBrightnessHUD
     @Default(.enableKeyboardBacklightHUD) var enableKeyboardBacklightHUD
     @Default(.enableThirdPartyDDCIntegration) var enableThirdPartyDDCIntegration
-    @Default(.systemHUDSensitivity) var systemHUDSensitivity
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     @ObservedObject private var accessibilityPermission = AccessibilityPermissionStore.shared
 
@@ -3526,7 +3534,7 @@ struct Media: View {
 
                 Picker(selection: $hideNotchOption, label:
                         HStack {
-                    Text("Hide DynamicIsland Options")
+                    Text("Hide Dynamic Island Options")
                     customBadge(text: "Beta")
                 }) {
                     // Short labels: a menu picker is as wide as its longest item.
@@ -3801,7 +3809,6 @@ struct Media: View {
                 Defaults.Toggle(key: .enableRealTimeWaveform) {
                     HStack {
                         Text("Enable real-time waveform")
-                        customBadge(text: "Beta")
                     }
                 }
                 .settingsHighlight(id: highlightID("Enable real-time waveform"))
@@ -4382,33 +4389,14 @@ struct CalendarSettings: View {
 
 struct About: View {
     @State private var showBuildNumber: Bool = false
-    @Default(.updateChannel) var updateChannel
     let updaterController: SPUStandardUpdaterController
-    @Environment(\.openWindow) var openWindow
     var body: some View {
         VStack {
             Form {
                 Section {
                     HStack {
-                        Text("Release name")
-                        Spacer()
-                        Text(Defaults[.releaseName])
-                            .foregroundStyle(.secondary)
-                    }
-                    HStack {
                         Text("Version")
                         Spacer()
-
-                        // Channel badge
-                        Text(UpdateChannel.buildChannel.displayName)
-                            .font(.caption2)
-                            .fontWeight(.semibold)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color(UpdateChannel.buildChannel.badgeColor).opacity(0.2))
-                            .foregroundStyle(Color(UpdateChannel.buildChannel.badgeColor))
-                            .clipShape(Capsule())
-
                         if showBuildNumber {
                             Text("(\(Bundle.main.buildVersionNumber ?? ""))")
                                 .foregroundStyle(.secondary)
@@ -4425,14 +4413,8 @@ struct About: View {
                     Text("Version info")
                 }
 
-                // Updates come from the public releases repository.
-                UpdaterSettingsView(updater: updaterController.updater)
-
-                HStack {
-                    Spacer(minLength: 0)
-                    CheckForUpdatesView(updater: updaterController.updater)
-                    Spacer(minLength: 0)
-                }
+                // Check for Updates… and the update switches live at the top
+                // of General, where they are found without looking.
 
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
@@ -4465,12 +4447,6 @@ struct About: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
             }
-        }
-        .toolbar {
-            //            Button("Welcome window") {
-            //                openWindow(id: "onboarding")
-            //            }
-            //            .controlSize(.extraLarge)
         }
         .navigationTitle("About")
     }
@@ -4620,7 +4596,6 @@ private final class SettingsLoopingPlayerController {
 
 struct Shelf: View {
     @Default(.quickShareProvider) var quickShareProvider
-    @Default(.expandedDragDetection) var expandedDragDetection
     @Default(.copyOnDrag) var copyOnDrag
     @Default(.autoRemoveShelfItems) var autoRemoveShelfItems
     @Default(.enableShelfConversion) var enableShelfConversion
@@ -4693,11 +4668,6 @@ struct Shelf: View {
                     Text("Open shelf tab by default if items added")
                 }
                 .settingsHighlight(id: highlightID("Open shelf tab by default if items added"))
-
-                Defaults.Toggle(key: .expandedDragDetection) {
-                    Text("Expanded drag detection area")
-                }
-                .settingsHighlight(id: highlightID("Expanded drag detection area"))
 
                 Defaults.Toggle(key: .copyOnDrag) {
                     Text("Copy items on drag")
@@ -5754,7 +5724,6 @@ struct Appearance: View {
         } header: {
             HStack {
                 Text("Notch width")
-                customBadge(text: "Beta")
             }
         } footer: {
             Text(enableMinimalisticUI
@@ -7416,12 +7385,10 @@ private func copyLatestCrashReport() {
 
     do {
         let files = try fileManager.contentsOfDirectory(atPath: crashReportsPath)
-        let crashFiles = files.filter { $0.contains("DynamicIsland") && $0.hasSuffix(".crash") }
-
-        guard let latestCrash = crashFiles.sorted(by: >).first else {
+        guard let latestCrash = CrashReports.latest(in: files) else {
             let alert = NSAlert()
             alert.messageText = String(localized: "No Crash Reports Found")
-            alert.informativeText = String(localized: "No crash reports found for DynamicIsland")
+            alert.informativeText = String(localized: "No crash reports found for Notch Island")
             alert.alertStyle = .informational
             alert.runModal()
             return
@@ -7662,25 +7629,6 @@ struct Shortcuts: View {
         }
         .navigationTitle("Shortcuts")
     }
-}
-
-func proFeatureBadge() -> some View {
-    Text("Upgrade to Pro")
-        .foregroundStyle(Color(red: 0.545, green: 0.196, blue: 0.98))
-        .font(.footnote.bold())
-        .padding(.vertical, 3)
-        .padding(.horizontal, 6)
-        .background(RoundedRectangle(cornerRadius: 4).stroke(Color(red: 0.545, green: 0.196, blue: 0.98), lineWidth: 1))
-}
-
-func comingSoonTag() -> some View {
-    Text("Coming soon")
-        .foregroundStyle(.secondary)
-        .font(.footnote.bold())
-        .padding(.vertical, 3)
-        .padding(.horizontal, 6)
-        .background(Color(nsColor: .secondarySystemFill))
-        .clipShape(.capsule)
 }
 
 func customBadge(text: String) -> some View {
@@ -9546,7 +9494,6 @@ struct ColorPickerSettings: View {
     @Default(.enableColorPickerFeature) var enableColorPickerFeature
     @Default(.showColorFormats) var showColorFormats
     @Default(.colorPickerDisplayMode) var colorPickerDisplayMode
-    @Default(.colorHistorySize) var colorHistorySize
     @Default(.showColorPickerIcon) var showColorPickerIcon
 
     private func highlightID(_ title: String) -> String {
@@ -9585,20 +9532,6 @@ struct ColorPickerSettings: View {
                         .frame(minWidth: 100)
                     }
                     .settingsHighlight(id: highlightID("Display Mode"))
-
-                    HStack {
-                        Text("History Size")
-                        Spacer()
-                        Picker("", selection: $colorHistorySize) {
-                            Text("5 colors").tag(5)
-                            Text("10 colors").tag(10)
-                            Text("15 colors").tag(15)
-                            Text("20 colors").tag(20)
-                        }
-                        .pickerStyle(.menu)
-                        .frame(minWidth: 100)
-                    }
-                    .settingsHighlight(id: highlightID("History Size"))
 
                     Defaults.Toggle(key: .showColorFormats) {
                         Text("Show All Color Formats")
@@ -9665,7 +9598,6 @@ struct ColorPickerSettings: View {
 
 struct CustomOSDSettings: View {
     @Default(.enableCustomOSD) var enableCustomOSD
-    @Default(.hasSeenOSDAlphaWarning) var hasSeenOSDAlphaWarning
     @Default(.enableOSDVolume) var enableOSDVolume
     @Default(.enableOSDBrightness) var enableOSDBrightness
     @Default(.enableOSDKeyboardBacklight) var enableOSDKeyboardBacklight
@@ -9880,7 +9812,7 @@ struct SettingsPermissionCallout: View {
     let footnote: String?
 
     /// macOS keeps showing a stale entry as enabled after the app's signature changes.
-    static let accessibilityStaleEntryHint = "Already on in System Settings? Remove Atoll from the Accessibility list with the − button, then add it again."
+    static let accessibilityStaleEntryHint = "Already on in System Settings? Remove Notch Island from the Accessibility list with the − button, then add it again."
 
     init(
         title: String = "Accessibility permission required",
@@ -9947,10 +9879,7 @@ struct SettingsPermissionCallout: View {
 struct NotesSettingsView: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
-    @ObservedObject private var appleNotesSync = AppleNotesSyncManager.shared
     @Default(.enableNotes) private var enableNotes
-    @Default(.enableAppleNotesSync) private var enableAppleNotesSync
-    @Default(.appleNotesLastSyncDate) private var appleNotesLastSyncDate
 
     private func highlightID(_ title: String) -> String {
         SettingsTab.notes.highlightID(for: title)
@@ -9962,22 +9891,28 @@ struct NotesSettingsView: View {
                 Defaults.Toggle(key: .enableNotes) {
                     Text("Enable Notes")
                 }
+                .settingsHighlight(id: highlightID("Enable Notes"))
                 if enableNotes {
                     Defaults.Toggle(key: .enableNotePinning) {
                         Text("Enable Note Pinning")
                     }
+                    .settingsHighlight(id: highlightID("Enable Note Pinning"))
                     Defaults.Toggle(key: .enableNoteSearch) {
                         Text("Enable Note Search")
                     }
+                    .settingsHighlight(id: highlightID("Enable Note Search"))
                     Defaults.Toggle(key: .enableNoteColorFiltering) {
                         Text("Enable Color Filtering")
                     }
+                    .settingsHighlight(id: highlightID("Enable Color Filtering"))
                     Defaults.Toggle(key: .enableCreateFromClipboard) {
                         Text("Enable Create from Clipboard")
                     }
+                    .settingsHighlight(id: highlightID("Enable Create from Clipboard"))
                     Defaults.Toggle(key: .enableNoteCharCount) {
                         Text("Show Character Count")
                     }
+                    .settingsHighlight(id: highlightID("Show Character Count"))
                 }
             } header: {
                 Text("General")
@@ -9985,56 +9920,6 @@ struct NotesSettingsView: View {
                 Text("Customize how you organize and create notes. Enabling color filtering and search helps manage large lists.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            }
-
-            if enableNotes {
-                Section {
-                    Defaults.Toggle(key: .enableAppleNotesSync) {
-                        Text("Sync with Apple Notes")
-                    }
-                    .settingsHighlight(id: highlightID("Sync with Apple Notes"))
-
-                    if enableAppleNotesSync {
-                        Button {
-                            Task {
-                                let notes = Defaults[.savedNotes]
-                                if let merged = await appleNotesSync.sync(localNotes: notes) {
-                                    Defaults[.savedNotes] = merged
-                                }
-                            }
-                        } label: {
-                            HStack {
-                                Text("Sync Now")
-                                Spacer()
-                                if appleNotesSync.isSyncing {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                }
-                            }
-                        }
-                        .disabled(appleNotesSync.isSyncing)
-                        .settingsHighlight(id: highlightID("Sync Now"))
-
-                        if let lastSync = appleNotesLastSyncDate {
-                            LabeledContent("Last synced") {
-                                Text(lastSync, style: .relative)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        if let error = appleNotesSync.lastError {
-                            Text(error)
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
-                    }
-                } header: {
-                    Text("Apple Notes")
-                } footer: {
-                    Text("Two-way sync with the macOS Notes app. Notes created in Notch Island appear in the Atoll folder in Notes, and your existing Apple Notes are imported into the notch. Grant Automation permission for Notes when prompted.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
         }
         .navigationTitle("Notes")

@@ -80,3 +80,57 @@ struct UpdaterSettingsView: View {
         }
     }
 }
+
+/// The first thing in Settings › General: the version in use, Check for
+/// Updates…, and the automatic-update switches, so nobody has to look for
+/// them under About.
+struct SoftwareUpdateSection: View {
+    let updater: SPUUpdater
+    var highlightID: (String) -> String = { $0 }
+
+    @State private var automaticallyChecksForUpdates: Bool
+    @State private var automaticallyDownloadsUpdates: Bool
+
+    init(updater: SPUUpdater, highlightID: @escaping (String) -> String = { $0 }) {
+        self.updater = updater
+        self.highlightID = highlightID
+        _automaticallyChecksForUpdates = State(initialValue: updater.automaticallyChecksForUpdates)
+        _automaticallyDownloadsUpdates = State(initialValue: updater.automaticallyDownloadsUpdates)
+    }
+
+    var body: some View {
+        Section {
+            HStack(spacing: 10) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 32, height: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "Notch Island \(Bundle.main.releaseVersionNumber ?? "")")
+                        .font(.headline)
+                    Text("Build \(Bundle.main.buildVersionNumber ?? "")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                CheckForUpdatesView(updater: updater)
+            }
+            .settingsHighlight(id: highlightID("Check for Updates"))
+
+            Toggle("Automatically check for updates", isOn: $automaticallyChecksForUpdates)
+                .onChange(of: automaticallyChecksForUpdates) { _, newValue in
+                    updater.automaticallyChecksForUpdates = newValue
+                }
+                .settingsHighlight(id: highlightID("Automatically check for updates"))
+
+            Toggle("Automatically download updates", isOn: $automaticallyDownloadsUpdates)
+                .disabled(!automaticallyChecksForUpdates)
+                .onChange(of: automaticallyDownloadsUpdates) { _, newValue in
+                    updater.automaticallyDownloadsUpdates = newValue
+                }
+                .settingsHighlight(id: highlightID("Automatically download updates"))
+        } header: {
+            Text("Software Update")
+        }
+    }
+}
