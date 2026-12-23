@@ -5,6 +5,8 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+## 3.1.8 (23-12-2026)
+
 ### Changed
 - Check for Updates… and the automatic update switches are now at the top of Settings › General, with the version you have, instead of under About. About no longer shows the old "Release name".
 - Settings, the update windows and the translations call the app Notch Island instead of Atoll. A settings export is named "Notch Island Settings", and the update windows and About show only the version, without a "Stable" or "Dev" channel label.
