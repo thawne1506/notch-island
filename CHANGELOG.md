@@ -5,6 +5,8 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+## 3.1.9 (23-12-2026)
+
 ### Added
 - While a YouTube video plays in Safari, Chrome, Arc, Dia, Zigzag, Edge or Brave, the lyrics panel shows "Up Next": the videos YouTube suggests after it, with thumbnail, length, channel and views. Scroll the list and click one to play it in that same tab. macOS asks once to let Notch Island control the browser. Turn it off in Settings › Media › Show YouTube suggestions instead of lyrics.
 
