@@ -1240,16 +1240,20 @@ struct NotchHomeView: View {
         HStack(alignment: .top, spacing: SideLyricsLayout.hStackSpacing) {
             MusicPlayerView(albumArtNamespace: albumArtNamespace)
                 .frame(minWidth: SideLyricsLayout.minimumPlayerWidth, maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(1)
 
-            // The width set in Settings, less the page icons' column when
-            // Home has pages: the notch is sized for player plus panel, so the
-            // panel gives that room up rather than running over the player.
+            // At most the width set in Settings: the notch is sized with room
+            // for the page icons' column too (`sideLyricsRequiredNotchWidth`).
+            // It shrinks rather than overflow when the notch is tighter than
+            // the sizing maths expected: at a fixed width it ran past the
+            // page, under the page icons, on a 13" MacBook Air. Its priority
+            // lets it take that width first while the player keeps its minimum.
             LyricsSidePanelView()
                 .frame(
-                    width: max(0, lyricsPanelWidth - (showsPagedHome ? Self.pageIconColumnWidth : 0)),
+                    minWidth: SideLyricsLayout.minimumLyricsPanelWidth,
+                    maxWidth: max(SideLyricsLayout.minimumLyricsPanelWidth, lyricsPanelWidth),
                     alignment: .topLeading
                 )
+                .layoutPriority(1)
                 .padding(.leading, max(0, -lyricsPanelOffset))
                 .offset(x: lyricsPanelOffset)
 

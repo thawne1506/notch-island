@@ -22,6 +22,9 @@ import AtollExtensionKit
 
 /// Shared constants for the Atoll extension XPC service.
 enum ExtensionXPCServiceConstants {
+    // Atoll's name, kept on purpose: AtollExtensionKit hard-codes it on the
+    // client side, so renaming it here would cut off every extension built
+    // with the kit. Only reachable while extensions are turned on.
     static let machServiceName = "com.ebullioscopic.Atoll.xpc"
 }
 

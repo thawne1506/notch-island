@@ -119,6 +119,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     let systemTimerBridge = SystemTimerBridge.shared
     let extensionXPCServiceHost = ExtensionXPCServiceHost.shared
     let extensionRPCServer = ExtensionRPCServer.shared
+    private var extensionServersObservation: Task<Void, Never>?
     var closeNotchWorkItem: DispatchWorkItem?
     private var previousScreens: [NSScreen]?
     private var onboardingWindowController: NSWindowController?
@@ -296,6 +297,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // enableSystemHUD() would not finish before the process dies. Resume it
         // synchronously here so it is never left frozen. (See issue #568.)
         SystemOSDManager.resumeOSDUIHelperForTermination()
+
+        // The Now Playing adapter is a separate perl process: stop it with us.
+        MediaRemoteAdapterProcesses.terminateAll()
 
         // Exit cleaning mode — clean-keyboard especially, so the process can never die holding
         // the event tap and lock the keyboard.
@@ -753,6 +757,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Adapters an earlier crash left running would poll MediaRemote forever.
+        MediaRemoteAdapterProcesses.cleanUpOrphans()
         // Run from Downloads, the app can't update itself: offer to move it.
         DispatchQueue.main.async { ApplicationsFolderMover.offerIfNeeded() }
         // Starts polling the user's pull requests for the GitHub page and badge.
@@ -771,8 +777,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         LockScreenLiveActivityWindowManager.shared.configure(viewModel: vm)
         LockScreenManager.shared.configure(viewModel: vm)
-        extensionXPCServiceHost.start()
-        extensionRPCServer.start()
+        // The extension servers (XPC, and the WebSocket on localhost:9020) run
+        // only while third-party extensions are on, which is now off by default.
+        Defaults.Keys.migrateThirdPartyExtensionsOff()
+        extensionServersObservation = Task { @MainActor [weak self] in
+            for await enabled in Defaults.updates(.enableThirdPartyExtensions) {
+                guard let self else { return }
+                if enabled {
+                    self.extensionXPCServiceHost.start()
+                    self.extensionRPCServer.start()
+                } else {
+                    self.extensionXPCServiceHost.stop()
+                    self.extensionRPCServer.stop()
+                }
+            }
+        }
         // Starts watching Apple Music's stream format now, so the card has it
         // by the time the notch first opens.
         _ = AudioQualityMonitor.shared
@@ -1134,11 +1153,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self.cleanupWindows(shouldInvert: true)
 
             if !Defaults[.showOnAllDisplays] {
-                let viewModel = self.vm
-                let window = self.createDynamicIslandWindow(
-                    for: NSScreen.main ?? NSScreen.screens.first!, with: viewModel)
-                self.window = window
-                self.adjustWindowPosition(changeAlpha: true)
+                // No display at all (lid closed, nothing attached): the window
+                // is made when one appears, through the screen-change handler.
+                if let screen = NSScreen.main ?? NSScreen.screens.first {
+                    let viewModel = self.vm
+                    let window = self.createDynamicIslandWindow(for: screen, with: viewModel)
+                    self.window = window
+                    self.adjustWindowPosition(changeAlpha: true)
+                }
             } else {
                 self.adjustWindowPosition()
             }
@@ -1205,11 +1227,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         updateFeatureShortcutAvailability()
 
         if !Defaults[.showOnAllDisplays] {
-            let viewModel = self.vm
-            let window = createDynamicIslandWindow(
-                for: NSScreen.main ?? NSScreen.screens.first!, with: viewModel)
-            self.window = window
-            adjustWindowPosition(changeAlpha: true)
+            // Launched with no display (lid closed, nothing attached): the
+            // window is made when one appears, through the screen-change handler.
+            if let screen = NSScreen.main ?? NSScreen.screens.first {
+                let viewModel = self.vm
+                let window = createDynamicIslandWindow(for: screen, with: viewModel)
+                self.window = window
+                adjustWindowPosition(changeAlpha: true)
+            }
         } else {
             adjustWindowPosition(changeAlpha: true)
         }

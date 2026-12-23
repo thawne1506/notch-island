@@ -107,3 +107,24 @@ final class NowPlayingPayloadTests: XCTestCase {
         XCTAssertFalse(MusicManager.isLikelyAdvertisement(state))
     }
 }
+
+/// Adapters left running by an earlier crash are found, and nothing else is.
+final class MediaRemoteAdapterOrphanTests: XCTestCase {
+    private let script = "/Applications/NotchIsland.app/Contents/Resources/mediaremote-adapter.pl"
+
+    func testOnlyOrphanedAdaptersOfThisAppAreFound() {
+        let listing = """
+          101     1 /usr/bin/perl \(script) /Applications/NotchIsland.app/Contents/Resources/MediaRemoteAdapter.framework stream --micros
+          102   500 /usr/bin/perl \(script) /Applications/NotchIsland.app/Contents/Resources/MediaRemoteAdapter.framework stream
+          103     1 /usr/bin/perl /Other.app/Contents/Resources/mediaremote-adapter.pl x stream
+          104     1 /usr/bin/perl
+            1     0 /sbin/launchd
+        """
+        XCTAssertEqual(MediaRemoteAdapterProcesses.orphanedAdapterPIDs(in: listing, scriptPath: script), [101])
+    }
+
+    func testEmptyListingFindsNothing() {
+        XCTAssertEqual(MediaRemoteAdapterProcesses.orphanedAdapterPIDs(in: "", scriptPath: script), [])
+    }
+}
+

@@ -55,9 +55,24 @@ final class ExtensionXPCService: NSObject, @preconcurrency AtollXPCServiceProtoc
             let entry = self.authorizationManager.ensureEntryExists(bundleIdentifier: self.bundleIdentifier, appName: self.resolvedApplicationName())
 
             if entry.status == .pending {
-                self.authorizationManager.authorize(bundleIdentifier: self.bundleIdentifier, appName: self.resolvedApplicationName())
-                self.host?.notifyAuthorizationChange(bundleIdentifier: self.bundleIdentifier, isAuthorized: true)
-                reply(true, nil)
+                // Ask the user rather than approve whoever connects.
+                let bundleIdentifier = self.bundleIdentifier
+                let appName = self.resolvedApplicationName()
+                let asked = ExtensionAuthorizationPrompt.ask(bundleIdentifier: bundleIdentifier, appName: appName, verified: true) { [weak self] allowed in
+                    guard let self else { return }
+                    if allowed {
+                        self.authorizationManager.authorize(bundleIdentifier: bundleIdentifier, appName: appName)
+                    } else {
+                        self.authorizationManager.deny(bundleIdentifier: bundleIdentifier, reason: "Declined by the user")
+                    }
+                    self.host?.notifyAuthorizationChange(bundleIdentifier: bundleIdentifier, isAuthorized: allowed)
+                    reply(allowed, allowed ? nil : ExtensionValidationError.unauthorized.asNSError)
+                }
+                if !asked {
+                    // An alert for this app is already up; its answer arrives as
+                    // an authorization change.
+                    reply(false, ExtensionValidationError.unauthorized.asNSError)
+                }
                 return
             }
 

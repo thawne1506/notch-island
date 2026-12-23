@@ -37,14 +37,38 @@ struct NotchLLMUsageView: View {
         ProviderID.allCases.filter { Defaults[$0.enabledKey] }
     }
 
+    /// The tab's width, to tell when the cards no longer fit side by side.
+    @State private var availableWidth: CGFloat = 0
+
+    /// Below this a card's figures wrap and clip: the row scrolls instead.
+    private static let minimumCardWidth: CGFloat = 180
+    private static let cardSpacing: CGFloat = 10
+
+    private var cardsFitSideBySide: Bool {
+        let count = CGFloat(enabledProviders.count)
+        guard count > 1, availableWidth > 0 else { return true }
+        return (availableWidth - 16 - Self.cardSpacing * (count - 1)) / count >= Self.minimumCardWidth
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            ForEach(enabledProviders) { provider in
-                card(for: provider)
+        Group {
+            if enabledProviders.isEmpty {
+                emptyState
+            } else if cardsFitSideBySide {
+                cards
+                    .padding(.horizontal, 8)
+            } else {
+                // Too many providers for a narrow notch: each keeps a readable
+                // width and the row scrolls sideways.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    cards
+                        .padding(.horizontal, 8)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
-        .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
         .environment(\.colorScheme, .dark)
         .onAppear { manager.refreshAll() }
         .task {
@@ -52,6 +76,34 @@ struct NotchLLMUsageView: View {
                 enabledProviders = Self.currentlyEnabledProviders()
             }
         }
+    }
+
+    private var cards: some View {
+        HStack(alignment: .top, spacing: Self.cardSpacing) {
+            ForEach(enabledProviders) { provider in
+                card(for: provider)
+                    .frame(width: cardsFitSideBySide ? nil : Self.minimumCardWidth)
+            }
+        }
+    }
+
+    /// No provider turned on: say so, and where to turn one on.
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "chart.bar.doc.horizontal")
+                .font(.system(size: 24))
+                .foregroundStyle(.secondary)
+            Text("No Providers Turned On")
+                .font(.headline)
+            Text("Choose which AI services to track in Settings.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button("Open Settings") {
+                SettingsWindowController.shared.showWindow()
+            }
+            .controlSize(.small)
+        }
+        .multilineTextAlignment(.center)
     }
 
     @ViewBuilder

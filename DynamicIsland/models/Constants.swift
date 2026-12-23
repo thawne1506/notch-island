@@ -1522,7 +1522,10 @@ extension Defaults.Keys {
     static let openaiCustomModelID = Key<String>("openaiCustomModelID", default: "")
 
     // MARK: Third-Party Extensions
-    static let enableThirdPartyExtensions = Key<Bool>("enableThirdPartyExtensions", default: true)
+    /// Off by default: while on, apps on this Mac can ask to put content on
+    /// the notch, and a WebSocket server listens on localhost:9020.
+    static let enableThirdPartyExtensions = Key<Bool>("enableThirdPartyExtensions", default: false)
+    static let didMigrateThirdPartyExtensionsOff = Key<Bool>("didMigrateThirdPartyExtensionsOff", default: false)
     static let enableExtensionLiveActivities = Key<Bool>("enableExtensionLiveActivities", default: true)
     static let enableExtensionLockScreenWidgets = Key<Bool>("enableExtensionLockScreenWidgets", default: true)
     static let enableExtensionNotchExperiences = Key<Bool>("enableExtensionNotchExperiences", default: true)
@@ -1802,6 +1805,17 @@ extension Defaults.Keys {
             }
             return seen.insert(newID).inserted ? newID : nil
         }
+    }
+
+    /// Up to 3.1.6 third-party extensions were on for everyone, and every app
+    /// that asked was approved. Turns them off once for installs where no app
+    /// was ever approved, so nobody using an extension loses it.
+    static func migrateThirdPartyExtensionsOff() {
+        guard !Defaults[.didMigrateThirdPartyExtensionsOff] else { return }
+        if !Defaults[.extensionAuthorizationEntries].contains(where: \.isAuthorized) {
+            Defaults[.enableThirdPartyExtensions] = false
+        }
+        Defaults[.didMigrateThirdPartyExtensionsOff] = true
     }
 
     /// Whether any of the settings the slots replaced was ever written. Read

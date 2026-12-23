@@ -7594,7 +7594,7 @@ struct Shortcuts: View {
                 } header: {
                     Text("AI assistant")
                 } footer: {
-                    Text("Opens the AI assistant panel for file analysis and conversation. Default is Cmd+Shift+A. Only works when screen assistant feature is enabled.")
+                    Text("Opens the AI assistant panel for file analysis and conversation. Only works when screen assistant feature is enabled.")
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.secondary)
                         .font(.caption)
@@ -9388,7 +9388,7 @@ struct ScreenAssistantSettings: View {
             } header: {
                 Text("AI assistant")
             } footer: {
-                Text("AI-powered assistant that can analyze files, images, and provide conversational help. Use Cmd+Shift+A to quickly access the assistant.")
+                Text("AI-powered assistant that can analyze files, images, and provide conversational help. Set a shortcut in Shortcuts to open it quickly.")
             }
 
             if enableScreenAssistant {

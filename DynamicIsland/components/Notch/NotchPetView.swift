@@ -1584,6 +1584,10 @@ final class NotchBadgeHitController {
 
     private var panels: [String: NSPanel] = [:]
 
+    func hideAll() {
+        for panel in panels.values { panel.orderOut(nil) }
+    }
+
     /// `frame` is in the overlay strip, top-left origin; nil hides the area.
     func update(page: String, frame: CGRect?, vm: DynamicIslandViewModel) {
         guard let frame, frame.width > 0,
@@ -1668,7 +1672,7 @@ final class NotchPetWindowController {
     private weak var viewModel: DynamicIslandViewModel?
 
     /// The strip's frame on screen, for laying the badges' click areas.
-    var stripFrame: NSRect? { panel?.frame }
+    var stripFrame: NSRect? { panel?.isVisible == true ? panel?.frame : nil }
     var level: NSWindow.Level? { panel?.level }
 
     /// Tall enough for the tallest open notch plus a hanging monkey.
@@ -1677,7 +1681,18 @@ final class NotchPetWindowController {
     /// Places the pet strip over `screen`, above `notchWindow`. Only screens
     /// with a camera notch get one: the monkey needs a notch to hang from.
     func place(on screen: NSScreen, above notchWindow: NSWindow, viewModel: DynamicIslandViewModel) {
-        guard screen.safeAreaInsets.top > 0 else { return }
+        guard screen.safeAreaInsets.top > 0 else {
+            // Moved to a screen without a notch (an external display): take
+            // the strip and the badges' click areas away from the old one,
+            // or they keep catching clicks over a notch no longer in use.
+            // Only when it is this notch's strip: with a notch on every
+            // display, the external one's must not hide the built-in one's.
+            if self.viewModel === viewModel {
+                panel?.orderOut(nil)
+                NotchBadgeHitController.shared.hideAll()
+            }
+            return
+        }
 
         let panel = self.panel ?? makePanel()
         if self.viewModel !== viewModel {

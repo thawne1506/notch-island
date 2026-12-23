@@ -36,8 +36,9 @@ GPL-3.0, rebranded and detached from upstream.
   One Objective-C/C++ bridge: `DynamicIsland-Bridging-Header.h` → `audio/AudioBridge.h`.
 - Xcode project `DynamicIsland.xcodeproj`, scheme `DynamicIsland`; targets
   `DynamicIsland` (the app), `DynamicIslandTests`, `DynamicIslandUITests`.
-  Dependencies through Swift Package Manager (pinned in
-  `DynamicIsland.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`).
+  Dependencies through Swift Package Manager. `Package.resolved` is
+  gitignored, so versions are not pinned in the repository: each checkout
+  resolves them from the project's version rules.
 - Deployment target macOS 14.6; some features gate on newer macOS with `#available`.
 - Command-line helpers used in development: `gh` (GitHub CLI, also used by the
   app at runtime), `xcodebuild`, `codesign`, Sparkle's `sign_update`/`generate_keys`.
@@ -162,8 +163,8 @@ it compiles. In order:
 
 1. **Build** (§4). Zero errors; don't add warnings.
 2. **Unit tests**, when you touched logic that has them (`DynamicIslandTests/`,
-   52 files, 544 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
-   all passed on 22-12-2026 in about 5 s after the build, so a failure is yours):
+   53 files, 566 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
+   all passed on 23-12-2026 in about 5 s after the build, so a failure is yours):
    ```bash
    xcodebuild ... -only-testing:DynamicIslandTests test     # same flags as the build
    xcodebuild ... -only-testing:DynamicIslandTests/LRCParserTests test   # one class
@@ -320,6 +321,10 @@ To release (only when asked):
 5. Check anonymously: fetch the feed, download the zip, verify it with
    Sparkle's `sign_update --verify`, and `codesign --verify --deep --strict`.
 
+`release.sh` builds without Xcode's injected `get-task-allow` (which lets
+any process attach a debugger and read the app's memory) and stops if a
+build still has it, or lacks the certificate or the hardened runtime.
+
 Never re-sign with a bare `codesign --force --deep`: it drops the
 entitlements and the hardened runtime (3.1.1 and 3.1.2 shipped that way).
 
@@ -329,6 +334,14 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 
 ## 8. What was built in this fork (recent first)
 
+- Unreleased (planned 3.1.7): third-party extensions off by default and asked for per app (the
+  XPC name stays `com.ebullioscopic.Atoll.xpc`, which AtollExtensionKit
+  hard-codes); settings export leaves out GitHub/ClickUp data; ClickUp
+  sign-in checks origin and state; GitHub/ClickUp headers, tabs and the
+  Usage tab fit a narrow notch; the perl adapter stops on quit; ClickUp
+  polls less; no ⌘⇧T/⌘⇧H/⌘⇧A defaults on new installs.
+- 3.1.4–3.1.6: layout on the 13" Air (player, header, lyrics width), hover
+  with Caps Lock, tab order kept, settings that apply live.
 - In-app updates, fixed signing, release script (3.1.1–3.1.3).
 - Now Playing as the default music source, so whatever plays shows (a browser
   tab too); falls back to Apple Music where Now Playing is blocked.
@@ -352,8 +365,8 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
   0.3 s and the cause wasn't found (synthetic hover can't reproduce it: §5).
 - Mostly verified on the owner's MacBook Pro only. The layout broke on a 13"
   MacBook Air M4 (23-12-2026); every UI change must follow §5 step 5.
-- The ad-hoc entitlement loss in 3.1.1/3.1.2 is fixed from 3.1.3; the first
-  real in-app update (3.1.3 → 3.1.4) and permission retention across it are
-  still to be confirmed on a user's Mac.
+- The ad-hoc entitlement loss in 3.1.1/3.1.2 is fixed from 3.1.3, and
+  3.1.4–3.1.6 shipped in-app; whether permissions survive an update on
+  someone else's Mac is still to be confirmed.
 - Ideas raised, not built: a GitHub Actions release workflow (macOS runners
   are free for public repos), a beta channel in the feed, trackpad-edge gestures.

@@ -35,7 +35,10 @@ final class ExtensionNotchExperienceManager: ObservableObject {
     private let currentProcessID = ProcessInfo.processInfo.processIdentifier
 
     private init() {
+        // Only apps the user approved: the snapshot file and the broadcasts can
+        // come from any local process.
         activeExperiences = eventBridge.loadPersistedNotchExperiences()
+            .filter { ExtensionAuthorizationManager.shared.allowsContent(from: $0.bundleIdentifier) }
         sortExperiences()
         observerToken = eventBridge.observeNotchExperienceSnapshots { [weak self] payloads, sourcePID in
             self?.applySnapshot(payloads, sourcePID: sourcePID)
@@ -208,6 +211,7 @@ final class ExtensionNotchExperienceManager: ObservableObject {
 
     private func applySnapshot(_ payloads: [ExtensionNotchExperiencePayload], sourcePID: Int32) {
         guard sourcePID != currentProcessID else { return }
+        let payloads = payloads.filter { ExtensionAuthorizationManager.shared.allowsContent(from: $0.bundleIdentifier) }
         suppressBroadcast = true
         activeExperiences = payloads.sorted(by: descriptorComparator)
         suppressBroadcast = false

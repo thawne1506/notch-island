@@ -166,6 +166,16 @@ final class ClickUpTaskManager: ObservableObject {
     private var enabledObserver: Defaults.Observation?
 
     private static let pollInterval: TimeInterval = 120
+    /// While the page is off screen only the badge needs the tasks: poll
+    /// less often then.
+    private static let hiddenPollInterval: TimeInterval = 300
+    /// Tracked hours and list statuses change rarely; between these, a poll
+    /// only fetches them when the tasks themselves changed.
+    private static let trackedTimeMaxAge: TimeInterval = 15 * 60
+    private static let statusesMaxAge: TimeInterval = 30 * 60
+    private var lastTrackedTimeFetch: Date?
+    private var lastStatusesFetch: Date?
+    private var statusListIDs: Set<String> = []
     private static let snapshotKey = "clickupTaskSnapshot"
     private static let commentsKey = "clickupTaskComments"
     private static let firstSeenKey = "clickupTaskFirstSeen"
@@ -197,14 +207,34 @@ final class ClickUpTaskManager: ObservableObject {
         guard enabled else { return }
         refresh()
         let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+            Task { @MainActor in self?.poll() }
         }
         timer.tolerance = 15
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
 
+    /// The timer's tick: every 2 minutes while the page shows, every 5 while not.
+    private func poll() {
+        if !isPageVisible, let lastUpdated,
+           Date().timeIntervalSince(lastUpdated) < Self.hiddenPollInterval - 10 {
+            return
+        }
+        refresh(isPoll: true)
+    }
+
+    /// Fetches everything now: the refresh button, sign-in, the page opening.
     func refresh() {
+        refresh(isPoll: false)
+    }
+
+    /// Whether something last fetched at `last` is due again.
+    static func isDue(_ last: Date?, maxAge: TimeInterval, now: Date = Date()) -> Bool {
+        guard let last else { return true }
+        return now.timeIntervalSince(last) >= maxAge
+    }
+
+    private func refresh(isPoll: Bool) {
         guard Defaults[.showClickUpHomePage], !isFetching else { return }
         guard let token = ClickUpTokenStore.read() else {
             status = .noToken
@@ -219,20 +249,39 @@ final class ClickUpTaskManager: ObservableObject {
                 let api = ClickUpAPI(token: token)
                 let (me, teams, fetched) = try await api.assignedTasks()
                 userID = me
+                let now = Date()
+                let listIDs = Set(fetched.compactMap(\.listID))
+                let tasksChanged = Dictionary(tasks.map { ($0.id, $0.updatedAt) }, uniquingKeysWith: { a, _ in a })
+                    != Dictionary(fetched.map { ($0.id, $0.updatedAt) }, uniquingKeysWith: { a, _ in a })
+                let fetchesStatuses = !isPoll || listIDs != statusListIDs
+                    || Self.isDue(lastStatusesFetch, maxAge: Self.statusesMaxAge, now: now)
+                // A running timer adds hours without touching the task, so
+                // the page in view always gets fresh ones.
+                let fetchesTrackedTime = !isPoll || isPageVisible || tasksChanged
+                    || Self.isDue(lastTrackedTimeFetch, maxAge: Self.trackedTimeMaxAge, now: now)
                 recordChanges(from: tasks, to: fetched)
                 tasks = Self.sorted(fetched)
                 snapshot = tasks
                 recordFirstSeen(fetched)
                 let known = comments
-                async let statuses = api.statuses(ofLists: Set(fetched.compactMap(\.listID)))
-                async let tracked = api.trackedTime(by: me, teams: teams)
+                async let statuses: [String: [ClickUpStatus]]? = fetchesStatuses
+                    ? api.statuses(ofLists: listIDs) : nil
+                async let tracked: [String: TimeInterval]?? = fetchesTrackedTime
+                    ? api.trackedTime(by: me, teams: teams) : nil
                 // Only tasks that changed since their comments were read.
                 async let updatedComments = api.comments(
                     for: fetched.filter { known[$0.id]?.taskUpdatedAt != $0.updatedAt },
                     excluding: me
                 )
-                listStatuses = await statuses
-                if let tracked = await tracked { trackedTime = tracked }
+                if let statuses = await statuses {
+                    listStatuses = statuses
+                    statusListIDs = listIDs
+                    lastStatusesFetch = now
+                }
+                if let attempt = await tracked, let tracked = attempt {
+                    trackedTime = tracked
+                    lastTrackedTimeFetch = now
+                }
                 let ids = Set(fetched.map(\.id))
                 var merged = known.filter { ids.contains($0.key) }
                 merged.merge(await updatedComments) { _, new in new }
@@ -354,6 +403,9 @@ final class ClickUpTaskManager: ObservableObject {
         tasks = []
         listStatuses = [:]
         trackedTime = [:]
+        lastTrackedTimeFetch = nil
+        lastStatusesFetch = nil
+        statusListIDs = []
         highlightedIDs = []
         snapshot = []
         lastUpdated = nil

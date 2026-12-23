@@ -58,8 +58,7 @@ class ClipboardWindowManager: ObservableObject {
         window.maxSize = NSSize(width: 600, height: 500)
         
         // Center the window on the current screen (important for fullscreen apps)
-        let currentScreen = NSScreen.main ?? NSScreen.screens.first!
-        let screenFrame = currentScreen.frame  // Use full frame instead of visibleFrame for fullscreen compatibility
+        let screenFrame = (NSScreen.main ?? NSScreen.screens.first)?.frame ?? window.frame  // Use full frame instead of visibleFrame for fullscreen compatibility
         let windowFrame = window.frame
         let x = (screenFrame.width - windowFrame.width) / 2 + screenFrame.minX
         let y = (screenFrame.height - windowFrame.height) / 2 + screenFrame.minY

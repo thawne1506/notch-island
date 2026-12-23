@@ -55,6 +55,16 @@ final class ClickUpSignIn: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindo
 
     private static let tokenMessage = "clickupToken"
 
+    /// Whether a frame belongs to ClickUp: https on clickup.com or a subdomain.
+    static func isClickUpOrigin(_ origin: WKSecurityOrigin) -> Bool {
+        isClickUpOrigin(scheme: origin.protocol, host: origin.host)
+    }
+
+    nonisolated static func isClickUpOrigin(scheme: String, host: String) -> Bool {
+        let host = host.lowercased()
+        return scheme == "https" && (host == "clickup.com" || host.hasSuffix(".clickup.com"))
+    }
+
     /// Finds a personal API token anywhere on the page, in text or in a
     /// field, and hands it to the app. ClickUp's settings are a single-page
     /// app, so it keeps looking as the page changes.
@@ -151,7 +161,9 @@ final class ClickUpSignIn: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindo
         let code = items.first { $0.name == "code" }?.value
         let returnedState = items.first { $0.name == "state" }?.value
         close()
-        guard let code, returnedState == nil || returnedState == state else { return }
+        // The state must come back unchanged: a reply without it could be a
+        // code from someone else's sign-in, planted to link their account.
+        guard let code, let returnedState, returnedState == state else { return }
         Task { await exchange(code: code, config: config) }
     }
 
@@ -201,7 +213,11 @@ final class ClickUpSignIn: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindo
     // MARK: WKScriptMessageHandler
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        // Only from ClickUp itself: the script runs in every frame (the token
+        // field may sit in one), so an embedded third-party frame could
+        // otherwise hand over a token of its choosing.
         guard message.name == Self.tokenMessage, window != nil,
+              Self.isClickUpOrigin(message.frameInfo.securityOrigin),
               let token = message.body as? String, token.hasPrefix("pk_") else { return }
         close()
         do {

@@ -34,6 +34,9 @@ struct TabButton: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())
+        // The icon alone names nothing: say which tab it is on hover and to VoiceOver.
+        .help(LocalizedStringKey(label))
+        .accessibilityLabel(LocalizedStringKey(label))
     }
 }
 

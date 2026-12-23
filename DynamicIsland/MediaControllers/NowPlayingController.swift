@@ -300,6 +300,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
         do {
             try process.run()
+            MediaRemoteAdapterProcesses.register(process)
             streamTask = Task { [weak self] in
                 await self?.processJSONStream()
             }

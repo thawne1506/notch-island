@@ -115,6 +115,8 @@ final class NotchSizingTests: XCTestCase {
     func testDefaultHomeWithLyricsFitsEveryMac() {
         let required = SideLyricsLayout.minimumPlayerWidth(buttonCount: MusicControlButton.defaultLayout.count)
             + 320 + SideLyricsLayout.hStackSpacing + SideLyricsLayout.combinedInset
+            + SideLyricsLayout.pageIconColumnWidth + SideLyricsLayout.breathingRoom
+        XCTAssertEqual(required, 913)
         for mac in macScreenWidths {
             XCTAssertLessThanOrEqual(required, maxNotchWidth(onScreenWidth: mac.smallestWidth), mac.name)
         }
@@ -137,5 +139,26 @@ final class NotchSizingTests: XCTestCase {
         for mac in macScreenWidths {
             XCTAssertLessThanOrEqual(required, maxNotchWidth(onScreenWidth: mac.defaultWidth), mac.name)
         }
+    }
+
+    // MARK: Tab row spacing
+
+    func testTabRowKeepsFullSpacingWhenThereIsRoom() {
+        XCTAssertEqual(TabRowLayout.spacing(available: 400, iconsWidth: 6 * 18, count: 6, preferred: 24, minimum: 12), 24)
+    }
+
+    func testTabRowClosesUpOnANarrowNotch() {
+        // 6 icons of 18pt in 190pt leave 16pt per gap.
+        XCTAssertEqual(TabRowLayout.spacing(available: 190, iconsWidth: 6 * 18, count: 6, preferred: 24, minimum: 12), 16)
+    }
+
+    func testTabRowNeverGoesBelowTheMinimum() {
+        XCTAssertEqual(TabRowLayout.spacing(available: 100, iconsWidth: 7 * 18, count: 7, preferred: 24, minimum: 12), 12)
+    }
+
+    func testTabRowWithOneTabOrUnknownWidthUsesThePreferredSpacing() {
+        XCTAssertEqual(TabRowLayout.spacing(available: 10, iconsWidth: 18, count: 1, preferred: 24, minimum: 12), 24)
+        XCTAssertEqual(TabRowLayout.spacing(available: nil, iconsWidth: 90, count: 5, preferred: 24, minimum: 12), 24)
+        XCTAssertEqual(TabRowLayout.spacing(available: .infinity, iconsWidth: 90, count: 5, preferred: 24, minimum: 12), 24)
     }
 }

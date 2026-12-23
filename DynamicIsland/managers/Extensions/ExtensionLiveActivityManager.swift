@@ -35,7 +35,10 @@ final class ExtensionLiveActivityManager: ObservableObject {
     private let currentProcessID = ProcessInfo.processInfo.processIdentifier
 
     private init() {
+        // Only apps the user approved: the snapshot file and the broadcasts can
+        // come from any local process.
         activeActivities = eventBridge.loadPersistedLiveActivities()
+            .filter { ExtensionAuthorizationManager.shared.allowsContent(from: $0.bundleIdentifier) }
         sortActivities()
         liveActivityObserver = eventBridge.observeLiveActivitySnapshots { [weak self] payloads, sourcePID in
             self?.applySnapshot(payloads, sourcePID: sourcePID)
@@ -180,6 +183,7 @@ final class ExtensionLiveActivityManager: ObservableObject {
 
     private func applySnapshot(_ payloads: [ExtensionLiveActivityPayload], sourcePID: Int32) {
         guard sourcePID != currentProcessID else { return }
+        let payloads = payloads.filter { ExtensionAuthorizationManager.shared.allowsContent(from: $0.bundleIdentifier) }
         suppressBroadcast = true
         activeActivities = payloads.sorted(by: descriptorComparator)
         suppressBroadcast = false

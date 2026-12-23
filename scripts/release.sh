@@ -42,7 +42,7 @@ echo "Building Notch Island $VERSION ($BUILD) in $WORK"
 xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration Release \
     -destination 'platform=macOS' -derivedDataPath "$DERIVED" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" DEVELOPMENT_TEAM="" \
-    OTHER_CODE_SIGN_FLAGS="--timestamp=none" \
+    OTHER_CODE_SIGN_FLAGS="--timestamp=none" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
     build > "$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log"; exit 1; }
 
 APP="$WORK/NotchIsland.app"
@@ -61,6 +61,10 @@ codesign --verify --deep --strict "$APP"
 SIGNING_INFO=$(codesign -dvv "$APP" 2>&1)
 [[ "$SIGNING_INFO" == *"Authority=$IDENTITY"* ]] || { echo "error: not signed with $IDENTITY" >&2; exit 1; }
 [[ "$SIGNING_INFO" == *"(runtime)"* ]] || { echo "error: hardened runtime missing" >&2; exit 1; }
+# get-task-allow lets any process attach a debugger to the app and read its
+# memory (tokens included): fine for Debug, never in a release.
+ENTITLEMENTS=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)
+[[ "$ENTITLEMENTS" != *"get-task-allow"* ]] || { echo "error: get-task-allow is in the release entitlements" >&2; exit 1; }
 
 ZIP="$WORK/NotchIsland-$VERSION.zip"
 ditto -c -k --keepParent "$APP" "$ZIP"

@@ -1,6 +1,10 @@
 # Notch Island
 
-A macOS app that turns the MacBook notch into a live, interactive island: music, lyrics, calendar, weather, quick tools, and a pixel pet that lives on the notch edge.
+A macOS app that turns the MacBook notch into a live, interactive island: music, lyrics, calendar, weather, GitHub pull requests, ClickUp tasks, AI usage, quick tools, and a pixel pet that lives on the notch edge. On a Mac without a notch it draws a Dynamic Island pill instead.
+
+## Install
+
+Download `NotchIsland-X.Y.Z.zip` from the latest [release](https://github.com/thawne1506/notch-island/releases/latest), unzip it and move `NotchIsland.app` to Applications. The app is not notarized: the first time, right-click it and choose **Open**. Later versions arrive inside the app (Settings › About › Check for Updates…).
 
 ## Features
 
@@ -10,7 +14,9 @@ A macOS app that turns the MacBook notch into a live, interactive island: music,
 - Audio quality label and sleep timer
 
 **Home pages**
-- Swipeable home strip: music → calendar → weather
+- Swipeable home strip: music, calendar, weather, GitHub and ClickUp, in the order you choose
+- GitHub: your open pull requests through the `gh` CLI, with sort and a badge beside the closed notch
+- ClickUp: tasks assigned to you, with filters, tracked hours, comments and change badges
 - Calendar: today's meetings with "Now" / "In N min" badges, account per event and a one-click Join button
 - Weather: full-bleed sky, hourly and daily forecast, location picker
 
@@ -19,12 +25,15 @@ A macOS app that turns the MacBook notch into a live, interactive island: music,
 - They stop at the wall tops to eat, think, and pull a new snack from behind their back
 - Adjustable crawl speed and size in Settings
 
+**AI usage**
+- Usage and limits for Claude, Codex, Copilot, Cursor and other providers in their own tab
+
 **Everything else from Atoll**
 - Live activities, HUDs, clipboard history, shelf, camera button, CPU temperature next to the battery, and more
 
 ## Build
 
-Requirements: macOS 14 or later, Xcode 16 or later.
+Requirements: macOS 14.6 or later, Xcode 16 or later.
 
 ```bash
 git clone https://github.com/thawne1506/notch-island.git
@@ -41,7 +50,7 @@ xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration
   -destination 'platform=macOS' CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" build
 ```
 
-Grant the permissions the app asks for on first launch (Calendar, Accessibility, Bluetooth and others). Automatic updates are disabled.
+Grant the permissions the app asks for on first launch (Calendar, Accessibility, Bluetooth and others). A build made this way is signed ad hoc, so macOS asks for some permissions again after each rebuild.
 
 ## License
 

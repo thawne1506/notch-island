@@ -238,8 +238,9 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
             .map { value1, value2 in
                 value1 || value2
             }
-            .assign(to: \.anyDropZoneTargeting, on: self)
-            .store(in: &cancellables)
+            // assign(to: &$…) holds self weakly; assign(to:on: self) kept a
+            // view model for a disconnected screen alive for good.
+            .assign(to: &$anyDropZoneTargeting)
         
         setupDetectorObserver()
 
@@ -494,8 +495,8 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         let statusPublisher = $screen
             .compactMap { $0 }
             .removeDuplicates()
-            .map { screenName in
-                self.detector.$fullscreenStatus
+            .map { [detector] screenName in
+                detector.$fullscreenStatus
                     .map { $0[screenName] ?? false }
                     .removeDuplicates()
             }

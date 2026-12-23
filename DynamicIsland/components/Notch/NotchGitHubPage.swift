@@ -26,6 +26,8 @@ struct NotchGitHubPage: View {
     @State private var sortMenuToken = UUID()
     @State private var isRepositoryPickerPresented = false
     @State private var isSortPickerPresented = false
+    @State private var isFilterPopoverPresented = false
+    @State private var filterMenuToken = UUID()
     @Default(.githubDefaultSort) private var defaultSortKey
     @Default(.githubDefaultSortAscending) private var defaultSortAscending
     @ObservedObject private var sortSession = NotchSortSession.shared
@@ -69,21 +71,49 @@ struct NotchGitHubPage: View {
                 .frame(width: 15, height: 15)
 
             if isSignedIn {
-                repositoryPicker
-
-                if !rows.isEmpty {
-                    Text("\(rows.count)")
-                        .font(.system(size: 12, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(Self.secondaryText)
+                // Gives way step by step on a narrow notch: the count goes
+                // first, then Open and Draft fold into a filter button, then
+                // the pager shortens; the repository name truncates last.
+                ViewThatFits(in: .horizontal) {
+                    headerControls(showsCount: true, foldsFilters: false, shortPager: false)
+                    headerControls(showsCount: false, foldsFilters: false, shortPager: false)
+                    headerControls(showsCount: false, foldsFilters: true, shortPager: false)
+                    headerControls(showsCount: false, foldsFilters: true, shortPager: true)
                 }
-
-                Spacer(minLength: 8)
-
-                stateFilters
-
-                if pageCount > 1 {
-                    pager
+                // The popovers hang off fixed spots rather than the buttons:
+                // only one of the rows above is on screen at a time.
+                .background(alignment: .leading) {
+                    Color.clear
+                        .frame(width: 120, height: 20)
+                        .popover(isPresented: $isRepositoryPickerPresented, arrowEdge: .bottom) {
+                            GitHubRepositoryPicker(
+                                repositories: repositories.map { ($0, count(in: $0)) },
+                                total: github.pullRequests.count + github.otherHighlightedNotifications.count,
+                                selection: repositoryFilter
+                            ) { choice in
+                                repositoryFilter = choice
+                                isRepositoryPickerPresented = false
+                            }
+                        }
+                }
+                .background(alignment: .trailing) {
+                    Color.clear
+                        .frame(width: 110, height: 20)
+                        .popover(isPresented: $isFilterPopoverPresented, arrowEdge: .bottom) {
+                            stateFilters
+                                .padding(12)
+                        }
+                }
+                .onChange(of: isRepositoryPickerPresented) { _, presented in
+                    // Keeps the notch open while the picker is up, like the other popovers.
+                    vm.setMediaOutputPopoverActive(presented, token: menuToken)
+                }
+                .onChange(of: isFilterPopoverPresented) { _, presented in
+                    vm.setMediaOutputPopoverActive(presented, token: filterMenuToken)
+                }
+                .onDisappear {
+                    vm.setMediaOutputPopoverActive(false, token: menuToken)
+                    vm.setMediaOutputPopoverActive(false, token: filterMenuToken)
                 }
             } else {
                 // Nothing to pick or filter until gh is installed and signed in.
@@ -116,6 +146,53 @@ struct NotchGitHubPage: View {
             .buttonStyle(.plain)
             .help("Refresh")
         }
+    }
+
+    /// The repository, the count, the Open/Draft filters and the pager, in
+    /// one of the shapes the header steps through as space runs out.
+    private func headerControls(showsCount: Bool, foldsFilters: Bool, shortPager: Bool) -> some View {
+        HStack(alignment: .center, spacing: 6) {
+            repositoryPicker
+
+            if showsCount && !rows.isEmpty {
+                Text("\(rows.count)")
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(Self.secondaryText)
+            }
+
+            Spacer(minLength: 8)
+
+            if foldsFilters {
+                filterButton
+            } else {
+                stateFilters
+                    .padding(.trailing, 4)
+            }
+
+            if pageCount > 1 {
+                pager(short: shortPager)
+            }
+        }
+    }
+
+    /// Open and Draft behind one button, for a notch too narrow for both
+    /// checkboxes. Tinted while one of them is cleared.
+    private var filterButton: some View {
+        let isFiltered = !(showsReady && showsDrafts)
+        return Button {
+            isFilterPopoverPresented.toggle()
+        } label: {
+            Image(systemName: isFiltered
+                  ? "line.3.horizontal.decrease.circle.fill"
+                  : "line.3.horizontal.decrease.circle")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isFiltered ? Color.accentColor : Self.secondaryText)
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(String(localized: "Filter"))
     }
 
     private static let sortPage = "github"
@@ -167,23 +244,6 @@ struct NotchGitHubPage: View {
         }
         .buttonStyle(.plain)
         .help(repositoryFilter.isEmpty ? String(localized: "All Repositories") : repositoryFilter)
-        .popover(isPresented: $isRepositoryPickerPresented, arrowEdge: .bottom) {
-            GitHubRepositoryPicker(
-                repositories: repositories.map { ($0, count(in: $0)) },
-                total: github.pullRequests.count + github.otherHighlightedNotifications.count,
-                selection: repositoryFilter
-            ) { choice in
-                repositoryFilter = choice
-                isRepositoryPickerPresented = false
-            }
-        }
-        .onChange(of: isRepositoryPickerPresented) { _, presented in
-            // Keeps the notch open while the picker is up, like the other popovers.
-            vm.setMediaOutputPopoverActive(presented, token: menuToken)
-        }
-        .onDisappear {
-            vm.setMediaOutputPopoverActive(false, token: menuToken)
-        }
     }
 
     /// Open and Draft checkboxes. The last one ticked cannot be cleared, so
@@ -203,7 +263,6 @@ struct NotchGitHubPage: View {
         .controlSize(.small)
         // The notch is black whatever the system appearance.
         .environment(\.colorScheme, .dark)
-        .padding(.trailing, 4)
     }
 
     private func filterLabel(_ title: String, count: Int) -> some View {
@@ -225,17 +284,18 @@ struct NotchGitHubPage: View {
         }.count
     }
 
-    /// "‹ 1 of 3 ›", like Preview's page controls.
-    private var pager: some View {
+    /// "‹ 1 of 3 ›", like Preview's page controls; "‹ 1/3 ›" when short.
+    private func pager(short: Bool) -> some View {
         HStack(spacing: 2) {
             pagerButton(symbol: "chevron.left", enabled: pageIndex > 0) {
                 pageIndex -= 1
             }
-            Text("\(pageIndex + 1) of \(pageCount)")
+            Text(short ? "\(pageIndex + 1)/\(pageCount)" : String(localized: "\(pageIndex + 1) of \(pageCount)"))
                 .font(.system(size: 11, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(Self.secondaryText)
-                .frame(minWidth: 38)
+                .lineLimit(1)
+                .frame(minWidth: short ? 24 : 38)
             pagerButton(symbol: "chevron.right", enabled: pageIndex < pageCount - 1) {
                 pageIndex += 1
             }

@@ -196,6 +196,14 @@ final class ExtensionAuthorizationManager: ObservableObject {
         }
     }
 
+    /// Whether content claiming to come from `bundleIdentifier` may be shown:
+    /// extensions are on and the user approved that app. Used to filter the
+    /// snapshots other processes broadcast, which any local process can post.
+    func allowsContent(from bundleIdentifier: String) -> Bool {
+        guard isExtensionsFeatureEnabled else { return false }
+        return authorizationEntry(for: bundleIdentifier)?.isAuthorized ?? false
+    }
+
     private func preflight(bundleIdentifier: String, scope: ExtensionPermissionScope) -> Bool {
         guard isExtensionsFeatureEnabled else { return false }
         guard let entry = authorizationEntry(for: bundleIdentifier) else { return false }

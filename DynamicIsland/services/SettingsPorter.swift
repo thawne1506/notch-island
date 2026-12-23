@@ -51,6 +51,13 @@ enum SettingsPorter {
         "calendarSelectionState", "selectedCameraID", "localSendSelectedDeviceID",
         "extensionAuthorizationEntries", "extensionRateLimitRecords",
         "appleNotesLastSyncDate", "newAPIAccounts", "firstLaunch", "LastVersionRun", "releaseName",
+        // GitHub and ClickUp state: pull request and task titles, comments and
+        // who wrote them, and what was already seen. Work data, not settings,
+        // and stale on another Mac.
+        "githubPRSnapshot", "githubNotificationsBaseline", "githubNotificationsSeen",
+        "githubPRLoadedOnce", "githubPRUnread",
+        "clickupTaskSnapshot", "clickupTaskComments", "clickupTaskChanges",
+        "clickupTaskFirstSeen", "clickupTaskNewsSeen", "clickupNewsBaseline",
     ]
 
     /// System/framework state (window frames, panels, Sparkle), migration flags and caches.

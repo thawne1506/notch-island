@@ -35,7 +35,10 @@ final class ExtensionLockScreenWidgetManager: ObservableObject {
     private let currentProcessID = ProcessInfo.processInfo.processIdentifier
 
     private init() {
+        // Only apps the user approved: the snapshot file and the broadcasts can
+        // come from any local process.
         activeWidgets = eventBridge.loadPersistedLockScreenWidgets()
+            .filter { ExtensionAuthorizationManager.shared.allowsContent(from: $0.bundleIdentifier) }
         sortWidgets()
         presentationController = ExtensionLockScreenWidgetPresentationController(manager: self)
         presentationController.activate()
@@ -156,6 +159,7 @@ final class ExtensionLockScreenWidgetManager: ObservableObject {
 
     private func applySnapshot(_ payloads: [ExtensionLockScreenWidgetPayload], sourcePID: Int32) {
         guard sourcePID != currentProcessID else { return }
+        let payloads = payloads.filter { ExtensionAuthorizationManager.shared.allowsContent(from: $0.bundleIdentifier) }
         suppressBroadcast = true
         activeWidgets = payloads.sorted { lhs, rhs in
             if lhs.priority == rhs.priority {

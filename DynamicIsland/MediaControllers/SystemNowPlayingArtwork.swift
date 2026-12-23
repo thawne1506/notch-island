@@ -56,6 +56,7 @@ enum SystemNowPlayingArtwork {
 
                 do {
                     try process.run()
+                    MediaRemoteAdapterProcesses.register(process)
                 } catch {
                     continuation.resume(returning: nil)
                     return

@@ -150,12 +150,25 @@ final class ExtensionRPCService {
         if entry.isAuthorized {
             return RPCSuccessResponse(result: ["authorized": .bool(true)], id: id)
         }
+        guard entry.status == .pending else {
+            return RPCSuccessResponse(result: ["authorized": .bool(false)], id: id)
+        }
 
-        // Auto-authorize for now (user can revoke in settings)
-        authorizationManager.authorize(bundleIdentifier: bi, appName: bi)
-        logDiagnostics("Authorized RPC client \(bi)")
+        // Ask the user rather than approve every caller: the client names its
+        // own bundle identifier and nothing checks it. The answer reaches the
+        // client as an `atoll.authorizationDidChange` notification.
+        let manager = authorizationManager
+        ExtensionAuthorizationPrompt.ask(bundleIdentifier: bi, appName: nil, verified: false) { allowed in
+            if allowed {
+                manager.authorize(bundleIdentifier: bi, appName: bi)
+            } else {
+                manager.deny(bundleIdentifier: bi, reason: "Declined by the user")
+            }
+            ExtensionRPCServer.shared.notifyAuthorizationChange(bundleIdentifier: bi, isAuthorized: allowed)
+        }
+        logDiagnostics("Asked the user to authorize RPC client \(bi)")
 
-        return RPCSuccessResponse(result: ["authorized": .bool(true)], id: id)
+        return RPCSuccessResponse(result: ["authorized": .bool(false), "pending": .bool(true)], id: id)
     }
 
     private func handleCheckAuthorization(params: RPCParams?, id: String) -> Codable {
@@ -567,7 +580,8 @@ final class ExtensionRPCService {
             for fileValue in filesArray {
                 guard case .object(let fileObj) = fileValue,
                       let dataStr = fileObj["data"]?.stringValue,
-                      let fileName = fileObj["fileName"]?.stringValue,
+                      let requestedName = fileObj["fileName"]?.stringValue,
+                      let fileName = ExtensionRPCServer.safeShelfFileName(requestedName),
                       let fileData = Data(base64Encoded: dataStr) else { continue }
 
                 let tempDir = FileManager.default.temporaryDirectory

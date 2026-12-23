@@ -5,7 +5,26 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- Third-party extensions are off unless you turn them on in Settings, and while they are off nothing outside the app can connect to it. If you had already allowed an extension, they stay on.
+- When an app asks to show live activities or widgets in the notch, Notch Island asks you first; nothing from it appears until you click Allow.
+- A settings export no longer includes your GitHub pull requests or ClickUp tasks and comments, only your preferences.
+- On a narrow notch the GitHub and ClickUp headers make room instead of running past the edge: the count goes, Open and Draft fold into a filter button, ClickUp's filters shrink to their icons, and "1 of 3" becomes "1/3".
+- The tabs close up when there are many of them on a small screen, and hovering a tab shows its name.
+- New installs no longer take ⌘⇧T, ⌘⇧H and ⌘⇧A (reopen tab, Finder's Home, and others) for the demo timer, sneak peek and screen assistant; set them in Settings › Shortcuts if you want them. Existing shortcuts are kept.
+- The Usage tab says when no AI service is turned on, with a button to open Settings; with many services on a small screen, their cards scroll sideways instead of being squeezed.
+
+### Fixed
+- Web pages can no longer talk to the extension server from a browser.
+- ClickUp sign-in only accepts a token from ClickUp's own pages, and checks that the sign-in reply belongs to the sign-in you started.
+- Files an extension adds to the shelf can't be written outside the shelf's own folder.
+- Quitting Notch Island also stops its Now Playing helper; before, a `perl` process stayed behind after every quit, and one left by a crash is cleaned up at the next launch.
+- Launching with no display attached (lid closed) no longer crashes the app.
+- The permission prompts for the camera and calendar say what Notch Island uses them for, and the app is called Notch Island instead of Atoll in Turkish.
+- Moving the notch to a screen without a notch takes the badges' click areas away from the old one.
+- YouTube Music: playback updates arrive when the WebSocket drops, the app reconnects after YouTube Music is quit and opened again, and checking shuffle no longer flips it.
+- ClickUp checks for changes less often while its page isn't showing, and fetches tracked hours and statuses only when they may have changed.
+- Long lyric lines no longer run under the Home page icons: the lyrics panel narrows when the notch is tight, and the notch leaves it the room it was meant to have.
 
 ## 3.1.6 (23-12-2026)
 

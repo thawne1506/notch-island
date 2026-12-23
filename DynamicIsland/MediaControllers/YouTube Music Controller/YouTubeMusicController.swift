@@ -37,7 +37,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
     }
     
     var isWorking: Bool {
-        isActive() && (updateTimer != nil || webSocketClient != nil)
+        isActive() && (updateTask != nil || webSocketClient != nil)
     }
     
     // MARK: - Private Properties
@@ -50,8 +50,13 @@ final class YouTubeMusicController: MediaControllerProtocol {
     private let authManager: YouTubeMusicAuthManager
     private var webSocketClient: YouTubeMusicWebSocketClient?
     
-    private var updateTimer: Timer?
+    /// Polls while there is no WebSocket. A task rather than a Timer: these
+    /// methods run off the main thread, where a scheduled Timer never fired.
+    private var updateTask: Task<Void, Never>?
     private var appStateObserver: Task<Void, Never>?
+    /// The one pending reconnect. Holds the controller weakly, so a replaced
+    /// controller stops retrying instead of reconnecting forever.
+    private var reconnectTask: Task<Void, Never>?
     private var reconnectDelay: TimeInterval = 1.0
     
     // MARK: - Initialization
@@ -63,8 +68,18 @@ final class YouTubeMusicController: MediaControllerProtocol {
         
         setupAppStateObserver()
         
-        Task {
-            await initializeIfAppActive()
+        Task { [weak self] in
+            await self?.initializeIfAppActive()
+        }
+    }
+
+    deinit {
+        appStateObserver?.cancel()
+        updateTask?.cancel()
+        reconnectTask?.cancel()
+        artworkFetchTask?.cancel()
+        if let client = webSocketClient {
+            Task { await client.disconnect() }
         }
     }
     
@@ -174,14 +189,14 @@ final class YouTubeMusicController: MediaControllerProtocol {
             return
         }
         
-        Task { @MainActor in
-            stopPeriodicUpdates()
-            appStateObserver?.cancel()
-        }
-        
-        Task {
-            await webSocketClient?.disconnect()
+        // The launch observer stays: it is what reconnects when the app is
+        // opened again.
+        stopPeriodicUpdates()
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        if let client = webSocketClient {
             webSocketClient = nil
+            await client.disconnect()
         }
 
         await MainActor.run { [weak self] in
@@ -327,11 +342,18 @@ final class YouTubeMusicController: MediaControllerProtocol {
     }
     
     private func scheduleReconnect() async {
-        try? await Task.sleep(for: .seconds(reconnectDelay))
+        // One retry at a time; it runs on its own rather than being awaited,
+        // so failures don't pile up nested calls.
+        guard reconnectTask == nil else { return }
+        let delay = reconnectDelay
         reconnectDelay = min(reconnectDelay * 2, configuration.reconnectDelay.upperBound)
-        
-        if isActive() {
-            await initializeIfAppActive()
+        reconnectTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            self.reconnectTask = nil
+            if self.isActive() {
+                await self.initializeIfAppActive()
+            }
         }
     }
     
@@ -340,16 +362,19 @@ final class YouTubeMusicController: MediaControllerProtocol {
         
         stopPeriodicUpdates()
         
-        updateTimer = Timer.scheduledTimer(withTimeInterval: configuration.updateInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+        let interval = configuration.updateInterval
+        updateTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(interval))
+                guard !Task.isCancelled else { return }
                 await self?.updatePlaybackInfo()
             }
         }
     }
     
     private func stopPeriodicUpdates() {
-        updateTimer?.invalidate()
-        updateTimer = nil
+        updateTask?.cancel()
+        updateTask = nil
     }
 
     func pollPlaybackState() async {
@@ -383,13 +408,15 @@ final class YouTubeMusicController: MediaControllerProtocol {
                 if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let state = json["state"] as? Bool {
                     shuffleState = state
                 }
-                await MainActor.run { [weak self] in
-                    guard let self else { return }
-                    if let shuffleState {
-                        self.playbackState.isShuffled = shuffleState
-                    } else {
-                        self.playbackState.isShuffled = !self.playbackState.isShuffled
+                // Only what the server reports: flipping the local state on a
+                // reply without it turned a plain status check into a toggle.
+                if let shuffleState {
+                    await MainActor.run { [weak self] in
+                        self?.playbackState.isShuffled = shuffleState
                     }
+                } else if method == "POST" {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    await updatePlaybackInfo()
                 }
             } else if endpoint == "/repeat-mode" {
                 var mode: String? = nil

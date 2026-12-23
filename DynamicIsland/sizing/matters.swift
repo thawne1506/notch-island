@@ -57,14 +57,30 @@ enum SideLyricsLayout {
         return minimumPlayerWidth(buttonCount: buttonCount)
     }
 
+    /// Narrowest the lyrics panel gets when the notch is tight: two or three
+    /// words of an 18pt line still fit.
+    static let minimumLyricsPanelWidth: CGFloat = 180
+
     /// Room the webcam mirror needs to stay usable next to the player
     static let minimumMirrorWidth: CGFloat = 220
 
     /// Spacing between the player, mirror, and lyrics panel columns
     static let hStackSpacing: CGFloat = 20
 
-    /// Combined home-view and notch content insets surrounding those columns
-    static let combinedInset: CGFloat = 40
+    /// Combined home-view and notch content insets surrounding those columns:
+    /// the home view's 8pt a side, plus the open notch's horizontal padding
+    /// (its corner radius less 5: 14pt a side with corner scaling on, 19pt
+    /// with it off), plus a little slack. It was 40, short of both, so the
+    /// lyrics panel had less room than the notch was sized for.
+    static let combinedInset: CGFloat = 56
+
+    /// The Home page icons' column beside the pages (`NotchHomeView.pageIconColumnWidth`).
+    /// Counted so the lyrics panel keeps its full width instead of giving
+    /// the column up.
+    static let pageIconColumnWidth: CGFloat = 19
+
+    /// Extra room so the lyrics panel stands clear of the page icons.
+    static let breathingRoom: CGFloat = 16
 }
 
 func sideLyricsRequiredNotchWidth() -> CGFloat {
@@ -88,6 +104,8 @@ func sideLyricsRequiredNotchWidth() -> CGFloat {
         + offsetDistance
         + mirrorWidth
         + SideLyricsLayout.combinedInset
+        + SideLyricsLayout.pageIconColumnWidth
+        + SideLyricsLayout.breathingRoom
 }
 
 /// Width the open notch needs for the home view's columns, or 0 when the

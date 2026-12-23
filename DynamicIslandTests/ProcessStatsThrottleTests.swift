@@ -24,3 +24,18 @@ final class ProcessStatsThrottleTests: XCTestCase {
         XCTAssertTrue(StatsManager.isProcessRefreshDue(now: last.addingTimeInterval(2), lastRefreshStart: last, interval: 2))
     }
 }
+
+/// ClickUp's tracked hours and list statuses are fetched again only once due.
+@MainActor
+final class ClickUpRefetchTests: XCTestCase {
+    func testNeverFetchedIsDue() {
+        XCTAssertTrue(ClickUpTaskManager.isDue(nil, maxAge: 900))
+    }
+
+    func testDueOnlyAfterMaxAge() {
+        let last = Date(timeIntervalSinceReferenceDate: 0)
+        XCTAssertFalse(ClickUpTaskManager.isDue(last, maxAge: 900, now: last.addingTimeInterval(899)))
+        XCTAssertTrue(ClickUpTaskManager.isDue(last, maxAge: 900, now: last.addingTimeInterval(900)))
+    }
+}
+

@@ -27,6 +27,11 @@ struct NotchClickUpPage: View {
     @Default(.clickupDefaultSortAscending) private var defaultSortAscending
     @ObservedObject private var sortSession = NotchSortSession.shared
     @State private var pageIndex = 0
+    /// The header's width: below `compactHeaderWidth` the task count goes
+    /// and the pager shortens, once the filters are down to their icons.
+    @State private var headerWidth: CGFloat = 0
+    private static let compactHeaderWidth: CGFloat = 360
+    private var isHeaderCompact: Bool { headerWidth > 0 && headerWidth < Self.compactHeaderWidth }
     @State private var menuToken = UUID()
     @State private var isSpacePickerPresented = false
     @State private var isStatusPickerPresented = false
@@ -78,18 +83,20 @@ struct NotchClickUpPage: View {
                 }
                 .padding(.leading, 2)
 
-                if !rows.isEmpty {
+                if !rows.isEmpty && !isHeaderCompact {
                     Text("\(rows.count)")
                         .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
                         .foregroundStyle(notchSecondaryText)
                         .padding(.leading, 2)
+                        .fixedSize()
                 }
 
                 Spacer(minLength: 8)
 
                 if pageCount > 1 {
                     pager
+                        .fixedSize()
                 }
             } else {
                 Text(verbatim: "ClickUp")
@@ -121,6 +128,7 @@ struct NotchClickUpPage: View {
             .buttonStyle(.plain)
             .help("Refresh")
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headerWidth = $0 }
     }
 
     /// One filter, drawn like a small pop-up button: what it shows, then a
@@ -132,19 +140,28 @@ struct NotchClickUpPage: View {
         action: @escaping () -> Void,
         @ViewBuilder leading: () -> Leading
     ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                leading()
-                Text(title)
-                    .font(.system(size: 12, weight: .medium))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(notchSecondaryText)
+        let chevron = Image(systemName: "chevron.down")
+            .font(.system(size: 8, weight: .bold))
+            .foregroundStyle(notchSecondaryText)
+        return Button(action: action) {
+            // On a notch too narrow for every title, the chip keeps just its
+            // icon; the tooltip still names what it filters.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    leading()
+                    Text(title)
+                        .font(.system(size: 12, weight: .medium))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: 130, alignment: .leading)
+                        .fixedSize(horizontal: true, vertical: false)
+                    chevron
+                }
+                HStack(spacing: 4) {
+                    leading()
+                    chevron
+                }
             }
-            .frame(maxWidth: 150)
-            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(
@@ -154,7 +171,7 @@ struct NotchClickUpPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help("\(help): \(title)")
     }
 
     private static let sortPage = "clickup"
@@ -299,11 +316,12 @@ struct NotchClickUpPage: View {
             pagerButton(symbol: "chevron.left", enabled: pageIndex > 0) {
                 pageIndex -= 1
             }
-            Text("\(pageIndex + 1) of \(pageCount)")
+            Text(isHeaderCompact ? "\(pageIndex + 1)/\(pageCount)" : String(localized: "\(pageIndex + 1) of \(pageCount)"))
                 .font(.system(size: 11, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(notchSecondaryText)
-                .frame(minWidth: 38)
+                .lineLimit(1)
+                .frame(minWidth: isHeaderCompact ? 24 : 38)
             pagerButton(symbol: "chevron.right", enabled: pageIndex < pageCount - 1) {
                 pageIndex += 1
             }

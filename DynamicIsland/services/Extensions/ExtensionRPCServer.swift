@@ -89,6 +89,22 @@ final class ExtensionRPCServer {
 
     static let rpcPort: UInt16 = 9020
 
+    /// Whether a WebSocket handshake may go ahead: not when it carries an
+    /// `Origin` header, which means a browser (a web page) is connecting.
+    nonisolated static func acceptsHandshake(headers: [(name: String, value: String)]) -> Bool {
+        !headers.contains { $0.name.caseInsensitiveCompare("Origin") == .orderedSame }
+    }
+
+    /// The name a shelf file sent over RPC is saved under: only its last path
+    /// component, so "../" can't place it outside the temporary folder. Nil
+    /// when nothing usable is left.
+    nonisolated static func safeShelfFileName(_ name: String) -> String? {
+        let last = (name.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !last.isEmpty, last != ".", last != "..", last != "/" else { return nil }
+        return last
+    }
+
     /// The endpoint a listener is pinned to. Split out from `makeListener` so a
     /// test can assert the address *and* the port without opening a socket:
     /// `isLoopback` ignores the port, so nothing else would catch this binding
@@ -101,6 +117,14 @@ final class ExtensionRPCServer {
         let params = NWParameters(tls: nil)
         let wsOptions = NWProtocolWebSocket.Options()
         wsOptions.autoReplyPing = true
+        // Browsers always send an Origin header and native clients don't, so
+        // turning those handshakes away keeps web pages off this port: a page
+        // could otherwise reach localhost and drive the notch.
+        wsOptions.setClientRequestHandler(queue) { _, headers in
+            Self.acceptsHandshake(headers: headers)
+                ? NWProtocolWebSocket.Response(status: .accept, subprotocol: nil)
+                : NWProtocolWebSocket.Response(status: .reject, subprotocol: nil)
+        }
         params.defaultProtocolStack.applicationProtocols.insert(wsOptions, at: 0)
         // Without this the listener takes the wildcard address and the port is
         // reachable from the local network.

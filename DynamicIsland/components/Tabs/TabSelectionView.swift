@@ -178,7 +178,7 @@ struct TabSelectionView: View {
         // icons instead of tearing the view down and building it again.
         let layout = vertical
             ? AnyLayout(VStackLayout(spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 24))
+            : AnyLayout(TabRowLayout())
 
         let stack = layout {
             ForEach(Array(tabs.enumerated()), id: \.element.id) { idx, tab in
@@ -400,4 +400,48 @@ struct TabSelectionView: View {
 
 #Preview {
     DynamicIslandHeader().environmentObject(DynamicIslandViewModel())
+}
+
+/// The tab row: 24pt between icons where there is room, closing up to 12pt
+/// on a notch too narrow for that, so the last tabs stay inside it.
+struct TabRowLayout: Layout {
+    var preferredSpacing: CGFloat = 24
+    var minimumSpacing: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let spacing = Self.spacing(
+            available: proposal.width,
+            iconsWidth: sizes.reduce(0) { $0 + $1.width },
+            count: sizes.count,
+            preferred: preferredSpacing,
+            minimum: minimumSpacing
+        )
+        let width = sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(sizes.count - 1, 0))
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let spacing = Self.spacing(
+            available: bounds.width,
+            iconsWidth: sizes.reduce(0) { $0 + $1.width },
+            count: sizes.count,
+            preferred: preferredSpacing,
+            minimum: minimumSpacing
+        )
+        var x = bounds.minX
+        for (subview, size) in zip(subviews, sizes) {
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
+            x += size.width + spacing
+        }
+    }
+
+    /// The widest gap, between `minimum` and `preferred`, that keeps every
+    /// icon within `available`; `preferred` when the width is unknown.
+    static func spacing(available: CGFloat?, iconsWidth: CGFloat, count: Int, preferred: CGFloat, minimum: CGFloat) -> CGFloat {
+        guard count > 1, let available, available.isFinite else { return preferred }
+        let fitting = ((available - iconsWidth) / CGFloat(count - 1)).rounded(.down)
+        return min(preferred, max(minimum, fitting))
+    }
 }
