@@ -5,6 +5,8 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+## 3.1.7 (23-12-2026)
+
 ### Changed
 - Third-party extensions are off unless you turn them on in Settings, and while they are off nothing outside the app can connect to it. If you had already allowed an extension, they stay on.
 - When an app asks to show live activities or widgets in the notch, Notch Island asks you first; nothing from it appears until you click Allow.
