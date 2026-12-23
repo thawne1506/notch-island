@@ -1551,7 +1551,14 @@ struct ContentView: View {
                                   .padding(.trailing, 12)
                           }
 
-                          Group {
+                          // A real container, not a Group: a Group hands its
+                          // id and transition down to the tab's own root, where
+                          // a transition the tab sets for itself (Home, Timer and
+                          // Shelf fade or drop in as the notch opens) wins over
+                          // the slide. The first switch after a launch then sent
+                          // Home up over the header, and others vanished or
+                          // faded in place instead of sliding away.
+                          ZStack {
                               switch coordinator.currentView {
                                   case .home:
                                       NotchHomeView(albumArtNamespace: albumArtNamespace)
@@ -1581,6 +1588,13 @@ struct ContentView: View {
                                     }
                               }
                           }
+                          // The tab slides as one piece. Without this each view
+                          // animates its own position, and one that appears
+                          // mid-slide (the AirDrop icon once sharing is found,
+                          // the Usage cards once their numbers load, both on
+                          // the first visit after a launch) lands in place at
+                          // once, ahead of the rest of the tab.
+                          .geometryGroup()
                           .id(coordinator.currentView)
                           .transition(tabSwitchTransition)
                       }

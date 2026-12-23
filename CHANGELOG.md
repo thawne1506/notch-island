@@ -5,6 +5,10 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+### Fixed
+- The first tab switches after launching the app slide smoothly: Home no longer flies up over the tabs, other tabs no longer vanish or fade in place instead of sliding away, and everything in a tab arrives together (the AirDrop icon on Shelf and the cards on Usage came in ahead of the rest).
+- Moving to a taller tab (Stats) no longer drops the notch away from the top of the screen for a moment.
+
 ## 3.1.9 (23-12-2026)
 
 ### Added

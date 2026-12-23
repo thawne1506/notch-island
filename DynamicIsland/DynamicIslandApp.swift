@@ -627,14 +627,39 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // tall notch and cut it flat. The window is transparent outside the
         // notch. This also keeps a closed primary from shrinking an open notch
         // on another display, as one size serves every window.
-        let adjustedContentSize = notchTabContentSize(
-            from: baseSize,
-            view: coordinator.currentView,
-            isNotchOpen: true,
-            statsSecondRowProgress: coordinator.statsSecondRowExpansion,
-            // One size serves every window, so make room for the tallest header.
-            closedNotchHeight: ([vm] + Array(viewModels.values)).map(\.effectiveClosedNotchHeight).max() ?? 0
+        // One size serves every window, so make room for the tallest header.
+        let closedNotchHeight = ([vm] + Array(viewModels.values)).map(\.effectiveClosedNotchHeight).max() ?? 0
+        func contentSize(for view: NotchViews, statsSecondRowProgress: CGFloat) -> CGSize {
+            notchTabContentSize(
+                from: baseSize,
+                view: view,
+                isNotchOpen: true,
+                statsSecondRowProgress: statsSecondRowProgress,
+                closedNotchHeight: closedNotchHeight
+            )
+        }
+
+        var adjustedContentSize = contentSize(
+            for: coordinator.currentView,
+            statsSecondRowProgress: coordinator.statsSecondRowExpansion
         )
+        // Big enough for every tab, not just the open one, so switching tabs
+        // never resizes the window. A resize lands a frame before SwiftUI has
+        // laid the notch out for it, and the old content stays pinned to the
+        // window's bottom edge meanwhile, so the notch dropped away from the
+        // top of the screen when a taller tab (Stats) slid in. The window is transparent and
+        // lets clicks through outside the notch, so the extra room costs
+        // nothing. The camera keeps its own size (dragged by the user), and
+        // the minimalistic notch has only Home.
+        if !Defaults[.enableMinimalisticUI], coordinator.currentView != .camera {
+            let tabs: [NotchViews] = [.home, .shelf, .timer, .stats, .llmUsage, .colorPicker,
+                                      .notes, .clipboard, .terminal, .extensionExperience]
+            for view in tabs {
+                let size = contentSize(for: view, statsSecondRowProgress: view == .stats ? 1 : 0)
+                adjustedContentSize.width = max(adjustedContentSize.width, size.width)
+                adjustedContentSize.height = max(adjustedContentSize.height, size.height)
+            }
+        }
 
         let result = addShadowPadding(
             to: adjustedContentSize,
@@ -766,6 +791,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         _ = GitHubPRManager.shared
         // Starts polling the ClickUp tasks assigned to the user, when the page is on.
         _ = ClickUpTaskManager.shared
+        // Finds AirDrop and the other share services now (off the main thread),
+        // so the Shelf tab shows the right one the first time it slides in
+        // instead of swapping a placeholder for it mid-slide.
+        if Defaults[.dynamicShelf] {
+            QuickShareService.shared.ensureDiscovered()
+        }
         let userInfo: [String: Any] = [
             AtollDistributedNotifications.UserInfoKey.sourcePID: NSNumber(value: ProcessInfo.processInfo.processIdentifier)
         ]
