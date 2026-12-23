@@ -94,6 +94,7 @@ CryptoKit, Network, QuickLook and PDFKit (shelf), Vision (shelf image processing
 | Spotify Web API | Liked songs, Canvas, artist names | Optional Spotify sign-in, tokens in the Keychain |
 | Anthropic, OpenAI, GitHub Copilot, Cursor, Google (Gemini/Antigravity) | AI-usage tab | The user's own keys or local CLI credentials, Keychain |
 | iTunes Search | Artwork for streamed Apple Music tracks | None |
+| YouTube web client (`youtubei/v1/next`) | "Up Next" suggestions in the lyrics panel while a YouTube video plays in a browser (`managers/YouTubeRelated*.swift`) | None (anonymous, video ID only); the tab itself is read and switched by AppleScript |
 | raw.githubusercontent.com, GitHub Releases | Update feed and downloads; AI model pricing (`managers/LLMUsage/pricing.json`) | None (public repository) |
 
 **Data and persistence**: settings in `UserDefaults` through Defaults; secrets
@@ -141,9 +142,19 @@ xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration
   -destination 'platform=macOS' -derivedDataPath <scratch>/dd \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Notch Island Signing" DEVELOPMENT_TEAM="" \
   OTHER_CODE_SIGN_FLAGS="--timestamp=none" build
-# relaunch: quit the running copy, then
-open <scratch>/dd/Build/Products/Debug/NotchIsland.app
+# relaunch: quit the running copy, copy the build to its fixed spot, open it
+rm -rf ~/Applications/"NotchIsland Dev.app"
+ditto <scratch>/dd/Build/Products/Debug/NotchIsland.app ~/Applications/"NotchIsland Dev.app"
+open ~/Applications/"NotchIsland Dev.app"
 ```
+
+- **The owner's Mac runs the latest Debug build** (no release copy is
+  installed there), so every fix can be tried at once. It lives at
+  `~/Applications/NotchIsland Dev.app`: the scratch folder is often in `/tmp`,
+  which macOS empties on restart, and Spotlight once opened an old Xcode
+  DerivedData copy instead, so a fixed version looked broken. Keep no other
+  Debug copy of the app where Spotlight finds it, and after relaunching check
+  the running process's path (`ps -axo command | grep NotchIsland`).
 
 - **Always sign with "Notch Island Signing"** (see §7), never ad hoc (`-`).
   An ad-hoc build is a new app to macOS each time, so it re-asks for
@@ -163,7 +174,7 @@ it compiles. In order:
 
 1. **Build** (§4). Zero errors; don't add warnings.
 2. **Unit tests**, when you touched logic that has them (`DynamicIslandTests/`,
-   53 files, 566 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
+   53 files, 582 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
    all passed on 23-12-2026 in about 5 s after the build, so a failure is yours):
    ```bash
    xcodebuild ... -only-testing:DynamicIslandTests test     # same flags as the build
@@ -334,7 +345,22 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 
 ## 8. What was built in this fork (recent first)
 
-- Unreleased (planned 3.1.7): third-party extensions off by default and asked for per app (the
+- 3.1.10: tabs slide as one piece on the first switches after a launch
+  (Home flew up over the header, Shelf's AirDrop icon and the Usage cards
+  arrived early, the notch dropped from the top when Stats came in); share
+  services are found at launch. See the tab-transition traps in §9.
+- 3.1.9: YouTube "Up Next" in the lyrics panel while a video plays in
+  Safari, Chrome, Arc, Dia, Zigzag, Edge, Brave or Vivaldi (click one to play
+  it in that tab; Firefox and Zen can't be scripted); the lyrics panel no
+  longer cut off on the first open; the notch returns to the music page
+  after a brief gap; calendars added later show (the selection now stores
+  the hidden calendars, `CalendarSelectionState.hidden`, migrated from
+  `.selected`).
+- 3.1.8: onboarding window and Apple Notes sync removed; Check for Updates
+  at the top of Settings › General; Atoll leftovers renamed or removed in
+  Settings and translations; Export Logs finds the app's own logs and crash
+  reports (`utils/CrashReports.swift`).
+- 3.1.7: third-party extensions off by default and asked for per app (the
   XPC name stays `com.ebullioscopic.Atoll.xpc`, which AtollExtensionKit
   hard-codes); settings export leaves out GitHub/ClickUp data; ClickUp
   sign-in checks origin and state; GitHub/ClickUp headers, tabs and the
@@ -368,5 +394,21 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 - The ad-hoc entitlement loss in 3.1.1/3.1.2 is fixed from 3.1.3, and
   3.1.4–3.1.6 shipped in-app; whether permissions survive an update on
   someone else's Mac is still to be confirmed.
+- **Tab transitions (traps found in 3.1.10).** The tab content in
+  `ContentView` sits in a `ZStack` with `.geometryGroup()`, then `.id` and
+  `.transition`. Don't turn it back into a `Group`: a `Group` passes its
+  transition down to the tab's root, where a tab's own transition (Home,
+  Timer, Shelf fade or drop in as the notch opens) wins over the slide, and
+  SwiftUI uses the one chosen when that view first appeared, so it showed
+  only on the first switches after a launch. Without `.geometryGroup()` each
+  view animates its own position and anything that appears mid-slide lands
+  first. The notch window is sized for the largest tab (`standardNotchWindowSize`)
+  because resizing it on a switch showed a frame of the old content pinned
+  to the window's bottom edge. To check transitions, relaunch the app, click
+  through the tabs and take `screencapture` shots in a loop (synthetic
+  clicks; recording blocks hover).
+- Up Next works only where a browser can be scripted and the playing tab can
+  be told apart; verified in Safari (and Dia's permission prompt), not yet
+  in Chrome, Arc, Edge, Brave or Zigzag, or with several YouTube tabs open.
 - Ideas raised, not built: a GitHub Actions release workflow (macOS runners
   are free for public repos), a beta channel in the feed, trackpad-edge gestures.
