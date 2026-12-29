@@ -5,6 +5,8 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+## 3.1.11 (29-12-2026)
+
 ### Added
 - A Messages tab with your Facebook Messenger chats. Turn it on in Settings › Messages and sign in to Facebook once. Read a chat, scroll back with Load Earlier Messages, and reply in the notch: text, emoji, stickers, GIFs, photos and files. Hover a message to react, reply, forward, unsend or open its menu. Replies show the message they answer, photos and stickers included.
 - Click a photo in a chat to see it large on screen; click beside it, the ✕ or Escape to close. The download button saves it to your Downloads folder. After the photo closes, the notch stays on the chat until you click outside it.
