@@ -122,12 +122,21 @@ Releases, updated by Sparkle with EdDSA-signed updates (§7).
   publish a release. For a release, offer two kinds: a test pre-release (a
   GitHub pre-release, left out of `appcast.xml`, so nobody is offered it
   in the app), or a real release that every user gets in-app. Wait for the
-  answer before doing either.
+  answer before doing either. **Recommend a real release**: as of
+  29-12-2026 nobody but the owner uses the app, and they test on their
+  other Macs (13" Air) by updating in-app, so a pre-release reaches no one.
 - **Always propose the next step**: end every reply with a short list of
   concrete next options (what each does, what it risks) and the one you
   recommend; a reply that only reports is not finished.
 - After each successful build, quit the running Debug copy and open the new
-  one, so the owner always has the latest build to try.
+  one, so the owner always has the latest build to try (§4), without being
+  asked.
+- **Never use real people's names** (the owner's contacts, chat names,
+  workspace ids) in code, comments, tests or commits: the repository is
+  public. Use "Test Subject 1", "Test Subject 2"… instead.
+- The owner wrote [UniMess](https://github.com/hoangphi01/unimess) (Messenger
+  and Instagram in hidden web views, Rust/Tauri): its scripts and approach
+  may be ported into the Messages tab freely, without asking anyone.
 - **Never commit secrets or personal tokens.** Scan the staged diff before
   every commit. Tokens live in the Keychain; `DynamicIsland/ClickUpOAuth.plist`
   is gitignored (`ClickUpOAuth.example.plist` is its template).
@@ -144,6 +153,8 @@ xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Notch Island Signing" DEVELOPMENT_TEAM="" \
   OTHER_CODE_SIGN_FLAGS="--timestamp=none" build
 # relaunch: quit the running copy, copy the build to its fixed spot, open it
+osascript -e 'tell application id "com.thawne1506.notchisland.dev" to quit'
+sleep 2; pkill -x NotchIsland; pkill -f mediaremote-adapter.pl   # leftovers, if any
 rm -rf ~/Applications/"NotchIsland Dev.app"
 ditto <scratch>/dd/Build/Products/Debug/NotchIsland.app ~/Applications/"NotchIsland Dev.app"
 open ~/Applications/"NotchIsland Dev.app"
@@ -175,8 +186,8 @@ it compiles. In order:
 
 1. **Build** (§4). Zero errors; don't add warnings.
 2. **Unit tests**, when you touched logic that has them (`DynamicIslandTests/`,
-   53 files, 582 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
-   all passed on 23-12-2026 in about 5 s after the build, so a failure is yours):
+   55 files, 608 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
+   all passed on 29-12-2026 in about 5 s after the build, so a failure is yours):
    ```bash
    xcodebuild ... -only-testing:DynamicIslandTests test     # same flags as the build
    xcodebuild ... -only-testing:DynamicIslandTests/LRCParserTests test   # one class
@@ -264,8 +275,13 @@ Most checks happen on the running app.
   `osascript` against Calendar/Reminders (macOS asks the owner once for
   access: ask them to click Allow).
 - The owner may be using the Mac while you test. Synthetic clicks and keys
-  go to whatever is in front: check the frontmost app, and stop if the owner
+  go to whatever is in front: check the frontmost app and the idle time
+  (`ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {print int($NF/1e9); exit}'`,
+  seconds; wait for 12 s or more) before each burst, and stop if the owner
   is active.
+- A `scroll x y n` helper (pixel wheel events) scrolls lists. Move the
+  pointer into the list in a couple of steps first: a scroll that lands on
+  the notch before the list claims it triggers the swipe-to-close blur.
 
 ## 6. Map of the code
 
@@ -347,6 +363,11 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 
 ## 8. What was built in this fork (recent first)
 
+- 3.1.11 (29-12-2026): Messages tab for Facebook Messenger, off by default
+  (Settings › Messages): chat list, history across the page's stretches
+  (Load Earlier Messages), replies with text, emoji, stickers, GIFs, photos
+  and files, hover actions (react, reply, forward, unsend, menu), a photo
+  viewer with save to Downloads, Forward's list inside the notch.
 - 3.1.10: tabs slide as one piece on the first switches after a launch
   (Home flew up over the header, Shelf's AirDrop icon and the Usage cards
   arrived early, the notch dropped from the top when Stats came in); share
@@ -427,5 +448,14 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 - **Keychain prompt on every new build or update**: the app has no Team ID,
   so the login keychain trusts each build by its cdhash and asks once per
   build. Only Developer ID signing (a paid Apple Developer account) ends it.
+- **Not yet verified in 3.1.11** (built and unit-tested, never driven end
+  to end): reacting, replying or opening the menu on a message the page
+  has dropped (after Load Earlier Messages); the photo viewer's save
+  button; Forward's Send button and typing in its search field.
+- **Next for Messages: Instagram.** Planned in the same tab, switched with
+  filter chips (All / Messenger / Instagram) at the top of the chat list,
+  never with Home-style page swipes. Lists in the tab must claim scrolling
+  (`vm.setScrollGestureSuppression` on hover, `.claimsHorizontalSwipe()`)
+  so they don't trigger the notch's swipe gestures.
 - Ideas raised, not built: a GitHub Actions release workflow (macOS runners
   are free for public repos), a beta channel in the feed, trackpad-edge gestures.
