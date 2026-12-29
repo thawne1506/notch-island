@@ -67,6 +67,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case shortcuts
     case notes
     case terminal
+    case messages
     case about
 
     var id: String { rawValue }
@@ -81,7 +82,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .clipboard, .screenAssistant, .colorPicker, .shelf,
              .downloads:                                                     return .utilities
         case .stats, .terminal:                                              return .developer
-        case .extensions:                                                    return .integrations
+        case .extensions, .messages:                                         return .integrations
         case .about:                                                         return .info
         }
     }
@@ -109,6 +110,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcuts: return String(localized: "Shortcuts")
         case .notes: return String(localized: "Notes")
         case .terminal: return String(localized: "Terminal")
+        case .messages: return String(localized: "Messages")
         case .about: return String(localized: "About")
         }
     }
@@ -136,6 +138,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcuts: return "keyboard"
         case .notes: return "note.text"
         case .terminal: return "apple.terminal"
+        case .messages: return "bubble.left.and.bubble.right.fill"
         case .about: return "info.circle"
         }
     }
@@ -165,6 +168,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcuts: return .gray
         case .notes: return .yellow
         case .terminal: return Color(nsColor: .darkGray)
+        case .messages: return .blue
         case .about: return .gray
         }
     }
@@ -537,6 +541,8 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .colorPicker, title: "Show All Color Formats", keywords: ["hex", "hsl", "color formats"], highlightID: SettingsTab.colorPicker.highlightID(for: "Show All Color Formats")),
 
         // Terminal
+        SettingsSearchEntry(tab: .messages, title: "Show Messages tab", keywords: ["messages", "messenger", "facebook", "chat", "inbox"], highlightID: SettingsTab.messages.highlightID(for: "Show Messages tab")),
+        SettingsSearchEntry(tab: .messages, title: "Messenger account", keywords: ["messenger", "facebook", "sign in", "sign out", "account"], highlightID: SettingsTab.messages.highlightID(for: "Messenger account")),
         SettingsSearchEntry(tab: .terminal, title: "Enable terminal", keywords: ["terminal", "guake", "shell"], highlightID: SettingsTab.terminal.highlightID(for: "Enable terminal")),
         SettingsSearchEntry(tab: .terminal, title: "Shell path", keywords: ["shell", "zsh", "bash", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Shell path")),
         SettingsSearchEntry(tab: .terminal, title: "Font size", keywords: ["terminal", "font", "text size"], highlightID: SettingsTab.terminal.highlightID(for: "Font size")),
@@ -842,6 +848,7 @@ struct SettingsView: View {
             .stats,
             .terminal,
             // Integrations
+            .messages,
             .extensions,
             // Info
             .about
@@ -1138,6 +1145,10 @@ struct SettingsView: View {
         case .terminal:
             SettingsForm(tab: .terminal) {
                 TerminalSettings()
+            }
+        case .messages:
+            SettingsForm(tab: .messages) {
+                MessagesSettings()
             }
         case .about:
             if let controller = updaterController {
@@ -10400,6 +10411,72 @@ struct NotchPetSettingsSection: View {
             Text("Notch Pet")
         } footer: {
             Text("A little pixel mascot hangs from the notch, wanders along its edge and naps now and then. Open the notch and it climbs all the way around it, stopping at the top of a wall now and then for a snack. Only shown on displays with a camera notch.")
+        }
+    }
+}
+
+struct MessagesSettings: View {
+    @Default(.enableMessagesFeature) private var enableMessagesFeature
+    @ObservedObject private var manager = MessagesManager.shared
+    @State private var confirmSignOut = false
+
+    private func highlightID(_ title: String) -> String {
+        SettingsTab.messages.highlightID(for: title)
+    }
+
+    private var accountStatus: String {
+        switch manager.status {
+        case .off, .loading: return String(localized: "Connecting…")
+        case .signedOut: return String(localized: "Not signed in")
+        case .needsAttention: return String(localized: "Facebook is waiting for you")
+        case .ready: return String(localized: "Signed in")
+        }
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Defaults.Toggle(key: .enableMessagesFeature) {
+                    Text("Show Messages tab")
+                }
+                .settingsHighlight(id: highlightID("Show Messages tab"))
+            } footer: {
+                Text("Adds a tab with your Messenger chats. Notch Island reads them from facebook.com/messages in a page of its own, signed in with your Facebook account; nothing goes anywhere but Facebook. While the tab is on, that page stays loaded and uses memory like a browser tab.")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
+            }
+
+            if enableMessagesFeature {
+                Section {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Messenger")
+                            Text(accountStatus)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(manager.status == .signedOut ? "Sign In…" : "Open Messenger") {
+                            manager.showWindow()
+                        }
+                        if manager.status == .ready || manager.status == .needsAttention {
+                            Button("Sign Out", role: .destructive) {
+                                confirmSignOut = true
+                            }
+                        }
+                    }
+                    .settingsHighlight(id: highlightID("Messenger account"))
+                } header: {
+                    Text("Account")
+                }
+                .confirmationDialog("Sign out of Messenger in Notch Island?", isPresented: $confirmSignOut) {
+                    Button("Sign Out", role: .destructive) {
+                        Task { await manager.signOut() }
+                    }
+                } message: {
+                    Text("Facebook stays signed in everywhere else.")
+                }
+            }
         }
     }
 }

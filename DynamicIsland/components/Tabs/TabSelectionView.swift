@@ -50,6 +50,7 @@ struct TabSelectionView: View {
     @ObservedObject private var extensionNotchExperienceManager = ExtensionNotchExperienceManager.shared
     @StateObject private var quickShareService = QuickShareService.shared
     @Default(.quickShareProvider) private var quickShareProvider
+    @Default(.enableMessagesFeature) private var enableMessagesFeature
     @State private var showQuickSharePopover = false
     @Default(.enableTimerFeature) var enableTimerFeature
     @Default(.enableStatsFeature) var enableStatsFeature
@@ -141,6 +142,9 @@ struct TabSelectionView: View {
         }
         if coordinator.availableStandardTabs.contains(.terminal) {
             tabsArray.append(TabModel(label: "Terminal", icon: "apple.terminal", view: .terminal))
+        }
+        if enableMessagesFeature && !Defaults[.enableMinimalisticUI] {
+            tabsArray.append(TabModel(label: "Messages", icon: "bubble.left.and.bubble.right.fill", view: .messages))
         }
         if extensionTabsEnabled {
             for payload in extensionTabPayloads {

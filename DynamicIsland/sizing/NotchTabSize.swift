@@ -98,7 +98,7 @@ func notchTabContentSize(
             max(height * CameraTabLayout.aspectRatio, currentRecommendedMinimumNotchWidth()),
             maxAllowedNotchWidth()
         )
-    case .shelf, .stats, .colorPicker, .llmUsage:
+    case .shelf, .stats, .colorPicker, .llmUsage, .messages:
         // The usage tab was given its own height once and had it taken back
         // again upstream (5d4233f, "keep the usage tab at the normal tab
         // height"); it takes the standard height like these do.

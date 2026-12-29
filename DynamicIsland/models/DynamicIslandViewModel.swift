@@ -140,6 +140,10 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     private var scrollGestureSuppressionTokens: Set<UUID> = []
     @Published private(set) var isAutoCloseSuppressed: Bool = false
     private var autoCloseSuppressionTokens: Set<UUID> = []
+    /// The open notch stays when the pointer leaves, until a click outside
+    /// it or the pointer comes back (after a photo viewer over the screen
+    /// closes, say, with the pointer wherever the viewer left it).
+    @Published var isHeldOpenUntilClick = false
     private let clipboardFocusWindow: TimeInterval = 10
 
     func setScrollGestureSuppression(_ active: Bool, token: UUID) {
@@ -612,6 +616,7 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         NotchSeekKeyMonitor.shared.stop(owner: seekMonitorOwner)
         resetScrollGestureSuppression()
         resetAutoCloseSuppression()
+        isHeldOpenUntilClick = false
 
         // Set the current view to shelf if it contains files and the user enables openShelfByDefault
         // Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home

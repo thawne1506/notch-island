@@ -229,6 +229,11 @@ func enabledStandardTabCount() -> Int {
         count += 1
     }
 
+    // Messages tab
+    if Defaults[.enableMessagesFeature] {
+        count += 1
+    }
+
     // The camera opens from a header button, not a tab.
 
     return count

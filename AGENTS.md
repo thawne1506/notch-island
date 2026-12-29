@@ -95,6 +95,7 @@ CryptoKit, Network, QuickLook and PDFKit (shelf), Vision (shelf image processing
 | Anthropic, OpenAI, GitHub Copilot, Cursor, Google (Gemini/Antigravity) | AI-usage tab | The user's own keys or local CLI credentials, Keychain |
 | iTunes Search | Artwork for streamed Apple Music tracks | None |
 | YouTube web client (`youtubei/v1/next`) | "Up Next" suggestions in the lyrics panel while a YouTube video plays in a browser (`managers/YouTubeRelated*.swift`) | None (anonymous, video ID only); the tab itself is read and switched by AppleScript |
+| facebook.com/messages, in a hidden `WKWebView` | Messages tab: chats read from the page's DOM, replies and actions by clicking its controls (`managers/Messages/`) | The user's Facebook sign-in, kept in the web view's own data store; nothing in the Keychain |
 | raw.githubusercontent.com, GitHub Releases | Update feed and downloads; AI model pricing (`managers/LLMUsage/pricing.json`) | None (public repository) |
 
 **Data and persistence**: settings in `UserDefaults` through Defaults; secrets
@@ -280,6 +281,7 @@ Most checks happen on the running app.
 | GitHub (via the `gh` CLI, nothing stored) | `managers/GitHubPRManager.swift` |
 | ClickUp (personal API token in the Keychain) | `managers/ClickUpTaskManager.swift`, `managers/ClickUpOAuth.swift` |
 | AI usage (Claude, Codex, Copilot, Cursor…) | `managers/LLMUsage/`, `components/Notch/NotchLLMUsageView.swift` |
+| Messages tab (Messenger), photo viewer | `managers/Messages/MessagesManager.swift` (page scripts), `MessengerChat.swift` (models, history merge), `components/Notch/NotchMessagesView.swift`, `MessengerPhotoViewer.swift` |
 | Settings window and search index | `components/Settings/SettingsView.swift` (`SettingsSearchIndex`) |
 | Every setting and its default | `models/Constants.swift` (`Defaults.Keys`) |
 | Notch sizes | `sizing/matters.swift` |
@@ -410,5 +412,20 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 - Up Next works only where a browser can be scripted and the playing tab can
   be told apart; verified in Safari (and Dia's permission prompt), not yet
   in Chrome, Arc, Edge, Brave or Zigzag, or with several YouTube tabs open.
+- **Messages tab.** Facebook keeps only 10–33 messages in the page and drops
+  the rest as it scrolls, so the app merges each stretch it reads into its
+  own history (`MessengerThread.merging`); acting on a dropped message
+  scrolls the page back to it first. Buttons are found by their labels and
+  by position as a fallback: a Facebook redesign can break them. Never send,
+  react or forward for real while testing.
+- **ClickUp sign-in without a token (looked into 29-12-2026).** The web
+  session's Bearer token works only on ClickUp's internal API
+  (`frontdoor-prod-…`); `api.clickup.com/api/v2` answers 401 OAUTH_019. The
+  workable plan: after sign-in, the window creates (or regenerates) a
+  personal token named "Notch Island" on Settings › Apps, which now holds
+  several named tokens. Not built yet.
+- **Keychain prompt on every new build or update**: the app has no Team ID,
+  so the login keychain trusts each build by its cdhash and asks once per
+  build. Only Developer ID signing (a paid Apple Developer account) ends it.
 - Ideas raised, not built: a GitHub Actions release workflow (macOS runners
   are free for public repos), a beta channel in the feed, trackpad-edge gestures.

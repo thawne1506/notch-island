@@ -1479,6 +1479,10 @@ extension Defaults.Keys {
     static let showDiskGraph = Key<Bool>("showDiskGraph", default: false)
     static let cpuTemperatureUnit = Key<LockScreenWeatherTemperatureUnit>("cpuTemperatureUnit", default: .matchingSystemPreference)
     
+    // MARK: Messages Feature
+    /// The Messages tab: Messenger chats read from facebook.com/messages.
+    static let enableMessagesFeature = Key<Bool>("enableMessagesFeature", default: false)
+
     // MARK: Terminal Feature
     static let enableTerminalFeature = Key<Bool>("enableTerminalFeature", default: false)
     static let terminalShellPath = Key<String>("terminalShellPath", default: "/bin/zsh")

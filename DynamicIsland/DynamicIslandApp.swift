@@ -653,7 +653,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // the minimalistic notch has only Home.
         if !Defaults[.enableMinimalisticUI], coordinator.currentView != .camera {
             let tabs: [NotchViews] = [.home, .shelf, .timer, .stats, .llmUsage, .colorPicker,
-                                      .notes, .clipboard, .terminal, .extensionExperience]
+                                      .notes, .clipboard, .terminal, .messages, .extensionExperience]
             for view in tabs {
                 let size = contentSize(for: view, statsSecondRowProgress: view == .stats ? 1 : 0)
                 adjustedContentSize.width = max(adjustedContentSize.width, size.width)
@@ -797,6 +797,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if Defaults[.dynamicShelf] {
             QuickShareService.shared.ensureDiscovered()
         }
+        // Loads Messenger while the Messages tab is on.
+        MessagesManager.shared.observeSetting()
         let userInfo: [String: Any] = [
             AtollDistributedNotifications.UserInfoKey.sourcePID: NSNumber(value: ProcessInfo.processInfo.processIdentifier)
         ]

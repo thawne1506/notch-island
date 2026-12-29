@@ -986,6 +986,10 @@ struct ContentView: View {
         ZStack(alignment: .top) {
             configuredMainLayout
         }
+        // Held open with the pointer outside: a click outside closes it.
+        .onChange(of: vm.isHeldOpenUntilClick) { _, _ in
+            syncStickyTerminalOutsideClickMonitor()
+        }
         .frame(
             maxWidth: (dynamicNotchSize.width + (vm.notchState == .open ? 24 : 0) + (isDynamicIslandMode ? dynamicIslandShadowInset * 2 : 0)).rounded(),
             maxHeight: (dynamicNotchSize.height + (vm.notchState == .open ? 12 : 0) + (isIslandMode ? 0 : notchTopScreenBleedAmount) + (isDynamicIslandMode ? dynamicIslandTopOffset + dynamicIslandShadowInset * 2 : currentShadowPadding)).rounded(),
@@ -1580,6 +1584,8 @@ struct ContentView: View {
                                     NotchClipboardView()
                                 case .terminal:
                                     NotchTerminalView()
+                                case .messages:
+                                    NotchMessagesView()
                                 case .extensionExperience:
                                     if let payload = currentExtensionTabPayload() {
                                         ExtensionNotchExperienceTabView(payload: payload)
@@ -2638,7 +2644,7 @@ struct ContentView: View {
     private func syncStickyTerminalOutsideClickMonitor() {
         guard vm.notchState == .open,
               coordinator.currentView == .terminal || coordinator.currentView == .camera || isLeavingCameraTab
-                || vm.isArrangingLayout,
+                || vm.isArrangingLayout || vm.isHeldOpenUntilClick,
               !isHovering else {
             removeStickyTerminalClickMonitor()
             return
@@ -2699,6 +2705,7 @@ struct ContentView: View {
             stopRetainedHoverExitWatchdog()
             // Back inside after leaving the camera: the usual hover rules apply again.
             isLeavingCameraTab = false
+            if vm.isHeldOpenUntilClick { vm.isHeldOpenUntilClick = false }
             withAnimation(.bouncy.speed(1.2)) {
                 isHovering = true
             }
@@ -2942,6 +2949,7 @@ struct ContentView: View {
             || isLeavingCameraTab
             // Arranging stays open until a click: on the notch to finish, outside to close.
             || vm.isArrangingLayout
+            || vm.isHeldOpenUntilClick
     }
     
     // Helper to prevent rapid haptic feedback
