@@ -5,7 +5,7 @@ final class MessengerChatTests: XCTestCase {
 
     func testDecodesTheReadersList() throws {
         let json = """
-        [{"id":"123","name":"Lan Anh","snippet":"You: ok","time":"17m","unread":true,
+        [{"id":"123","name":"Test Subject 1","snippet":"You: ok","time":"17m","unread":true,
           "avatar":"https://scontent-vie1-1.xx.fbcdn.net/v/a.jpg","e2ee":true},
          {"id":"456","name":"Team","snippet":"","time":"1d","unread":false,"avatar":null,"e2ee":false}]
         """
@@ -46,7 +46,7 @@ final class MessengerChatTests: XCTestCase {
         let json = """
         {"id":"26844361148511529","messages":[
           {"id":0,"text":"Coming","mine":true,"sender":"","attachment":false},
-          {"id":1,"text":"","mine":false,"sender":"Đức","attachment":true}]}
+          {"id":1,"text":"","mine":false,"sender":"Test Subject 2","attachment":true}]}
         """
         let thread = try XCTUnwrap(MessengerThread.decode(fromJSON: json))
         XCTAssertEqual(thread.id, "26844361148511529")
@@ -58,7 +58,7 @@ final class MessengerChatTests: XCTestCase {
         let json = """
         {"id":"1","messages":[
           {"id":0,"text":"Hi","mine":true,"sender":"","attachment":false,"ref":"Enter, Message sent 15:03 by You: Hi"},
-          {"id":1,"text":"Yo","mine":false,"sender":"Đức","attachment":false}]}
+          {"id":1,"text":"Yo","mine":false,"sender":"Test Subject 2","attachment":false}]}
         """
         let thread = try XCTUnwrap(MessengerThread.decode(fromJSON: json))
         XCTAssertEqual(thread.messages.map(\.ref), ["Enter, Message sent 15:03 by You: Hi", ""])
@@ -68,10 +68,10 @@ final class MessengerChatTests: XCTestCase {
         let json = """
         {"id":"1","messages":[
           {"id":0,"text":"nice","mine":true,"sender":"","attachment":false,
-           "reply":{"header":"You replied to Đức","text":"","media":"3-1"}},
-          {"id":1,"text":"ok","mine":false,"sender":"Đức","attachment":false,
-           "reply":{"header":"Đức replied to you","text":"See you at 5","media":null}},
-          {"id":2,"text":"plain","mine":false,"sender":"Đức","attachment":false,"reply":null}]}
+           "reply":{"header":"You replied to Test Subject 2","text":"","media":"3-1"}},
+          {"id":1,"text":"ok","mine":false,"sender":"Test Subject 2","attachment":false,
+           "reply":{"header":"Test Subject 2 replied to you","text":"See you at 5","media":null}},
+          {"id":2,"text":"plain","mine":false,"sender":"Test Subject 2","attachment":false,"reply":null}]}
         """
         let messages = try XCTUnwrap(MessengerThread.decode(fromJSON: json)).messages
         XCTAssertEqual(messages[0].reply?.media, "3-1")
@@ -108,8 +108,8 @@ final class MessengerChatTests: XCTestCase {
         {"id":"1","messages":[
           {"id":0,"text":"Trông dc ko","mine":true,"sender":"","attachment":false,
            "reactions":{"emoji":["👍","❤"],"count":3}},
-          {"id":1,"text":"ok","mine":false,"sender":"Lan","attachment":false,"reactions":{"emoji":[],"count":0}},
-          {"id":2,"text":"yo","mine":false,"sender":"Lan","attachment":false}]}
+          {"id":1,"text":"ok","mine":false,"sender":"Test Subject 1","attachment":false,"reactions":{"emoji":[],"count":0}},
+          {"id":2,"text":"yo","mine":false,"sender":"Test Subject 1","attachment":false}]}
         """
         let messages = try XCTUnwrap(MessengerThread.decode(fromJSON: json)).messages
         XCTAssertEqual(messages[0].reactions, .init(emoji: ["👍", "❤"], count: 3))
@@ -153,10 +153,10 @@ final class MessengerChatTests: XCTestCase {
         let newer = [
             MessengerMessage(id: 0, text: "ok", mine: true, sender: "", attachment: false, ref: "At 15:17, You: ok"),
             MessengerMessage(id: 1, text: "ok", mine: true, sender: "", attachment: false, ref: "At 15:17, You: ok"),
-            MessengerMessage(id: 2, text: "Hi", mine: false, sender: "Đức", attachment: false)
+            MessengerMessage(id: 2, text: "Hi", mine: false, sender: "Test Subject 2", attachment: false)
         ]
         let older = [
-            MessengerMessage(id: 0, text: "Hi", mine: false, sender: "Đức", attachment: false),
+            MessengerMessage(id: 0, text: "Hi", mine: false, sender: "Test Subject 2", attachment: false),
             MessengerMessage(id: 1, text: "yo", mine: true, sender: "", attachment: false, ref: "At 9:00, You: yo")
         ]
         let before = MessengerThread.stableKeys(for: newer)
@@ -171,7 +171,7 @@ final class MessengerChatTests: XCTestCase {
 
     private func stretch(_ labels: [String]) -> [MessengerMessage] {
         labels.enumerated().map { i, label in
-            MessengerMessage(id: i, text: label, mine: false, sender: "Lan", attachment: false, ref: "At \(label)")
+            MessengerMessage(id: i, text: label, mine: false, sender: "Test Subject 1", attachment: false, ref: "At \(label)")
         }
     }
 
@@ -194,7 +194,7 @@ final class MessengerChatTests: XCTestCase {
         let history = MessengerThread.merging(stretch(["1", "2", "3", "4", "5"]), into: [])
         // "3" was removed, and "2" got a reaction.
         var shown = stretch(["2", "4"])
-        shown[0] = MessengerMessage(id: 0, text: "2", mine: false, sender: "Lan", attachment: false,
+        shown[0] = MessengerMessage(id: 0, text: "2", mine: false, sender: "Test Subject 1", attachment: false,
                                     ref: "At 2", reactions: .init(emoji: ["👍"], count: 1))
         let joined = MessengerThread.merging(shown, into: history)
         XCTAssertEqual(texts(joined), ["1", "2", "4", "5"])
@@ -209,11 +209,11 @@ final class MessengerChatTests: XCTestCase {
     func testReadsTheForwardDialog() throws {
         let forward = try XCTUnwrap(MessengerForward.decode(fromJSON: """
             {"targets":[
-              {"index":0,"name":"Lan Anh","avatar":"https://scontent.xx.fbcdn.net/a.jpg","sent":false},
-              {"index":1,"name":"Nhóm bạn","avatar":"https://evil.example/b.jpg","sent":true},
-              {"index":2,"name":"Team Chat","avatar":null,"sent":false}]}
+              {"index":0,"name":"Test Subject 1","avatar":"https://scontent.xx.fbcdn.net/a.jpg","sent":false},
+              {"index":1,"name":"Test Subject 2","avatar":"https://evil.example/b.jpg","sent":true},
+              {"index":2,"name":"Test Subject 3","avatar":null,"sent":false}]}
             """))
-        XCTAssertEqual(forward.targets.map(\.name), ["Lan Anh", "Nhóm bạn", "Team Chat"])
+        XCTAssertEqual(forward.targets.map(\.name), ["Test Subject 1", "Test Subject 2", "Test Subject 3"])
         XCTAssertEqual(forward.targets.map(\.sent), [false, true, false])
         XCTAssertEqual(forward.targets[0].avatarURL?.host(), "scontent.xx.fbcdn.net")
         XCTAssertNil(forward.targets[1].avatarURL)

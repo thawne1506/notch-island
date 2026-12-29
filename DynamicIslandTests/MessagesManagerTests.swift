@@ -20,7 +20,7 @@ final class MessagesManagerTests: XCTestCase {
     }
 
     func testAFlashingNoticeKeepsTheCount() {
-        XCTAssertEqual(MessagesManager.unreadCount(fromTitle: "Lan Anh messaged you", previous: 2), 2)
+        XCTAssertEqual(MessagesManager.unreadCount(fromTitle: "Test Subject 1 messaged you", previous: 2), 2)
     }
 
     func testAnEmptyTitleKeepsTheCount() {

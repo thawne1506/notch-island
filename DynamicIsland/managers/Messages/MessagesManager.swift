@@ -395,7 +395,7 @@ final class MessagesManager: NSObject, ObservableObject {
 
     /// Reads and works Facebook's Forward dialog: a search field, and a
     /// row per person or group with its picture, its name and a Send button
-    /// ("Send to Lan Anh") that turns into Sent.
+    /// ("Send to Test Subject 1") that turns into Sent.
     private static let forwardScript = """
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const find = () => [...document.querySelectorAll('[role="dialog"]')].reverse()
@@ -953,7 +953,7 @@ final class MessagesManager: NSObject, ObservableObject {
 
     /// The unread count Facebook writes at the start of the page title,
     /// "(3) Messenger | Facebook". A title without one says no chat is
-    /// unread, except while it flashes a notice ("Lan Anh messaged you"),
+    /// unread, except while it flashes a notice ("Test Subject 1 messaged you"),
     /// which leaves the count as it was.
     nonisolated static func unreadCount(fromTitle title: String?, previous: Int) -> Int {
         guard let title = title?.trimmingCharacters(in: .whitespaces), !title.isEmpty else { return previous }
@@ -1328,9 +1328,9 @@ final class MessagesManager: NSObject, ObservableObject {
           let left = Infinity, right = Infinity, media = [], video = false;
           // A reply quotes the message it answers in a labelled button with
           // the quoted text or picture ("Go to replied message"), under a
-          // small "You replied to Đức".
+          // small "You replied to Test Subject 2".
           // Walking the message in order: a small visible line ("You
-          // replied to Đức") and then a labelled button, before any of the
+          // replied to Test Subject 2") and then a labelled button, before any of the
           // message's own text or pictures, is the quote. Facebook leaves
           // the quote empty for an older message in an encrypted chat, so
           // its content isn't required.

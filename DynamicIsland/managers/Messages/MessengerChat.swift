@@ -102,7 +102,7 @@ struct MessengerMessage: Identifiable, Equatable, Decodable {
     }
 
     struct Reply: Equatable, Decodable {
-        /// "You replied to Đức", in the page's language.
+        /// "You replied to Test Subject 2", in the page's language.
         let header: String
         let text: String
         /// Key of the quoted picture or sticker, in `MessagesManager.media`.
