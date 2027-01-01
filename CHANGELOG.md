@@ -5,6 +5,8 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+## 3.1.12 (01-01-2027)
+
 ### Added
 - Up Next beside the lyrics: while Apple Music plays, the button in the lyrics panel's corner switches between the lyrics and the songs that play next, AutoPlay and shuffle included, with their covers. Click a song to play it now. Apps that don't tell macOS what plays next (Spotify, a browser) show only the lyrics, as before.
 

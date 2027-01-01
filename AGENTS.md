@@ -364,6 +364,13 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 
 ## 8. What was built in this fork (recent first)
 
+- 3.1.12 (01-01-2027): Up Next beside the lyrics for Apple Music (the
+  MediaRemote queue read and played by `MediaQueue/NotchIslandQueue.so`
+  inside perl; Spotify has none, §9); notifications inside the closed notch
+  with blue dots on tabs and page icons; Messenger chats read in the notch
+  marked seen; YouTube views/likes/comments under the progress bar; the
+  player follows the tab played last; Spotify sign-in with Safari's user
+  agent; sender avatars and names in Messages.
 - 3.1.11 (29-12-2026): Messages tab for Facebook Messenger, off by default
   (Settings › Messages): chat list, history across the page's stretches
   (Load Earlier Messages), replies with text, emoji, stickers, GIFs, photos
