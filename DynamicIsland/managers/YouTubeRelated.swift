@@ -31,6 +31,16 @@ struct YouTubeRelatedVideo: Identifiable, Equatable, Sendable {
     var watchURL: URL { YouTubeRelated.watchURL(for: id) }
 }
 
+/// The playing video's counts, short as YouTube writes them ("1.8B").
+/// Any of them may be missing (likes or comments turned off).
+struct YouTubeVideoStats: Equatable, Sendable {
+    let views: String?
+    let likes: String?
+    let comments: String?
+
+    var isEmpty: Bool { views == nil && likes == nil && comments == nil }
+}
+
 /// Pure helpers: URLs, YouTube's reply, the browsers' AppleScript.
 enum YouTubeRelated {
     // MARK: Video IDs
@@ -92,6 +102,84 @@ enum YouTubeRelated {
         }
         collect(results)
         return videos
+    }
+
+    /// The watched video's own counts in the same reply. YouTube sends one
+    /// of two shapes: older replies put the likes on the like button and a
+    /// short view count ("1.8B") beside the title; newer ones leave the
+    /// button empty (filled in later by the page) and have only "453M views".
+    /// Both have the exact view count and, in the description's header, the
+    /// likes ("20M") just before the views. Comments are on the comments
+    /// panel's header. Nil when none of them is there.
+    static func videoStats(from data: Data) -> YouTubeVideoStats? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        let contents = dig(root, "contents", "twoColumnWatchNextResults", "results", "results", "contents") as? [[String: Any]] ?? []
+        let primary = contents.lazy.compactMap { $0["videoPrimaryInfoRenderer"] as? [String: Any] }.first ?? [:]
+
+        // Views: the exact count, written short here, so it reads "453M"
+        // whatever the reply's shape, without YouTube's word "views".
+        let viewCount = dig(primary, "viewCount", "videoViewCountRenderer") as? [String: Any] ?? [:]
+        // `originalViewCount` is often a placeholder "0"; the full count,
+        // "23,612 views" or "23 612 zhlédnutí", is read by its digits.
+        let original = (viewCount["originalViewCount"] as? String).flatMap(Int.init)
+            ?? (viewCount["originalViewCount"] as? Int)
+        let exactViews = [original, digits(text(viewCount["viewCount"]))]
+            .lazy.compactMap { $0 }.first { $0 > 0 }
+        let views = exactViews.map(compactCount)
+            ?? text(viewCount["extraShortViewCount"])
+            // "453M views": the number alone.
+            ?? text(viewCount["shortViewCount"])?.split(separator: " ").first.map(String.init)
+
+        let panels = root["engagementPanels"] as? [[String: Any]] ?? []
+
+        // Likes: on the like button in the older shape ("Like" stands in for
+        // the count when the channel hides it)…
+        let buttons = dig(primary, "videoActions", "menuRenderer", "topLevelButtons") as? [[String: Any]] ?? []
+        let buttonLikes = buttons.lazy.compactMap { button -> String? in
+            guard let entity = dig(button, "segmentedLikeDislikeButtonViewModel", "likeCountEntity") as? [String: Any] else { return nil }
+            return dig(entity, "likeCountIfIndifferent", "content") as? String
+        }.first
+        // …and in the description's header in both: the plain factoid before
+        // the views one (after it comes the date), found by place, not by its
+        // label, which is in the user's language.
+        let headerLikes = panels.lazy.compactMap { panel -> String? in
+            let items = dig(panel, "engagementPanelSectionListRenderer", "content",
+                            "structuredDescriptionContentRenderer", "items") as? [[String: Any]] ?? []
+            guard let factoids = items.lazy.compactMap({ dig($0, "videoDescriptionHeaderRenderer", "factoid") as? [[String: Any]] }).first,
+                  let viewsAt = factoids.firstIndex(where: { $0["viewCountFactoidRenderer"] != nil }) else { return nil }
+            return factoids[..<viewsAt].lazy.compactMap { text(dig($0, "factoidRenderer", "value")) }.first
+        }.first
+        let likes = [buttonLikes, headerLikes].lazy
+            .compactMap { $0 }
+            .first { $0.rangeOfCharacter(from: .decimalDigits) != nil }
+
+        let comments = panels.lazy.compactMap { panel -> String? in
+            guard let section = panel["engagementPanelSectionListRenderer"] as? [String: Any],
+                  section["panelIdentifier"] as? String == "engagement-panel-comments-section" else { return nil }
+            return text(dig(section, "header", "engagementPanelTitleHeaderRenderer", "contextualInfo"))
+        }.first
+
+        let stats = YouTubeVideoStats(views: views, likes: likes, comments: comments)
+        return stats.isEmpty ? nil : stats
+    }
+
+    /// The number written in `text` with any grouping ("23,612 views" is
+    /// 23612); nil when it has no digits ("No views").
+    private static func digits(_ text: String?) -> Int? {
+        guard let text else { return nil }
+        return Int(String(text.unicodeScalars.filter(CharacterSet.decimalDigits.contains).map(Character.init)))
+    }
+
+    /// "453M", "1.8B", "12K", the way YouTube writes counts.
+    /// Cut, not rounded, as YouTube does: 1,852,283,136 is "1.8B", not "1.9B";
+    /// one decimal only below 10 of a unit.
+    static func compactCount(_ value: Int) -> String {
+        let units: [(Int, String)] = [(1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K")]
+        guard let (size, suffix) = units.first(where: { value >= $0.0 }) else { return String(value) }
+        let whole = value / size
+        if whole >= 10 { return "\(whole)\(suffix)" }
+        let tenth = value % size / (size / 10)
+        return tenth == 0 ? "\(whole)\(suffix)" : "\(whole).\(tenth)\(suffix)"
     }
 
     /// The current layout (2024 on).
@@ -231,16 +319,14 @@ enum YouTubeRelated {
         }
     }
 
-    /// The tab playing `playingTitle`: the one whose title contains it (a tab
-    /// reads "(2) Title - YouTube"), else the only YouTube tab. Nil when it
-    /// can't be told which tab plays, so the panel keeps the lyrics.
+    /// The tab playing `playingTitle`: the YouTube tab whose title contains
+    /// it. Nil when none does, even with a single YouTube tab open: the song
+    /// may come from another tab (Spotify's web player, named after the
+    /// playlist rather than the song) while the video sits paused.
     static func playingTab(in tabs: [Tab], playingTitle: String) -> Tab? {
-        let videoTabs = tabs.filter { $0.videoID != nil }
         let wanted = normalized(playingTitle)
-        if !wanted.isEmpty, let match = videoTabs.first(where: { normalized($0.title).contains(wanted) }) {
-            return match
-        }
-        return videoTabs.count == 1 ? videoTabs.first : nil
+        guard !wanted.isEmpty else { return nil }
+        return tabs.first { $0.videoID != nil && normalized($0.title).contains(wanted) }
     }
 
     private static func normalized(_ value: String) -> String {

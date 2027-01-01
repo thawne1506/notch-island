@@ -5,6 +5,22 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+### Added
+- Up Next beside the lyrics: while Apple Music plays, the button in the lyrics panel's corner switches between the lyrics and the songs that play next, AutoPlay and shuffle included, with their covers. Click a song to play it now. Apps that don't tell macOS what plays next (Spotify, a browser) show only the lyrics, as before.
+
+### Changed
+- GitHub, ClickUp and Messenger notifications now show inside the closed notch instead of beside it, where they covered menu bar icons and the pet. The apps with something new sit as small stacked icons on the left, newest in front, and how many apps have news is on the right. While music plays, the newest app's icon sits on the album art and the number replaces the spectrum. Click the notch to open where the newest came from: its Home page, or the Messages tab.
+- With the notch open, a blue dot marks the Home and Messages tabs, and the GitHub and ClickUp page icons, while they have something new.
+- In Messages, the sender's picture shows beside the last message of each of their runs, as in Messenger, in group chats and one-to-one chats alike. In a group, each run is headed by the sender's name (before, most messages in a group had no name).
+- While a YouTube video plays in a browser, its views, likes and comments show between the two times under the progress bar.
+- The sound output button moved out of the row of music controls to its own line above them, under the progress bar, with the name of the device playing the sound beside its icon. Click it to pick another output, as before.
+
+### Fixed
+- Signing in to Spotify (Settings › Media, with Spotify as the music source) no longer fails with "Oops! Something went wrong".
+- With a YouTube tab left open, music from another tab (Spotify's web player, say) no longer shows that video's Up Next list and counts: the player follows what you played last.
+- A chat you read in the notch is marked as seen on Messenger, as in a browser, and its notification goes away. Chats are still never marked as seen while the notch is closed or shows another tab.
+- A chat that opened on only its last message or two stays loadable: Load Earlier Messages no longer gives up while the chat is still loading (it used to hide the button for good), and a chat stuck on those few messages is reloaded once.
+
 ## 3.1.11 (29-12-2026)
 
 ### Added

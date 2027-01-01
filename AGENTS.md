@@ -294,6 +294,7 @@ Most checks happen on the running app.
 | Arrange mode (reorder tabs and pages) | `components/Notch/NotchArrangeMode.swift`, `NotchSwipeNavigation.swift` |
 | Badges beside the closed notch, pixel pet | `components/Notch/NotchPetView.swift` |
 | Music: sources, lyrics, controls | `managers/MusicManager.swift`, `MediaControllers/`, `models/MusicControlButton.swift` |
+| Up Next queue (lyrics panel) | `managers/NowPlayingQueueManager.swift`; helper `mediaremote-adapter/queue/NotchIslandQueue.m`, built by `scripts/build-queue-helper.sh` into `DynamicIsland/MediaQueue/` (commit the `.so`; it runs inside `/usr/bin/perl`, since MediaRemote refuses our own process) |
 | GitHub (via the `gh` CLI, nothing stored) | `managers/GitHubPRManager.swift` |
 | ClickUp (personal API token in the Keychain) | `managers/ClickUpTaskManager.swift`, `managers/ClickUpOAuth.swift` |
 | AI usage (Claude, Codex, Copilot, Cursor…) | `managers/LLMUsage/`, `components/Notch/NotchLLMUsageView.swift` |
@@ -442,9 +443,12 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 - **ClickUp sign-in without a token (looked into 29-12-2026).** The web
   session's Bearer token works only on ClickUp's internal API
   (`frontdoor-prod-…`); `api.clickup.com/api/v2` answers 401 OAUTH_019. The
-  workable plan: after sign-in, the window creates (or regenerates) a
-  personal token named "Notch Island" on Settings › Apps, which now holds
-  several named tokens. Not built yet.
+  workable plan: after sign-in, the window creates a personal token named
+  after the Mac on Settings › Apps (never regenerates one: another Mac may
+  use it); ClickUp then makes the user confirm it's them. Built and then
+  dropped on 30-12-2026: the owner found it not worth it next to today's
+  flow (sign in, click Create token, the window picks the token up). Don't
+  offer it again unless asked.
 - **Keychain prompt on every new build or update**: the app has no Team ID,
   so the login keychain trusts each build by its cdhash and asks once per
   build. Only Developer ID signing (a paid Apple Developer account) ends it.
@@ -457,5 +461,15 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
   never with Home-style page swipes. Lists in the tab must claim scrolling
   (`vm.setScrollGestureSuppression` on hover, `.claimsHorizontalSwipe()`)
   so they don't trigger the notch's swipe gestures.
+- **Up Next for Spotify (tried 01-01-2027, dropped for now).** Spotify's
+  app and web player publish no queue to MediaRemote (only the playing
+  song). `api.spotify.com/v1/me/player/queue` with the web-player token from
+  the Canvas sign-in (`sp_dc`) answers 429 "API rate limit exceeded" from
+  the first call. What would work: official OAuth with the user's own
+  Spotify developer app (`SpotifyOAuthService`, scope
+  `user-read-playback-state`); Spotify limits such apps to allow-listed
+  users. Dia runs no AppleScript JavaScript without a launch flag, so the
+  web page can't be read either. The sign-in window failed with "Oops!"
+  while it claimed to be Chrome from WebKit; it now sends Safari's user agent.
 - Ideas raised, not built: a GitHub Actions release workflow (macOS runners
   are free for public repos), a beta channel in the feed, trackpad-edge gestures.

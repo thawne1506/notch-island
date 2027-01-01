@@ -69,3 +69,53 @@ final class CrashReportsTests: XCTestCase {
         XCTAssertNil(CrashReports.latest(in: ["Safari-2026-12-24-000000.ips"]))
     }
 }
+
+/// What the closed notch shows for unseen GitHub and ClickUp news.
+final class NotchNotificationSummaryTests: XCTestCase {
+    private func source(_ id: String, _ count: Int, minutesAgo: Double) -> NotchNotificationSource {
+        NotchNotificationSource(id: id, imageName: id, count: count,
+                                newest: Date(timeIntervalSince1970: 1_000_000 - minutesAgo * 60))
+    }
+
+    func testNothingUnseenShowsNothing() {
+        XCTAssertNil(NotchNotificationSummary([]))
+        XCTAssertNil(NotchNotificationSummary([source("github", 0, minutesAgo: 1)]))
+    }
+
+    func testNewestSourceComesFirstAndCountsAddUp() {
+        let summary = NotchNotificationSummary([
+            source("github", 2, minutesAgo: 30),
+            source("clickup", 3, minutesAgo: 5),
+        ])
+        XCTAssertEqual(summary?.newest.id, "clickup")
+        XCTAssertEqual(summary?.sources.map(\.id), ["clickup", "github"])
+        XCTAssertEqual(summary?.total, 5)
+        // The notch counts apps with news, not items.
+        XCTAssertEqual(summary?.countText, "2")
+        XCTAssertEqual(summary?.hiddenSourceCount, 0)
+    }
+
+    func testSourcesBeyondTwoAreCountedInAPlus() {
+        let summary = NotchNotificationSummary([
+            source("a", 1, minutesAgo: 1),
+            source("b", 1, minutesAgo: 2),
+            source("c", 1, minutesAgo: 3),
+            source("d", 1, minutesAgo: 4),
+        ])
+        XCTAssertEqual(summary?.stackedIcons.map(\.id), ["a", "b"])
+        XCTAssertEqual(summary?.hiddenSourceCount, 2)
+    }
+
+    func testManyItemsFromOneAppCountAsOne() {
+        let summary = NotchNotificationSummary([source("github", 120, minutesAgo: 1)])
+        XCTAssertEqual(summary?.countText, "1")
+        XCTAssertTrue(summary?.contains(any: ["github", "clickup"]) == true)
+        XCTAssertFalse(summary?.contains(any: ["messages"]) == true)
+    }
+
+    func testTheIdChangesWithTheCounts() {
+        let before = NotchNotificationSummary([source("github", 1, minutesAgo: 1)])
+        let after = NotchNotificationSummary([source("github", 2, minutesAgo: 1)])
+        XCTAssertNotEqual(before?.id, after?.id)
+    }
+}

@@ -75,6 +75,10 @@ struct ContentView: View {
     @ObservedObject var localSendService = LocalSendService.shared
     @State private var downloadManager = DownloadManager.shared
     @ObservedObject var shelfState = ShelfStateViewModel.shared
+    // Their unseen counts show inside the closed notch.
+    @ObservedObject private var githubPRs = GitHubPRManager.shared
+    @ObservedObject private var clickupTasks = ClickUpTaskManager.shared
+    @ObservedObject private var messenger = MessagesManager.shared
     
     @Default(.tabBarPosition) var tabBarPosition
     @Default(.enableStatsFeature) var enableStatsFeature
@@ -841,7 +845,7 @@ struct ContentView: View {
                         if vm.notchState == .closed && Defaults[.enableHaptics] {
                             triggerHapticIfAllowed()
                         }
-                        openNotch()
+                        if !openNewsIfShowing() { openNotch() }
                     }
                     .conditionalModifier(Defaults[.enableGestures]) { view in
                         view
@@ -1353,6 +1357,8 @@ struct ContentView: View {
                               return false
                           case .shelf:
                               return false
+                          case .notifications:
+                              return false
                           }
                       }()
                       let canShowMusicDuringExpansion = !isCurrentScreenExpansionVisible
@@ -1408,6 +1414,9 @@ struct ContentView: View {
                           DoNotDisturbLiveActivity()
                     } else if (!isCurrentScreenExpansionVisible || currentScreenExpansionType == .privacy) && vm.notchState == .closed && privacyManager.hasAnyIndicator && (Defaults[.enableCameraDetection] || Defaults[.enableMicrophoneDetection]) && !vm.hideOnClosed {
                         PrivacyLiveActivity()
+                      } else if !isCurrentScreenExpansionVisible && vm.notchState == .closed && !vm.hideOnClosed && !lockScreenManager.isLocked, let summary = closedNotificationSummary {
+                          NotchNotificationsLiveActivity(summary: summary)
+                              .transition(.opacity.animation(.smooth(duration: 0.25)))
                       } else if let extensionPayload = extensionStandalonePayload {
                           let layout = extensionStandaloneLayout(
                               for: extensionPayload,
@@ -1868,6 +1877,11 @@ struct ContentView: View {
             return .extensionPayload(extensionPayload)
         }
 
+        // Unseen GitHub and ClickUp news, above the shelf's file count.
+        if let summary = closedNotificationSummary {
+            return .notifications(summary)
+        }
+
         // Shelf: show file count as lowest-priority secondary
         if !shelfState.isEmpty && !lockScreenManager.isLocked && !enableMinimalisticUI {
             return .shelf(count: shelfState.items.count)
@@ -1894,6 +1908,8 @@ struct ContentView: View {
             let maxWidth = baseWidth + centerBaseWidth * 0.6
             return ExtensionLayoutMetrics.trailingWidth(for: payload, baseWidth: baseWidth, maxWidth: maxWidth)
         case .shelf:
+            return baseWidth
+        case .notifications(let summary):
             return baseWidth
         }
     }
@@ -2001,6 +2017,8 @@ struct ContentView: View {
                     Image(systemName: "tray.and.arrow.down.fill")
                         .font(.system(size: badgeSize * 0.50, weight: .semibold))
                         .foregroundStyle(.white)
+                case .notifications(let summary):
+                    NotchNotificationIcon(source: summary.newest, size: badgeSize)
                 }
             }
             .frame(width: badgeSize, height: badgeSize)
@@ -2067,6 +2085,8 @@ struct ContentView: View {
                 .contentTransition(.numericText(countsDown: false))
                 .animation(.smooth(duration: 0.3), value: count)
                 .frame(alignment: .center)
+        case .notifications(let summary):
+            NotchNotificationTotal(summary: summary)
         case .none:
             spectrumView(
                 forceSpectrum: false,
@@ -2417,7 +2437,28 @@ struct ContentView: View {
         }
     }
 
+    /// Unseen GitHub and ClickUp news for the closed notch. `githubPRs` and
+    /// `clickupTasks` are observed, so the notch redraws as their counts change.
+    private var closedNotificationSummary: NotchNotificationSummary? {
+        guard !lockScreenManager.isLocked else { return nil }
+        return NotchNotificationSummary.current()
+    }
+
     // MARK: - Private Methods
+    /// A click on the closed notch while it shows news opens where the
+    /// newest came from: its Home page, or the Messages tab. False when no
+    /// news shows, for the usual opening.
+    private func openNewsIfShowing() -> Bool {
+        guard vm.notchState == .closed, !vm.hideOnClosed, let summary = closedNotificationSummary else { return false }
+        if summary.newest.id == NotchNotificationSource.messagesID {
+            openNotch(target: .messages)
+        } else {
+            vm.requestedHomePage = summary.newest.id
+            openNotch(target: .home)
+        }
+        return true
+    }
+
     private func openNotch(target: NotchViews? = nil) {
         vm.open(target: target)
     }
@@ -2599,7 +2640,7 @@ struct ContentView: View {
                 if Defaults[.enableHaptics] {
                     self.triggerHapticIfAllowed()
                 }
-                self.openNotch()
+                if !self.openNewsIfShowing() { self.openNotch() }
             }
         }
 
@@ -3423,6 +3464,7 @@ private enum MusicSecondaryLiveActivity: Equatable {
     case capsLock(showLabel: Bool)
     case extensionPayload(ExtensionLiveActivityPayload)
     case shelf(count: Int)
+    case notifications(NotchNotificationSummary)
 
     var id: String {
         switch self {
@@ -3440,6 +3482,8 @@ private enum MusicSecondaryLiveActivity: Equatable {
             return "extension-\(payload.id)"
         case .shelf(let count):
             return "shelf-\(count)"
+        case .notifications(let summary):
+            return summary.id
         }
     }
 }

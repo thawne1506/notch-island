@@ -28,9 +28,12 @@ final class YouTubeRelatedManager: ObservableObject {
     @Published private(set) var state: State = .inactive
     /// The video the playing tab shows.
     @Published private(set) var currentVideoID: String?
+    /// The playing video's views, likes and comments, shown between the
+    /// progress bar's times.
+    @Published private(set) var stats: YouTubeVideoStats?
 
     private var browserBundleIdentifier: String?
-    private var cache: [String: [YouTubeRelatedVideo]] = [:]
+    private var cache: [String: (videos: [YouTubeRelatedVideo], stats: YouTubeVideoStats?)] = [:]
     private var cacheOrder: [String] = []
     private static let cacheLimit = 12
 
@@ -87,16 +90,19 @@ final class YouTubeRelatedManager: ObservableObject {
         currentVideoID = videoID
 
         if let cached = cache[videoID] {
-            state = .loaded(cached)
+            stats = cached.stats
+            state = .loaded(cached.videos)
             return
         }
 
         state = .loading
-        let videos = await fetchRelated(videoID)
+        stats = nil
+        let reply = await fetchNext(videoID)
         // Another video may have taken over while this one loaded.
         guard currentVideoID == videoID, !Task.isCancelled else { return }
-        if let videos, !videos.isEmpty {
-            remember(videos, for: videoID)
+        stats = reply?.stats
+        if let videos = reply?.videos, !videos.isEmpty {
+            remember(videos, stats: reply?.stats, for: videoID)
             state = .loaded(videos)
         } else {
             state = .failed
@@ -106,6 +112,7 @@ final class YouTubeRelatedManager: ObservableObject {
     private func deactivate() {
         state = .inactive
         currentVideoID = nil
+        stats = nil
         browserBundleIdentifier = nil
     }
 
@@ -129,8 +136,9 @@ final class YouTubeRelatedManager: ObservableObject {
 
     // MARK: Network
 
-    /// YouTube's web client endpoint for the watch page's next videos.
-    private func fetchRelated(_ videoID: String) async -> [YouTubeRelatedVideo]? {
+    /// YouTube's web client endpoint for the watch page's next videos; the
+    /// same reply carries the video's own counts.
+    private func fetchNext(_ videoID: String) async -> (videos: [YouTubeRelatedVideo], stats: YouTubeVideoStats?)? {
         guard YouTubeRelated.isVideoID(videoID),
               let url = URL(string: "https://www.youtube.com/youtubei/v1/next?prettyPrint=false") else { return nil }
 
@@ -154,11 +162,11 @@ final class YouTubeRelatedManager: ObservableObject {
 
         guard let (data, response) = try? await session.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return YouTubeRelated.relatedVideos(from: data)
+        return (YouTubeRelated.relatedVideos(from: data), YouTubeRelated.videoStats(from: data))
     }
 
-    private func remember(_ videos: [YouTubeRelatedVideo], for videoID: String) {
-        cache[videoID] = videos
+    private func remember(_ videos: [YouTubeRelatedVideo], stats: YouTubeVideoStats?, for videoID: String) {
+        cache[videoID] = (videos, stats)
         cacheOrder.removeAll { $0 == videoID }
         cacheOrder.append(videoID)
         while cacheOrder.count > Self.cacheLimit {

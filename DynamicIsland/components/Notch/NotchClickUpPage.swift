@@ -933,33 +933,3 @@ extension Color {
         )
     }
 }
-
-// MARK: - Closed notch badge
-
-/// Beside the closed notch while others have updated the user's tasks: the
-/// ClickUp mark and how many tasks have news. Opening the page clears it.
-struct ClickUpNotchBadge: View {
-    @ObservedObject private var clickup = ClickUpTaskManager.shared
-
-    var body: some View {
-        let count = clickup.unseenCount
-        HStack(spacing: 4) {
-            Image("ClickUp")
-                .renderingMode(.template)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 11, height: 11)
-            Text("\(count)")
-                .font(.system(size: 11, weight: .semibold))
-                .monospacedDigit()
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 7)
-        .frame(height: 18)
-        .background(Capsule().fill(Color.accentColor))
-        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
-        .contentTransition(.numericText())
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: count)
-        .accessibilityLabel(Text("\(count) ClickUp tasks with updates"))
-    }
-}

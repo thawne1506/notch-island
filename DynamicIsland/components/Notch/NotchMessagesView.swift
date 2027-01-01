@@ -105,6 +105,10 @@ struct NotchMessagesView: View {
 
             if let chat = selectedChat {
                 MessengerChatDetail(chat: chat, manager: manager)
+                    // The chat on screen is the one Facebook marks as seen.
+                    .onAppear { manager.setReading(vm.notchState == .open) }
+                    .onDisappear { manager.setReading(false) }
+                    .onChange(of: vm.notchState) { _, state in manager.setReading(state == .open) }
             } else {
                 Text("Choose a chat to read and reply.")
                     .font(.caption)
@@ -355,14 +359,18 @@ private struct MessengerChatDetail: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             let keys = MessengerThread.stableKeys(for: manager.messages)
+            let avatars = MessengerThread.avatarSlots(for: manager.messages, chatAvatar: chat.avatar)
             ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(spacing: 3) {
                         earlierMessagesButton(keepingInView: keys.first)
-                        ForEach(Array(zip(keys, manager.messages)), id: \.0) { key, message in
+                        ForEach(Array(zip(keys, manager.messages).enumerated()), id: \.element.0) { index, pair in
+                            let (key, message) = pair
                             MessengerBubble(
                                 message: message,
-                                showsSender: isGroup,
+                                // Named once, above the first message of each run.
+                                showsSender: isGroup && (index == 0 || avatars[index - 1] != .gap),
+                                avatar: avatars[index],
                                 pictures: message.media.compactMap { manager.media[$0] },
                                 manager: manager
                             )
@@ -467,6 +475,7 @@ private struct MessengerChatDetail: View {
 private struct MessengerBubble: View {
     let message: MessengerMessage
     let showsSender: Bool
+    let avatar: MessengerAvatarSlot
     /// The message's pictures that have arrived from the page so far.
     let pictures: [MessengerMedia]
     @ObservedObject var manager: MessagesManager
@@ -480,7 +489,10 @@ private struct MessengerBubble: View {
                 Spacer(minLength: 36)
                 actions
             }
-            content
+            HStack(alignment: .bottom, spacing: 6) {
+                senderPicture
+                content
+            }
             if !message.mine {
                 actions
                 Spacer(minLength: 36)
@@ -489,6 +501,38 @@ private struct MessengerBubble: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
     }
+
+    /// Left of someone else's message: their picture beside the last of a
+    /// run, room for it beside the others.
+    @ViewBuilder
+    private var senderPicture: some View {
+        switch avatar {
+        case .none:
+            EmptyView()
+        case .gap:
+            Color.clear.frame(width: Self.pictureSize, height: 1)
+        case .picture(let url):
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill()
+                } else {
+                    Circle()
+                        .fill(Color.gray.gradient)
+                        .overlay(
+                            Text(MessengerChat.initials(of: message.sender))
+                                .font(.system(size: Self.pictureSize * 0.4, weight: .semibold))
+                                .foregroundStyle(.white)
+                        )
+                }
+            }
+            .frame(width: Self.pictureSize, height: Self.pictureSize)
+            .clipShape(Circle())
+            .padding(.bottom, message.reactions == nil ? 0 : 9)
+            .help(message.sender)
+        }
+    }
+
+    private static let pictureSize: CGFloat = 22
 
     /// React, reply and more, beside the message while the pointer is on
     /// it, as in Messenger; it stays while one of them is open.

@@ -250,6 +250,8 @@ struct NotchPageDots: View {
     var isArranging = false
     var reorder: ([String]) -> Void = { _ in }
     var finishArranging: () -> Void = {}
+    /// Pages that get a dot for news (GitHub, ClickUp).
+    var newsPages: Set<String> = []
     @StateObject private var drag = NotchArrangeDrag()
 
     var body: some View {
@@ -266,6 +268,11 @@ struct NotchPageDots: View {
                     page.icon.image(size: index == selection ? 12 : 10)
                         .foregroundStyle(Color.white.opacity(index == selection || isArranging ? 0.95 : 0.35))
                         .frame(width: 15, height: 15)
+                        .overlay(alignment: .topTrailing) {
+                            if newsPages.contains(page.id) {
+                                NotchNewsDot([page.id], size: 5).offset(x: 1, y: -1)
+                            }
+                        }
                         .padding(1)
                         .contentShape(Rectangle())
                 }

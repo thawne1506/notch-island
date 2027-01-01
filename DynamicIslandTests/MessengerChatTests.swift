@@ -190,6 +190,52 @@ final class MessengerChatTests: XCTestCase {
         XCTAssertEqual(texts(history), ["1", "2", "3", "4", "5", "6", "7", "8", "9"])
     }
 
+    func testDecodesTheSendersPictureOnlyFromFacebook() throws {
+        let json = """
+        {"id":"1","messages":[
+          {"id":0,"text":"a","mine":false,"sender":"Test Subject 1","attachment":false,"avatar":"https://scontent.xx.fbcdn.net/p.jpg"},
+          {"id":1,"text":"b","mine":false,"sender":"Test Subject 1","attachment":false,"avatar":"https://evil.example/p.jpg"}
+        ]}
+        """
+        let thread = try XCTUnwrap(MessengerThread.decode(fromJSON: json))
+        XCTAssertEqual(thread.messages[0].avatar?.host(), "scontent.xx.fbcdn.net")
+        XCTAssertNil(thread.messages[1].avatar)
+    }
+
+    func testPutsTheSendersPictureBesideTheLastMessageOfEachRun() {
+        let one = URL(string: "https://scontent.xx.fbcdn.net/1.jpg")!
+        let two = URL(string: "https://scontent.xx.fbcdn.net/2.jpg")!
+        let chat = URL(string: "https://scontent.xx.fbcdn.net/chat.jpg")!
+        func m(_ sender: String, mine: Bool = false, avatar: URL? = nil) -> MessengerMessage {
+            MessengerMessage(id: 0, text: "x", mine: mine, sender: sender, attachment: false, avatar: avatar)
+        }
+        // A group: each run ends with its sender's picture, taken from
+        // another run when the page showed none there.
+        let group = [m("Test Subject 1"), m("Test Subject 1", avatar: one), m("Test Subject 2", avatar: two),
+                     m("", mine: true), m("Test Subject 1"), m("Test Subject 3")]
+        XCTAssertEqual(MessengerThread.avatarSlots(for: group, chatAvatar: chat),
+                       [.gap, .picture(one), .picture(two), .none, .picture(one), .picture(nil)])
+        // The page named no senders: its own pictures still close each run.
+        let unnamed = [m(""), m("", avatar: one), m(""), m("", avatar: two), m("")]
+        XCTAssertEqual(MessengerThread.avatarSlots(for: unnamed, chatAvatar: nil),
+                       [.gap, .picture(one), .gap, .picture(two), .picture(two)])
+        // One other person: the chat's picture stands in.
+        let pair = [m("Test Subject 1"), m("Test Subject 1"), m("", mine: true)]
+        XCTAssertEqual(MessengerThread.avatarSlots(for: pair, chatAvatar: chat), [.gap, .picture(chat), .none])
+    }
+
+    func testTellsWhenOlderMessagesArrived() {
+        // The page opens a chat on its last two messages, then brings the rest.
+        let opened = MessengerThread.merging(stretch(["7", "8"]), into: [])
+        let filled = MessengerThread.merging(stretch(["3", "4", "5", "6", "7", "8"]), into: opened)
+        XCTAssertEqual(texts(filled), ["3", "4", "5", "6", "7", "8"])
+        XCTAssertTrue(MessengerThread.gainedEarlier(filled, than: opened))
+        // A new message at the end is not an earlier one.
+        let newer = MessengerThread.merging(stretch(["7", "8", "9"]), into: opened)
+        XCTAssertFalse(MessengerThread.gainedEarlier(newer, than: opened))
+        XCTAssertFalse(MessengerThread.gainedEarlier(opened, than: opened))
+    }
+
     func testAStretchReplacesWhatItOverlaps() {
         let history = MessengerThread.merging(stretch(["1", "2", "3", "4", "5"]), into: [])
         // "3" was removed, and "2" got a reaction.

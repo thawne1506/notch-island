@@ -782,35 +782,3 @@ private struct GitHubNotificationRow: View {
         return formatter
     }()
 }
-
-// MARK: - Closed notch badge
-
-/// Beside the closed notch while a pull request has unseen news: the pull
-/// request symbol and how many have news. Opening the GitHub page clears it.
-struct GitHubNotchBadge: View {
-    @ObservedObject private var github = GitHubPRManager.shared
-
-    var body: some View {
-        let count = github.unseenCount
-        HStack(spacing: 4) {
-            Image("Github")
-                .renderingMode(.template)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 11, height: 11)
-            Text("\(count)")
-                .font(.system(size: 11, weight: .semibold))
-                .monospacedDigit()
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 7)
-        .frame(height: 18)
-        .background(Capsule().fill(Color.accentColor))
-        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
-        .opacity(count > 0 ? 1 : 0)
-        .scaleEffect(count > 0 ? 1 : 0.6)
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: count)
-        .contentTransition(.numericText())
-        .accessibilityLabel(Text("\(count) new GitHub notifications"))
-    }
-}

@@ -29,9 +29,12 @@ private enum SpotifyLoginConstants {
     )!
     static let cookieDomainSuffix = "spotify.com"
     static let cookieName = "sp_dc"
+    /// Safari's own, since the page runs in WebKit: claiming to be Chrome
+    /// from a WebKit engine trips Spotify's bot checks, and sign-in then
+    /// fails with "Oops! Something went wrong".
     static let userAgent =
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-        + "(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+        + "(KHTML, like Gecko) Version/26.0 Safari/605.1.15"
     static let blockedOAuthHostSuffixes = ["accounts.google.com", "accounts.youtube.com"]
     static let googleSignInRedirectURL = URL(string: "https://accounts.spotify.com/en/login")!
 }

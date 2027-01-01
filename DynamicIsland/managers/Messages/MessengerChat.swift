@@ -18,7 +18,9 @@ struct MessengerChat: Identifiable, Equatable, Decodable {
         URL(string: "https://www.facebook.com/messages/\(e2ee ? "e2ee/" : "")t/\(id)/")!
     }
 
-    var initials: String {
+    var initials: String { Self.initials(of: name) }
+
+    static func initials(of name: String) -> String {
         let words = name.split(separator: " ").prefix(2)
         return words.compactMap(\.first).map(String.init).joined().uppercased()
     }
@@ -93,6 +95,9 @@ struct MessengerMessage: Identifiable, Equatable, Decodable {
     let reply: Reply?
     /// The reactions under it, if any.
     let reactions: Reactions?
+    /// The sender's picture, when the page shows it beside this message
+    /// (the last of each run); only on Facebook's servers.
+    let avatar: URL?
 
     struct Reactions: Equatable, Decodable {
         /// The different emoji given, at most three.
@@ -110,11 +115,11 @@ struct MessengerMessage: Identifiable, Equatable, Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, text, mine, sender, attachment, media, ref, reply, reactions
+        case id, text, mine, sender, attachment, media, ref, reply, reactions, avatar
     }
 
     init(id: Int, text: String, mine: Bool, sender: String, attachment: Bool, media: [String] = [],
-         ref: String = "", reply: Reply? = nil, reactions: Reactions? = nil) {
+         ref: String = "", reply: Reply? = nil, reactions: Reactions? = nil, avatar: URL? = nil) {
         self.id = id
         self.text = text
         self.mine = mine
@@ -124,6 +129,7 @@ struct MessengerMessage: Identifiable, Equatable, Decodable {
         self.ref = ref
         self.reply = reply
         self.reactions = reactions
+        self.avatar = avatar
     }
 
     init(from decoder: Decoder) throws {
@@ -137,6 +143,7 @@ struct MessengerMessage: Identifiable, Equatable, Decodable {
         ref = (try? c.decode(String.self, forKey: .ref)) ?? ""
         reply = try? c.decode(Reply.self, forKey: .reply)
         reactions = (try? c.decode(Reactions.self, forKey: .reactions)).flatMap { $0.emoji.isEmpty ? nil : $0 }
+        avatar = (try? c.decode(String.self, forKey: .avatar)).flatMap(URL.init(string:)).flatMap { MessengerMedia.isFacebookCDN($0) ? $0 : nil }
     }
 }
 
@@ -156,12 +163,17 @@ struct MessengerMedia: Equatable {
         if let base64 = object["data"] as? String, let data = Data(base64Encoded: base64), !data.isEmpty {
             return MessengerMedia(key: key, data: data, url: nil)
         }
-        if let string = object["url"] as? String, let url = URL(string: string), url.scheme == "https",
-           let host = url.host()?.lowercased(), host == "fbcdn.net" || host.hasSuffix(".fbcdn.net") {
+        if let string = object["url"] as? String, let url = URL(string: string), isFacebookCDN(url) {
             return MessengerMedia(key: key, data: nil, url: url,
                                   columns: frameCount(object["columns"]), rows: frameCount(object["rows"]))
         }
         return nil
+    }
+
+    /// Pictures are loaded only from Facebook's own servers.
+    static func isFacebookCDN(_ url: URL) -> Bool {
+        guard url.scheme == "https", let host = url.host()?.lowercased() else { return false }
+        return host == "fbcdn.net" || host.hasSuffix(".fbcdn.net")
     }
 
     /// A sheet has at most a few dozen frames a side; anything else is 1.
@@ -272,6 +284,29 @@ extension MessengerThread {
     /// A key per message that stays the same when older messages load above
     /// it (its place in the page doesn't): the page's label, or its content
     /// without one, and how many messages after it share that.
+    /// What sits left of each message, as in Messenger: the sender's
+    /// picture beside the last message of each run of theirs (the page
+    /// shows one there), and the same
+    /// width left empty beside the others, so their bubbles line up. The
+    /// page shows a picture only beside some messages; a run without one
+    /// takes one seen for the same sender, and in a chat with one other
+    /// person, the chat's own.
+    static func avatarSlots(for messages: [MessengerMessage], chatAvatar: URL?) -> [MessengerAvatarSlot] {
+        var known: [String: URL] = [:]
+        for m in messages where !m.mine { if let url = m.avatar { known[m.sender] = url } }
+        let isGroup = Set(messages.filter { !$0.mine && !$0.sender.isEmpty }.map(\.sender)).count > 1
+        return messages.indices.map { i in
+            let m = messages[i]
+            guard !m.mine else { return .none }
+            let next = messages.indices.contains(i + 1) ? messages[i + 1] : nil
+            // The page's own picture closes a run, even where it named no
+            // sender; otherwise the run ends where the sender changes.
+            let closesRun = m.avatar != nil || next == nil || next!.mine || next!.sender != m.sender
+            guard closesRun else { return .gap }
+            return .picture(m.avatar ?? known[m.sender] ?? (isGroup ? nil : chatAvatar))
+        }
+    }
+
     static func stableKeys(for messages: [MessengerMessage]) -> [String] {
         var seen: [String: Int] = [:]
         return messages.reversed().map { message in
@@ -315,11 +350,19 @@ extension MessengerThread {
         return renumbered(Array(joined.suffix(historyLimit)))
     }
 
+    /// Whether `merged` starts with messages older than anything in
+    /// `history`: the page brought earlier ones.
+    static func gainedEarlier(_ merged: [MessengerMessage], than history: [MessengerMessage]) -> Bool {
+        guard let oldest = history.first?.identity else { return !merged.isEmpty }
+        guard let at = merged.firstIndex(where: { $0.identity == oldest }) else { return false }
+        return at > 0
+    }
+
     private static func renumbered(_ messages: [MessengerMessage]) -> [MessengerMessage] {
         messages.enumerated().map { index, m in
             m.id == index ? m : MessengerMessage(id: index, text: m.text, mine: m.mine, sender: m.sender,
                                                  attachment: m.attachment, media: m.media, ref: m.ref,
-                                                 reply: m.reply, reactions: m.reactions)
+                                                 reply: m.reply, reactions: m.reactions, avatar: m.avatar)
         }
     }
 }
@@ -333,7 +376,7 @@ extension MessengerMessage {
 
     func replacingReply(_ reply: Reply?) -> MessengerMessage {
         MessengerMessage(id: id, text: text, mine: mine, sender: sender, attachment: attachment,
-                         media: media, ref: ref, reply: reply, reactions: reactions)
+                         media: media, ref: ref, reply: reply, reactions: reactions, avatar: avatar)
     }
 }
 
@@ -385,4 +428,14 @@ struct MessengerQuoteStore: Codable, Equatable {
     }
 
     var count: Int { entries.count }
+}
+
+/// What the chat shows left of a message.
+enum MessengerAvatarSlot: Equatable {
+    /// The user's own message: nothing.
+    case none
+    /// Inside a run: room the size of a picture.
+    case gap
+    /// The last message of a run: the sender's picture, or their initials.
+    case picture(URL?)
 }

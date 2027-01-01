@@ -104,6 +104,15 @@ struct TabSelectionView: View {
     @State private var requestedSwipeStep: Int?
     
     /// The tabs in the order they were arranged in.
+    /// Whose news a tab's dot shows: Home holds the GitHub and ClickUp pages.
+    private static func newsSources(for view: NotchViews) -> Set<String>? {
+        switch view {
+        case .home: return ["github", "clickup"]
+        case .messages: return [NotchNotificationSource.messagesID]
+        default: return nil
+        }
+    }
+
     private var tabs: [TabModel] {
         notchArranged(builtInTabs, order: liveTabOrder ?? tabOrder, id: \.id)
     }
@@ -172,8 +181,10 @@ struct TabSelectionView: View {
             // Clipping a column to a capsule would cut the first and last icon,
             // so the shape stays with the row it was drawn for.
             // Not while arranging: the outlines and the lifted tab reach past it.
+            // A little wider than the row, so the last tab's news dot isn't
+            // cut by the capsule's round end.
             tabStack(vertical: false)
-                .clipShape(vm.isArrangingLayout ? AnyShape(Rectangle().inset(by: -20)) : AnyShape(Capsule()))
+                .clipShape(vm.isArrangingLayout ? AnyShape(Rectangle().inset(by: -20)) : AnyShape(Capsule().inset(by: -5)))
         }
     }
 
@@ -194,6 +205,14 @@ struct TabSelectionView: View {
                     select(tab)
                 }
                 .frame(width: vertical ? 30 : nil, height: 26)
+                .overlay(alignment: .topTrailing) {
+                    // News waiting on one of the tab's pages. Set inside the
+                    // tab's own frame: on a tall icon (Messages) the icon's
+                    // corner reached past the header's top and cut the dot.
+                    if let news = Self.newsSources(for: tab.view) {
+                        NotchNewsDot(news).offset(x: 1, y: 3)
+                    }
+                }
                 .foregroundStyle(isSelected ? activeAccent : .gray)
                 .background {
                     if isSelected {

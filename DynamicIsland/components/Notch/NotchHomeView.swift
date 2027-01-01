@@ -242,6 +242,7 @@ struct LyricsSidePanelView: View {
     @Default(.pinLyricsWhenClosed) private var pinLyricsWhenClosed
     @Default(.showYouTubeRelatedVideos) private var showYouTubeRelatedVideos
     @ObservedObject private var youTubeRelated = YouTubeRelatedManager.shared
+    @ObservedObject private var queue = NowPlayingQueueManager.shared
     @State private var suppressionToken = UUID()
     @State private var isSuppressing = false
     private var artistLineColor: Color {
@@ -294,12 +295,17 @@ struct LyricsSidePanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text(showsYouTubeRelated ? "Up Next" : "Lyrics")
+                Text(showsYouTubeRelated || showsQueue ? "Up Next" : "Lyrics")
                     .font(.headline)
                     .foregroundStyle(artistLineColor)
                 Spacer()
                 if !showsYouTubeRelated {
-                    pinButton
+                    if !showsQueue {
+                        pinButton
+                    }
+                    if queue.hasSomethingToShow {
+                        queueToggle
+                    }
                 }
             }
             .padding(.horizontal, 12)
@@ -308,6 +314,10 @@ struct LyricsSidePanelView: View {
 
             if showsYouTubeRelated {
                 YouTubeRelatedListView(manager: youTubeRelated, accent: artistLineColor)
+            } else if showsQueue {
+                NowPlayingQueueListView(manager: queue, accent: artistLineColor) {
+                    MusicManager.shared.songTitle
+                }
             } else {
                 SyncedLyricsList(musicManager: musicManager, style: lyricsStyle)
             }
@@ -319,6 +329,11 @@ struct LyricsSidePanelView: View {
                 bundleIdentifier: musicManager.bundleIdentifier,
                 title: musicManager.songTitle
             )
+        }
+        // What plays next, for the Up Next button; read again on every song
+        // change, and only while the panel shows.
+        .task(id: musicManager.songTitle) {
+            await queue.refresh(playingTitle: musicManager.songTitle)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(panelBackground)
@@ -336,6 +351,30 @@ struct LyricsSidePanelView: View {
     /// Suggestions replace the lyrics while a YouTube video plays in a browser.
     private var showsYouTubeRelated: Bool {
         showYouTubeRelatedVideos && youTubeRelated.isActive
+    }
+
+    /// The queue replaces the lyrics while its button is on.
+    private var showsQueue: Bool {
+        !showsYouTubeRelated && queue.showsQueue && queue.hasSomethingToShow
+    }
+
+    /// Switches between the lyrics and what plays next, like the two buttons
+    /// in the corner of Apple Music's lyrics view.
+    private var queueToggle: some View {
+        Button {
+            withAnimation(.smooth(duration: 0.25)) {
+                queue.showsQueue.toggle()
+            }
+        } label: {
+            Image(systemName: showsQueue ? "quote.bubble" : "list.bullet")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.7))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(showsQueue ? "Show lyrics" : "Show what plays next")
+        .accessibilityLabel(showsQueue ? "Show lyrics" : "Show Up Next")
     }
 
     private var youTubeRelatedKey: String {
@@ -528,6 +567,7 @@ struct MusicControlsView: View {
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     @ObservedObject private var audioQuality = AudioQualityMonitor.shared
     @ObservedObject private var sleepTimer = SleepTimerManager.shared
+    @ObservedObject private var youTubeRelated = YouTubeRelatedManager.shared
     @State private var sliderValue: Double = MusicManager.shared.estimatedPlaybackPosition()
     @State private var dragging: Bool = false
     @State private var lastDragged: Date = .distantPast
@@ -545,8 +585,21 @@ struct MusicControlsView: View {
         VStack(alignment: .leading) {
             songInfoAndSlider
             // The slack goes between the slider and the controls, keeping the
-            // controls at the bottom as before.
+            // controls at the bottom as before. The sound output, with its
+            // device's name, sits in the middle of it.
             Spacer(minLength: 0)
+            if showsOutputUnderSlider && !shouldShowControlHUDRow {
+                // Lined up with the title and the time labels above it (their
+                // 5pt inset, less the button's own 6pt of hover padding).
+                MediaOutputPickerButton(showsName: true)
+                    .padding(.leading, -1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Midway between the times and the controls to the eye:
+                    // the control glyphs sit lower in their rows than the
+                    // times do in theirs. An offset, so nothing else moves.
+                    .offset(y: 5)
+                Spacer(minLength: 0)
+            }
             if shouldShowControlHUDRow {
                 controlHUDRow
             } else {
@@ -623,6 +676,11 @@ struct MusicControlsView: View {
         }
     }
 
+    /// The playing YouTube video's counts, once its Up Next list has loaded.
+    private var youTubeStats: YouTubeVideoStats? {
+        youTubeRelated.isActive ? youTubeRelated.stats : nil
+    }
+
     /// Whether the progress timeline should be paused (no ticks).
     private var isProgressTimelinePaused: Bool {
         !musicManager.isPlaying || musicManager.isLiveStream || musicManager.playbackRate <= 0
@@ -641,11 +699,13 @@ struct MusicControlsView: View {
                 elapsedTime: musicManager.elapsedTime,
                 playbackRate: musicManager.playbackRate,
                 isPlaying: musicManager.isPlaying,
-                isLiveStream: musicManager.isLiveStream
-            ) { newValue in
-                guard !musicManager.isLiveStream else { return }
-                MusicManager.shared.seek(to: newValue)
-            }
+                isLiveStream: musicManager.isLiveStream,
+                onValueChange: { newValue in
+                    guard !musicManager.isLiveStream else { return }
+                    MusicManager.shared.seek(to: newValue)
+                },
+                centerAccessory: youTubeStats.map { AnyView(PlayingVideoStats(stats: $0)) }
+            )
             .padding(.top, 5)
             .frame(height: 36)
         }
@@ -818,13 +878,24 @@ struct MusicControlsView: View {
         }
     }
 
-    private var displayedSlots: [MusicControlButton] {
+    /// The controls chosen in Settings, before the output button moves out.
+    private var configuredSlots: [MusicControlButton] {
         if showCustomControls {
             let normalized = slotConfig.normalized(allowingMediaOutput: showMediaOutputControl, isAppleMusicActive: musicManager.isAppleMusicActive, canFavorite: musicManager.activeSourceCanEverFavorite)
             return normalized.contains(where: { $0 != .none }) ? normalized : MusicControlButton.defaultLayout
         }
 
         return MusicControlButton.minimalLayout
+    }
+
+    /// The output button sits in its own row between the progress bar and
+    /// the controls, with the device's name, instead of among the controls.
+    private var showsOutputUnderSlider: Bool {
+        configuredSlots.contains(.mediaOutput)
+    }
+
+    private var displayedSlots: [MusicControlButton] {
+        configuredSlots.filter { $0 != .mediaOutput }
     }
 
     @ViewBuilder
@@ -1119,7 +1190,8 @@ struct NotchHomeView: View {
                     liveHomePageOrder = merged
                     homePageOrder = merged
                 },
-                finishArranging: { vm.finishArranging() }
+                finishArranging: { vm.finishArranging() },
+                newsPages: ["github", "clickup"]
             )
             .notchArrangeHitArea("home-pages", vm: vm)
             .onChange(of: vm.isArrangingLayout) { _, arranging in
@@ -1344,6 +1416,8 @@ struct MusicSliderView: View {
     /// sliders do. Opt-in: the notch's own slider is meant to carry the album
     /// colour at rest.
     var desaturatesWhenIdle: Bool = false
+    /// Shown centred between the two time labels (stacked layout only).
+    var centerAccessory: AnyView? = nil
 
     enum TimeLabelLayout {
         case stacked
@@ -1407,8 +1481,15 @@ struct MusicSliderView: View {
 
             HStack {
                 Text(timeString(from: sliderValue))
-                Spacer()
+                Spacer(minLength: 8)
                 Text(trailingTimeText)
+            }
+            // Centred on the row, whatever the two times' widths.
+            .overlay {
+                if let centerAccessory {
+                    centerAccessory
+                        .padding(.horizontal, 48)
+                }
             }
             .fontWeight(.medium)
             .foregroundColor(timeLabelColor)
@@ -2055,18 +2136,72 @@ struct SleepTimerBadge: View {
     }
 }
 
+/// Views, likes and comments of the playing video, between the progress
+/// bar's two times, in their colour and size.
+private struct PlayingVideoStats: View {
+    let stats: YouTubeVideoStats
+
+    var body: some View {
+        HStack(spacing: 10) {
+            item("eye", stats.views, label: "views")
+            item("hand.thumbsup", stats.likes, label: "likes")
+            item("bubble.right", stats.comments, label: "comments")
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+        .transition(.opacity)
+    }
+
+    @ViewBuilder
+    private func item(_ symbol: String, _ value: String?, label: String) -> some View {
+        if let value {
+            HStack(spacing: 3) {
+                Image(systemName: symbol)
+                    .font(.system(size: 10, weight: .medium))
+                Text(value)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(value) \(label)"))
+        }
+    }
+}
+
 private struct MediaOutputPickerButton: View {
+    /// The device's name beside the icon, in its row above the controls;
+    /// the icon alone among the controls.
+    var showsName = false
     @ObservedObject private var routeManager = AudioRouteManager.shared
     @StateObject private var volumeModel = MediaOutputVolumeViewModel()
     @State private var isPopoverPresented = false
     @State private var popoverToken = UUID()
+    @State private var hovering = false
     @EnvironmentObject private var vm: DynamicIslandViewModel
 
     var body: some View {
-        HoverButton(icon: buttonIcon, iconColor: .white, scale: .medium) {
-            isPopoverPresented.toggle()
-            if isPopoverPresented {
-                routeManager.refreshDevices()
+        Group {
+            if showsName {
+                Button(action: togglePopover) {
+                    // White, as the controls below it are; the time labels'
+                    // size and weight.
+                    HStack(spacing: 5) {
+                        Image(systemName: buttonIcon)
+                            .font(.system(size: 11, weight: .medium))
+                        Text(routeManager.activeDevice?.name ?? String(localized: "Output"))
+                            .font(.system(size: 11, weight: .medium))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(Color.white.opacity(hovering ? 0.14 : 0)))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering = $0 }
+                .help(String(localized: "Sound output"))
+            } else {
+                HoverButton(icon: buttonIcon, iconColor: .white, scale: .medium, action: togglePopover)
             }
         }
         .accessibilityLabel("Media output")
@@ -2093,6 +2228,13 @@ private struct MediaOutputPickerButton: View {
 
     private var buttonIcon: String {
         routeManager.activeDevice?.iconName ?? "speaker.wave.2"
+    }
+
+    private func togglePopover() {
+        isPopoverPresented.toggle()
+        if isPopoverPresented {
+            routeManager.refreshDevices()
+        }
     }
 
     /// Reports whether this picker's popover is open, so the notch knows not to

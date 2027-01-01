@@ -410,6 +410,78 @@ final class YouTubeRelatedTests: XCTestCase {
         XCTAssertTrue(YouTubeRelated.relatedVideos(from: Data("not json".utf8)).isEmpty)
     }
 
+    func testReadsThePlayingVideosCounts() {
+        // Trimmed from a real reply (January 2027).
+        let json = """
+        {"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+          {"videoPrimaryInfoRenderer":{
+            "viewCount":{"videoViewCountRenderer":{"viewCount":{"simpleText":"1,852,283,136 views"},"extraShortViewCount":{"simpleText":"1.8B"}}},
+            "videoActions":{"menuRenderer":{"topLevelButtons":[{"segmentedLikeDislikeButtonViewModel":{"likeCountEntity":{"likeCountIfIndifferent":{"content":"19M"}}}}]}}
+          }}
+        ]}}}},
+        "engagementPanels":[
+          {"engagementPanelSectionListRenderer":{"panelIdentifier":"engagement-panel-structured-description"}},
+          {"engagementPanelSectionListRenderer":{"panelIdentifier":"engagement-panel-comments-section",
+            "header":{"engagementPanelTitleHeaderRenderer":{"contextualInfo":{"runs":[{"text":"2.4M"}]}}}}}
+        ]}
+        """
+        XCTAssertEqual(YouTubeRelated.videoStats(from: Data(json.utf8)),
+                       YouTubeVideoStats(views: "1.8B", likes: "19M", comments: "2.4M"))
+    }
+
+    func testHiddenLikesAndNoCountsGiveWhatIsThere() {
+        // A channel hiding its likes shows the word "Like" instead.
+        let json = """
+        {"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+          {"videoPrimaryInfoRenderer":{
+            "viewCount":{"videoViewCountRenderer":{"extraShortViewCount":{"simpleText":"12K"}}},
+            "videoActions":{"menuRenderer":{"topLevelButtons":[{"segmentedLikeDislikeButtonViewModel":{"likeCountEntity":{"likeCountIfIndifferent":{"content":"Like"}}}}]}}
+          }}
+        ]}}}}}
+        """
+        XCTAssertEqual(YouTubeRelated.videoStats(from: Data(json.utf8)),
+                       YouTubeVideoStats(views: "12K", likes: nil, comments: nil))
+        XCTAssertNil(YouTubeRelated.videoStats(from: Data("{}".utf8)))
+    }
+
+    func testReadsLikesAndViewsFromTheNewerReply() {
+        // Newer replies leave the like button empty and write "453M views";
+        // the likes are in the description's header, before the views.
+        let json = """
+        {"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+          {"videoPrimaryInfoRenderer":{
+            "viewCount":{"videoViewCountRenderer":{"shortViewCount":{"simpleText":"453M views"},"originalViewCount":"453445327"}},
+            "videoActions":{"menuRenderer":{"topLevelButtons":[{"segmentedLikeDislikeButtonViewModel":{"likeCountEntity":{"key":"unset_like_count_entity_key"}}}]}}
+          }}
+        ]}}}},
+        "engagementPanels":[
+          {"engagementPanelSectionListRenderer":{"content":{"structuredDescriptionContentRenderer":{"items":[
+            {"videoDescriptionHeaderRenderer":{"factoid":[
+              {"factoidRenderer":{"value":{"simpleText":"20M"},"label":{"simpleText":"Likes"}}},
+              {"viewCountFactoidRenderer":{"factoid":{"factoidRenderer":{"value":{"simpleText":"453,445,327"},"label":{"simpleText":"Views"}}}}},
+              {"factoidRenderer":{"value":{"simpleText":"2005"},"label":{"simpleText":"Apr 24"}}}
+            ]}}
+          ]}}}}
+        ]}
+        """
+        XCTAssertEqual(YouTubeRelated.videoStats(from: Data(json.utf8)),
+                       YouTubeVideoStats(views: "453M", likes: "20M", comments: nil))
+        // Only "453M views": the word goes.
+        let short = json.replacingOccurrences(of: #","originalViewCount":"453445327""#, with: "")
+        XCTAssertEqual(YouTubeRelated.videoStats(from: Data(short.utf8))?.views, "453M")
+        // A placeholder "0" beside the full count written out.
+        let placeholder = json.replacingOccurrences(of: #""originalViewCount":"453445327""#,
+                                                    with: #""viewCount":{"simpleText":"23,612 views"},"originalViewCount":"0""#)
+        XCTAssertEqual(YouTubeRelated.videoStats(from: Data(placeholder.utf8))?.views, "23K")
+    }
+
+    func testWritesCountsShortLikeYouTube() {
+        XCTAssertEqual(YouTubeRelated.compactCount(1_852_283_136), "1.8B")
+        XCTAssertEqual(YouTubeRelated.compactCount(12_345), "12K")
+        XCTAssertEqual(YouTubeRelated.compactCount(1_000_000), "1M")
+        XCTAssertEqual(YouTubeRelated.compactCount(987), "987")
+    }
+
     func testPicksTheTabPlayingTheTitle() {
         let tabs = YouTubeRelated.parseTabs("""
         https://www.youtube.com/watch?v=aaaaaaaaaaa\t(3) Something else - YouTube
@@ -420,8 +492,12 @@ final class YouTubeRelatedTests: XCTestCase {
         XCTAssertEqual(YouTubeRelated.playingTab(in: tabs, playingTitle: "hệ si - một mét dài bằng cái gì?")?.videoID, "bbbbbbbbbbb")
         // Two YouTube tabs and no title match: unknown, so lyrics stay.
         XCTAssertNil(YouTubeRelated.playingTab(in: tabs, playingTitle: "Unrelated song"))
-        // A single YouTube tab is the one playing, whatever its title says.
-        XCTAssertEqual(YouTubeRelated.playingTab(in: Array(tabs.prefix(1)), playingTitle: "Unrelated song")?.videoID, "aaaaaaaaaaa")
+        // A lone YouTube tab named otherwise isn't playing: the song comes from
+        // elsewhere (Spotify's web player, named after its playlist).
+        XCTAssertNil(YouTubeRelated.playingTab(in: Array(tabs.prefix(1)), playingTitle: "Unrelated song"))
+        let withSpotify = YouTubeRelated.parseTabs("https://www.youtube.com/watch?v=aaaaaaaaaaa\tA video - YouTube\nhttps://open.spotify.com/\tSky - playlist | Spotify\n")
+        XCTAssertNil(YouTubeRelated.playingTab(in: withSpotify, playingTitle: "bittersweet"))
+        XCTAssertEqual(YouTubeRelated.playingTab(in: withSpotify, playingTitle: "a video")?.videoID, "aaaaaaaaaaa")
     }
 
     func testBrowsersWithScripting() {
@@ -442,5 +518,47 @@ final class YouTubeRelatedTests: XCTestCase {
         XCTAssertNil(YouTubeRelated.switchTabScript(bundleIdentifier: "com.apple.Safari", currentVideoID: "aaaaaaaaaaa", newVideoID: "x\" & do shell"))
         let script = try XCTUnwrap(YouTubeRelated.switchTabScript(bundleIdentifier: "com.apple.Safari", currentVideoID: "aaaaaaaaaaa", newVideoID: "bbbbbbbbbbb"))
         XCTAssertTrue(script.contains("\"https://www.youtube.com/watch?v=bbbbbbbbbbb\""))
+    }
+}
+
+/// The Now Playing queue read by the bundled helper (Up Next in the lyrics panel).
+final class NowPlayingQueueTests: XCTestCase {
+    private let reply = """
+    {"location":0,"items":[
+      {"id":"A1","title":"bittersweet","artist":"Test Subject 1","album":"bittersweet - Single","duration":194.5,"artwork":"aGVsbG8="},
+      {"id":"B2","title":"Second Song","artist":"Test Subject 2","album":""},
+      {"id":"","title":"No identifier"},
+      {"id":"C3","title":"Third Song"}
+    ]}
+    """
+
+    func testListsTheSongsAfterThePlayingOne() throws {
+        let items = try XCTUnwrap(NowPlayingQueue.upcoming(from: Data(reply.utf8), playingTitle: "Bittersweet "))
+        XCTAssertEqual(items.map(\.id), ["B2", "C3"])
+        XCTAssertEqual(items[0].artist, "Test Subject 2")
+        XCTAssertNil(items[0].duration)
+        XCTAssertNil(items[1].artwork)
+    }
+
+    func testReadsDurationAndArtwork() throws {
+        let one = reply.replacingOccurrences(of: #""title":"bittersweet""#, with: #""title":"Other""#)
+            .replacingOccurrences(of: #""title":"Second Song""#, with: #""title":"bittersweet""#)
+        // Still nothing: the first item must be the song that plays.
+        XCTAssertNil(NowPlayingQueue.upcoming(from: Data(one.utf8), playingTitle: "bittersweet"))
+
+        let shifted = """
+        {"location":0,"items":[{"id":"Z","title":"Now"},{"id":"A1","title":"Next","duration":194.5,"artwork":"aGVsbG8="}]}
+        """
+        let item = try XCTUnwrap(NowPlayingQueue.upcoming(from: Data(shifted.utf8), playingTitle: "Now")?.first)
+        XCTAssertEqual(item.duration, 194.5)
+        XCTAssertEqual(item.artwork, Data("hello".utf8))
+    }
+
+    func testAnotherAppsQueueOrAnErrorGivesNothing() {
+        XCTAssertNil(NowPlayingQueue.upcoming(from: Data(reply.utf8), playingTitle: "A video in a browser"))
+        XCTAssertNil(NowPlayingQueue.upcoming(from: Data(#"{"error":"timeout"}"#.utf8), playingTitle: "bittersweet"))
+        XCTAssertNil(NowPlayingQueue.upcoming(from: Data("not json".utf8), playingTitle: "bittersweet"))
+        // Only the playing song: nothing comes after it.
+        XCTAssertEqual(NowPlayingQueue.upcoming(from: Data(#"{"location":0,"items":[{"id":"A","title":"Solo"}]}"#.utf8), playingTitle: "Solo"), [])
     }
 }

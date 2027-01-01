@@ -51,6 +51,9 @@ final class MessagesManager: NSObject, ObservableObject {
     }
     /// Chats with unread messages, as Facebook counts them in the page title.
     @Published private(set) var unreadCount = 0
+    /// When the unread count last went up: orders Messenger among the
+    /// closed notch's other news.
+    private(set) var lastUnreadAt: Date?
     /// The thread list, newest first, as the page shows it.
     @Published private(set) var chats: [MessengerChat] = []
     /// The chat the user opened from the notch; the page shows it too.
@@ -156,6 +159,7 @@ final class MessagesManager: NSObject, ObservableObject {
         window?.orderOut(nil)
         window = nil
         returnsToMessages = []
+        isReading = false
         unreadCount = 0
         chats = []
         openChatID = nil
@@ -163,8 +167,32 @@ final class MessagesManager: NSObject, ObservableObject {
         status = .off
     }
 
+    /// Whether the user has a chat in front of them in the notch.
+    private var isReading = false
+
+    /// Facebook marks a chat as seen only while its page has focus, which a
+    /// page never on screen doesn't have. While the notch shows a chat, the
+    /// page is told it has focus, so the chat open there is marked as seen
+    /// (and new messages in it too, as they arrive); otherwise it is told it
+    /// lost focus, so nothing is marked seen behind the user's back.
+    func setReading(_ reading: Bool) {
+        guard reading != isReading else { return }
+        isReading = reading
+        webView?.evaluateJavaScript(Self.focusScript(reading))
+    }
+
+    private static func focusScript(_ focused: Bool) -> String {
+        """
+        (() => {
+          window.__notchIslandFocused = \(focused);
+          window.dispatchEvent(new FocusEvent('\(focused ? "focus" : "blur")'));
+          document.dispatchEvent(new Event('visibilitychange'));
+        })();
+        """
+    }
+
     /// Opens a chat in the page, so its messages can be read and answered.
-    /// Facebook marks the chat as seen, as it would in a browser.
+    /// Facebook marks it as seen while the notch shows it (`setReading`).
     func select(_ chat: MessengerChat) {
         guard openChatID != chat.id else { return }
         if pickerKind != nil { Task { await closePicker() } }
@@ -567,9 +595,13 @@ final class MessagesManager: NSObject, ObservableObject {
       // each stretch, which overlaps the last: the app joins them. Stop
       // after about 20 new messages, or when none come for a while (the
       // start of the chat). Then back to the newest, where it was.
-      const scroller = [...log.querySelectorAll('*')].find(e =>
-        /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight);
-      if (!scroller) return 'none';
+      // A chat that has just opened may hold only its last message or two
+      // under a loading block, too short to scroll yet: that is not the
+      // start of the chat, so the scroller is whatever block scrolls, full
+      // or not, and the page gets longer to answer while it is loading.
+      const scrollerOf = () => [log, ...log.querySelectorAll('*')].find(e =>
+        /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 100);
+      const loading = () => !!log.querySelector('[role="progressbar"]');
       const labels = () => [...log.querySelectorAll('[role="article"]')].map(a => {
         const holder = a.querySelector('[aria-label]:not([role])');
         return holder ? holder.getAttribute('aria-label') : '';
@@ -577,17 +609,28 @@ final class MessagesManager: NSObject, ObservableObject {
       const seen = new Set(labels());
       let found = 0;
       let lastNew = Date.now();
-      while (found < 20 && Date.now() - lastNew < 3000) {
-        scroller.scrollTop = Math.max(0, scroller.scrollTop - scroller.clientHeight * 0.7);
-        scroller.dispatchEvent(new Event('scroll'));
+      while (found < 20 && Date.now() - lastNew < (loading() ? 8000 : 4000)) {
+        const scroller = scrollerOf();
+        if (scroller) {
+          // Already at the top, setting scrollTop changes nothing; a wheel
+          // turn upwards is what asks the page for more.
+          if (scroller.scrollTop <= 1) {
+            scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true, cancelable: true }));
+          }
+          scroller.scrollTop = Math.max(0, scroller.scrollTop - scroller.clientHeight * 0.7);
+          scroller.dispatchEvent(new Event('scroll'));
+        }
         await sleep(600);
         for (const label of labels()) {
           if (!seen.has(label)) { seen.add(label); found++; lastNew = Date.now(); }
         }
       }
       await sleep(400);
-      scroller.scrollTop = scroller.scrollHeight;
-      return found ? 'more' : 'none';
+      const scroller = scrollerOf();
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      if (found) return 'more';
+      // Still loading, or nothing to scroll: it may be slow, not the start.
+      return loading() || !scroller || scroller.scrollHeight <= scroller.clientHeight ? 'waiting' : 'none';
     }
     const labelOf = article => {
       const holder = article.querySelector('[aria-label]:not([role])');
@@ -792,7 +835,9 @@ final class MessagesManager: NSObject, ObservableObject {
     // MARK: - Reading the page
 
     private func titleChanged(_ title: String?) {
-        unreadCount = Self.unreadCount(fromTitle: title, previous: unreadCount)
+        let count = Self.unreadCount(fromTitle: title, previous: unreadCount)
+        if count > unreadCount { lastUnreadAt = Date() }
+        unreadCount = count
     }
 
     private func urlChanged(_ url: URL?) {
@@ -855,6 +900,8 @@ final class MessagesManager: NSObject, ObservableObject {
         guard let json = body as? String, let thread = MessengerThread.decode(fromJSON: json),
               thread.id == openChatID else { return }
         let filled = MessengerThread.merging(thread.messages.map(fillingQuote), into: messages)
+        // Older messages arrived after all: the chat's start wasn't reached.
+        if reachedChatStart, MessengerThread.gainedEarlier(filled, than: messages) { reachedChatStart = false }
         if filled != messages { messages = filled }
     }
 
@@ -1325,7 +1372,7 @@ final class MessagesManager: NSObject, ObservableObject {
         for (const article of log.querySelectorAll('[role="article"]')) {
           const parts = [];
           let sender = '';
-          let left = Infinity, right = Infinity, media = [], video = false;
+          let left = Infinity, right = Infinity, media = [], video = false, avatar = null, avatarName = '';
           // A reply quotes the message it answers in a labelled button with
           // the quoted text or picture ("Go to replied message"), under a
           // small "You replied to Test Subject 2".
@@ -1438,6 +1485,14 @@ final class MessagesManager: NSObject, ObservableObject {
               right = Math.min(right, edge.right - box.right);
             } else if (n.tagName === 'IMG') {
               if (n.alt && n.src.includes('emoji.php')) { parts.push(n.alt); continue; }
+              // The sender's picture: 28 points, at the chat's left edge,
+              // beside the last message of each run (smaller ones further
+              // in are "Seen by" receipts).
+              if (n.width >= 20 && n.width <= 40 && box.left - edge.left < 48 && n.src.startsWith('https://')) {
+                avatar = n.currentSrc || n.src;
+                avatarName = clean(n.alt || '');
+                continue;
+              }
               if (n.width > 40) {
                 const key = mediaKey(n);
                 if (key && !media.includes(key)) media.push(key);
@@ -1470,8 +1525,20 @@ final class MessagesManager: NSObject, ObservableObject {
           }
           messages.push({
             id: messages.length, text: clean(parts.join(' ')), mine, sender: mine ? '' : sender,
-            attachment: !parts.length && !media.length, media, ref, reply, reactions
+            attachment: !parts.length && !media.length, media, ref, reply, reactions,
+            avatar: mine ? null : avatar, avatarName: mine ? '' : avatarName
           });
+        }
+        // In a group the page names the sender on few messages, but its
+        // picture (with their name) closes each run: name the run's
+        // messages after it.
+        let runName = '';
+        for (let i = messages.length - 1; i >= 0; i--) {
+          const message = messages[i];
+          if (message.mine) { runName = ''; continue; }
+          if (message.avatarName) runName = message.avatarName;
+          if (!message.sender && runName) message.sender = runName;
+          delete message.avatarName;
         }
         const json = JSON.stringify({ id: m[1], messages: messages.slice(-100) });
         if (json === lastThread || !messages.length) return;
@@ -1513,17 +1580,30 @@ final class MessagesManager: NSObject, ObservableObject {
       // has just started; loading the page again brings its messages. At
       // most once a minute, so a chat that really is slow isn't reloaded
       // over and over.
+      // It also stops, now and then, at the last message or two above a
+      // loading block that never fills: the chat then showed only those.
       let stuckSince = 0;
       setInterval(() => {
         const log = document.querySelector('[role="log"]');
-        const stuck = /\\/messages\\/(?:e2ee\\/)?t\\/\\d+/.test(location.pathname)
-          && log && !log.querySelector('[role="article"]')
-          && (log.querySelector('[role="progressbar"]') || /loading/i.test(log.innerText));
+        const articles = log ? log.querySelectorAll('[role="article"]').length : 0;
+        const loadingBlock = log && log.querySelector('[role="progressbar"]');
+        const empty = articles === 0 && (loadingBlock || /loading/i.test(log && log.innerText));
+        // Too few to fill the chat, with no way to scroll for more. A chat
+        // that really holds only a message or two looks the same, so each
+        // chat is reloaded for this at most once a session.
+        const scroller = log && [log, ...log.querySelectorAll('*')].find(e =>
+          /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 100);
+        const short = articles > 0 && articles <= 2
+          && (loadingBlock || (scroller && scroller.scrollHeight <= scroller.clientHeight + 4));
+        const onChat = /\\/messages\\/(?:e2ee\\/)?t\\/\\d+/.test(location.pathname);
+        const shortKey = 'notchIslandShortReload:' + location.pathname;
+        const stuck = onChat && log && (empty || (short && !sessionStorage.getItem(shortKey)));
         if (!stuck) { stuckSince = 0; return; }
         if (!stuckSince) { stuckSince = Date.now(); return; }
         const lastReload = Number(sessionStorage.getItem('notchIslandReload') || 0);
         if (Date.now() - stuckSince > 12000 && Date.now() - lastReload > 60000) {
           sessionStorage.setItem('notchIslandReload', String(Date.now()));
+          if (short) sessionStorage.setItem(shortKey, '1');
           location.reload();
         }
       }, 2000);
@@ -1544,9 +1624,11 @@ final class MessagesManager: NSObject, ObservableObject {
       // The page is never drawn, so WebKit calls it hidden and runs no
       // animation frames, and Facebook then barely renders: a chat opened
       // from the notch took ten seconds or more to show its messages. It is
-      // told it is visible and gets frames from a timer instead. Focus is
-      // left alone: Facebook marks chats as seen only in a focused page.
+      // told it is visible and gets frames from a timer instead. Focus
+      // follows the notch (`setReading`): Facebook marks chats as seen only
+      // in a focused page, so it has focus only while a chat shows there.
       try {
+        Document.prototype.hasFocus = function () { return window.__notchIslandFocused === true; };
         Object.defineProperty(Document.prototype, 'visibilityState', { get: () => 'visible', configurable: true });
         Object.defineProperty(Document.prototype, 'hidden', { get: () => false, configurable: true });
         window.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 16);
@@ -1565,6 +1647,7 @@ final class MessagesManager: NSObject, ObservableObject {
 extension MessagesManager: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if let url = webView.url { urlChanged(url) }
+        if isReading { webView.evaluateJavaScript(Self.focusScript(true)) }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

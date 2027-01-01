@@ -1444,84 +1444,13 @@ private struct PetSleepZs: View {
 
 // MARK: - Overlay
 
-/// Everything drawn outside the notch window: the pet, and the GitHub badge
-/// beside the closed notch.
+/// Everything drawn outside the notch window: the pet. (Unseen GitHub and
+/// ClickUp news show inside the closed notch: `NotchNotificationsLiveActivity`.)
 struct NotchOverlayLayer: View {
     @ObservedObject var vm: DynamicIslandViewModel
-    @ObservedObject private var shape = NotchShapeTracker.shared
-    @ObservedObject private var lockScreenManager = LockScreenManager.shared
-    @ObservedObject private var github = GitHubPRManager.shared
-    @ObservedObject private var clickup = ClickUpTaskManager.shared
-    @Default(.showGitHubHomePage) private var showGitHub
-    @Default(.showClickUpHomePage) private var showClickUp
-    @Default(.showNotchPet) private var showNotchPet
-    @Default(.notchPetSize) private var petSize
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            NotchPetLayer(vm: vm)
-            GeometryReader { geometry in
-                if showsGitHubBadge || showsClickUpBadge {
-                    let origin = badgeOrigin(in: geometry.size)
-                    HStack(spacing: 6) {
-                        if showsGitHubBadge {
-                            GitHubNotchBadge()
-                                .reportsBadgeFrame(for: "github", vm: vm)
-                                .transition(.opacity)
-                        }
-                        if showsClickUpBadge {
-                            ClickUpNotchBadge()
-                                .reportsBadgeFrame(for: "clickup", vm: vm)
-                                .transition(.opacity)
-                        }
-                    }
-                    .fixedSize()
-                    .offset(x: origin.x, y: origin.y)
-                    .transition(.opacity)
-                }
-            }
-            .allowsHitTesting(false)
-        }
-        .animation(.easeInOut(duration: 0.25), value: showsGitHubBadge)
-        .animation(.easeInOut(duration: 0.25), value: showsClickUpBadge)
-    }
-
-    private var badgesAllowed: Bool {
-        vm.notchState == .closed && !vm.hideOnClosed && !lockScreenManager.isLocked
-    }
-
-    private var showsGitHubBadge: Bool {
-        showGitHub && github.unseenCount > 0 && badgesAllowed
-    }
-
-    private var showsClickUpBadge: Bool {
-        showClickUp && clickup.unseenCount > 0 && badgesAllowed
-    }
-
-    /// The badges' top-left corner: just right of the closed notch, centred
-    /// in the menu bar, clear of a pet clinging to that wall.
-    private func badgeOrigin(in size: CGSize) -> CGPoint {
-        let center = badgeCenter(in: size)
-        let badgeHalfWidth: CGFloat = 20, badgeHalfHeight: CGFloat = 9
-        return CGPoint(x: center.x - badgeHalfWidth, y: center.y - badgeHalfHeight)
-    }
-
-    /// Where a lone badge's centre sits.
-    private func badgeCenter(in size: CGSize) -> CGPoint {
-        let measured = shape.shapeFrame
-        let right: CGFloat
-        if measured.width > 0, shape.windowSize.width > 0 {
-            right = size.width / 2 + (measured.maxX - shape.windowSize.width / 2)
-        } else {
-            right = size.width / 2 + vm.closedNotchSize.width / 2
-        }
-        let pixel = CGFloat((min(max(petSize, 0.5), 2.5) * 2).rounded() / 2)
-        let petClearance = showNotchPet ? CGFloat(PetArt.climbWidth - PetArt.climbPad) * pixel : 0
-        let badgeHalfWidth: CGFloat = 20
-        return CGPoint(
-            x: right + petClearance + 8 + badgeHalfWidth,
-            y: max(vm.effectiveClosedNotchHeight, 24) / 2
-        )
+        NotchPetLayer(vm: vm)
     }
 }
 
@@ -1561,105 +1490,6 @@ final class NotchShapeTracker: ObservableObject {
     }
 }
 
-// MARK: - Badge clicks
-
-private extension View {
-    /// Tells `NotchBadgeHitController` where a badge is, so a click on it
-    /// opens its page: the overlay itself lets every click through.
-    func reportsBadgeFrame(for page: String, vm: DynamicIslandViewModel) -> some View {
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-            NotchBadgeHitController.shared.update(page: page, frame: frame, vm: vm)
-        }
-        .onDisappear {
-            NotchBadgeHitController.shared.update(page: page, frame: nil, vm: vm)
-        }
-    }
-}
-
-/// Small clickable windows laid over the badges beside the closed notch.
-/// Clicking one opens the notch on that badge's Home page.
-@MainActor
-final class NotchBadgeHitController {
-    static let shared = NotchBadgeHitController()
-
-    private var panels: [String: NSPanel] = [:]
-
-    func hideAll() {
-        for panel in panels.values { panel.orderOut(nil) }
-    }
-
-    /// `frame` is in the overlay strip, top-left origin; nil hides the area.
-    func update(page: String, frame: CGRect?, vm: DynamicIslandViewModel) {
-        guard let frame, frame.width > 0,
-              let strip = NotchPetWindowController.shared.stripFrame else {
-            panels[page]?.orderOut(nil)
-            return
-        }
-        let panel = panels[page] ?? makePanel(page: page, vm: vm)
-        let screenFrame = NSRect(
-            x: strip.minX + frame.minX,
-            y: strip.maxY - frame.maxY,
-            width: frame.width,
-            height: frame.height
-        ).insetBy(dx: -2, dy: -2)
-        if panel.frame != screenFrame { panel.setFrame(screenFrame, display: false) }
-        if let level = NotchPetWindowController.shared.level {
-            panel.level = NSWindow.Level(rawValue: level.rawValue + 1)
-        }
-        panel.orderFrontRegardless()
-    }
-
-    private func makePanel(page: String, vm: DynamicIslandViewModel) -> NSPanel {
-        let panel = NSPanel(
-            contentRect: .zero,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        // Said outright: left to the window server, a window that draws
-        // nothing lets every click through, and the badge did nothing.
-        panel.ignoresMouseEvents = false
-        panel.isReleasedWhenClosed = false
-        panel.animationBehavior = .none
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
-        panel.contentView = BadgeHitView { [weak vm] in
-            guard let vm else { return }
-            vm.requestedHomePage = page
-            vm.open(target: .home)
-        }
-        NotchSpaceManager.shared.notchSpace.windows.insert(panel)
-        panels[page] = panel
-        return panel
-    }
-
-    /// An invisible view that takes the first click and shows a hand cursor.
-    private final class BadgeHitView: NSView {
-        let action: () -> Void
-
-        init(action: @escaping () -> Void) {
-            self.action = action
-            super.init(frame: .zero)
-        }
-
-        required init?(coder: NSCoder) { nil }
-
-        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-        override func mouseDown(with event: NSEvent) {}
-
-        override func mouseUp(with event: NSEvent) {
-            if bounds.contains(convert(event.locationInWindow, from: nil)) { action() }
-        }
-
-        override func resetCursorRects() {
-            addCursorRect(bounds, cursor: .pointingHand)
-        }
-    }
-}
-
 // MARK: - Window
 
 /// A transparent, click-through window over the top of the notched screen,
@@ -1671,10 +1501,6 @@ final class NotchPetWindowController {
     private var panel: NSPanel?
     private weak var viewModel: DynamicIslandViewModel?
 
-    /// The strip's frame on screen, for laying the badges' click areas.
-    var stripFrame: NSRect? { panel?.isVisible == true ? panel?.frame : nil }
-    var level: NSWindow.Level? { panel?.level }
-
     /// Tall enough for the tallest open notch plus a hanging monkey.
     private static let stripHeight: CGFloat = 480
 
@@ -1683,13 +1509,11 @@ final class NotchPetWindowController {
     func place(on screen: NSScreen, above notchWindow: NSWindow, viewModel: DynamicIslandViewModel) {
         guard screen.safeAreaInsets.top > 0 else {
             // Moved to a screen without a notch (an external display): take
-            // the strip and the badges' click areas away from the old one,
-            // or they keep catching clicks over a notch no longer in use.
-            // Only when it is this notch's strip: with a notch on every
-            // display, the external one's must not hide the built-in one's.
+            // the strip away from the old one. Only when it is this notch's
+            // strip: with a notch on every display, the external one's must
+            // not hide the built-in one's.
             if self.viewModel === viewModel {
                 panel?.orderOut(nil)
-                NotchBadgeHitController.shared.hideAll()
             }
             return
         }
