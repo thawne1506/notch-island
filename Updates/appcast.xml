@@ -6,6 +6,18 @@
     <description>Notch Island updates</description>
     <language>en</language>
     <item>
+      <title>Version 3.1.14</title>
+      <pubDate>Sat, 02 Jan 2027 04:28:14 +0100</pubDate>
+      <sparkle:version>1652</sparkle:version>
+      <sparkle:shortVersionString>3.1.14</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/thawne1506/notch-island/releases/tag/v3.1.14</sparkle:releaseNotesLink>
+      <enclosure
+        url="https://github.com/thawne1506/notch-island/releases/download/v3.1.14/NotchIsland-3.1.14.zip"
+        sparkle:edSignature="S1s3izL33EGi84Eih9yryBKAwECjdanCNEHwWDOTX2xgVtpY8wIg51Y3bQMDCP6F9aFO7TrMz3/cJimnd4GLBw==" length="26590622"
+        type="application/octet-stream" />
+    </item>
+    <item>
       <title>Version 3.1.13</title>
       <pubDate>Sat, 02 Jan 2027 02:33:39 +0100</pubDate>
       <sparkle:version>1651</sparkle:version>
