@@ -68,9 +68,6 @@ struct TabSelectionView: View {
     @Default(.enableMinimalisticUI) private var enableMinimalisticUI
     @Default(.tabBarPosition) private var tabBarPosition
     @Default(.tabSwitchOnHover) private var tabSwitchOnHover
-    @Default(.enableGestures) private var enableGestures
-    @Default(.swipeBetweenTabs) private var swipeBetweenTabs
-    @Default(.gestureSensitivity) private var gestureSensitivity
     @EnvironmentObject private var vm: DynamicIslandViewModel
     @Namespace var animation
     /// The order the tabs were dragged into, by id.
@@ -97,11 +94,6 @@ struct TabSelectionView: View {
     /// Time the notch is given to finish opening before a hover counts as intent.
     private let hoverArmingDelay = Duration.milliseconds(500)
 
-    /// A swipe moves one tab per gesture; set once it has, cleared when the fingers lift.
-    @State private var swipeHandled = false
-
-    /// The tab step a swipe asked for, applied in `onChange` so it reads the current tabs.
-    @State private var requestedSwipeStep: Int?
     
     /// The tabs in the order they were arranged in.
     /// Whose news a tab's dot shows: Home holds the GitHub and ClickUp pages.
@@ -205,6 +197,7 @@ struct TabSelectionView: View {
                     select(tab)
                 }
                 .frame(width: vertical ? 30 : nil, height: 26)
+                .notchTooltip(vm.isArrangingLayout ? nil : String(localized: String.LocalizationValue(tab.label)), edge: vertical ? .trailing : .bottom)
                 .overlay(alignment: .topTrailing) {
                     // News waiting on one of the tab's pages. Set inside the
                     // tab's own frame: on a tall icon (Messages) the icon's
@@ -282,11 +275,6 @@ struct TabSelectionView: View {
             coordinator.tabSwipeRequest = nil
             selectAdjacentTab(step: request.step)
         }
-        .onChange(of: requestedSwipeStep) { _, step in
-            guard let step else { return }
-            requestedSwipeStep = nil
-            selectAdjacentTab(step: step)
-        }
         // Arms hover switching once, a beat after the bar appears.
         .task {
             hoverArmed = false
@@ -309,43 +297,6 @@ struct TabSelectionView: View {
             guard !Task.isCancelled else { return }
             select(tab)
         }
-        // Only over the tab bar, so swipes over the content still skip tracks
-        // or scroll the shelf and calendar.
-        .background {
-            if tabSwipeEnabled {
-                Color.clear
-                    .scrollPanGesture(direction: .left) { translation, phase in
-                        handleTabSwipe(step: -1, translation: translation, phase: phase)
-                    }
-                    .scrollPanGesture(direction: .right) { translation, phase in
-                        handleTabSwipe(step: 1, translation: translation, phase: phase)
-                    }
-            }
-        }
-        .onHover { inside in
-            vm.isHoveringSwipeableTabBar = inside && tabSwipeEnabled
-        }
-        .onChange(of: tabSwipeEnabled) { _, enabled in
-            if !enabled { vm.isHoveringSwipeableTabBar = false }
-        }
-        .onDisappear {
-            vm.isHoveringSwipeableTabBar = false
-        }
-    }
-
-    private var tabSwipeEnabled: Bool {
-        enableGestures && swipeBetweenTabs
-    }
-
-    /// Fingers moving right go to the tab on the right, left to the one on the left.
-    private func handleTabSwipe(step: Int, translation: CGFloat, phase: NSEvent.Phase) {
-        if phase == .ended {
-            swipeHandled = false
-            return
-        }
-        guard !swipeHandled, translation > gestureSensitivity else { return }
-        swipeHandled = true
-        requestedSwipeStep = step
     }
 
     private func selectAdjacentTab(step: Int) {

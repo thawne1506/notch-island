@@ -992,6 +992,13 @@ class MusicManager: ObservableObject {
             }
 
             if eventIsPlaying != self.isPlaying {
+                // A film's own clock runs between rare readings (a web app
+                // is read only while its controls show): hold the position
+                // reached, so pausing doesn't drop back to the last reading.
+                if streamingOverride != nil && streamingClockActive {
+                    elapsedTime = estimatedPlaybackPosition()
+                    timestampDate = Date()
+                }
                 let animation: Animation? = (expectedState == eventIsPlaying)
                     ? .smooth(duration: 0.18)
                     : .smooth
@@ -1030,19 +1037,31 @@ class MusicManager: ObservableObject {
             self.videoArtworkURL = state.liveArtworkURL
         }
 
-        if state.title != self.songTitle {
-            self.songTitle = state.title
+        // A film or episode named by `StreamingTitleManager` stands in for the
+        // bare "Netflix" a browser reports, for as long as that track plays.
+        if let override = streamingOverride,
+           override.bundleIdentifier != state.bundleIdentifier || override.sourceTitle != state.title {
+            streamingOverride = nil
+        }
+        let shownTitle = streamingOverride?.title ?? state.title
+        let shownArtist = streamingOverride?.subtitle ?? state.artist
+
+        if shownTitle != self.songTitle {
+            self.songTitle = shownTitle
         }
 
-        if state.artist != self.artistName {
-            self.artistName = state.artist
+        if shownArtist != self.artistName {
+            self.artistName = shownArtist
         }
 
         if state.album != self.album {
             self.album = state.album
         }
 
-        let durationChanged = state.duration != self.songDuration
+        // Netflix reports no position; while the tab's own is read, macOS's
+        // zeros must not replace it.
+        let ownsClock = streamingOverride != nil && streamingClockActive
+        let durationChanged = !ownsClock && state.duration != self.songDuration
         if durationChanged {
             self.songDuration = state.duration
         }
@@ -1053,7 +1072,9 @@ class MusicManager: ObservableObject {
         if hasContentChange {
             self.triggerFlipAnimation()
 
-            if artworkChanged, let artwork = state.artwork {
+            if streamingOverride != nil {
+                // The film's poster is showing; the browser's logo stays out.
+            } else if artworkChanged, let artwork = state.artwork {
                 self.appIconFallbackTask?.cancel()
                 self.appIconFallbackTask = nil
                 self.updateArtwork(artwork)
@@ -1093,6 +1114,15 @@ class MusicManager: ObservableObject {
             self.prepareLyricsForCurrentTrack()
         }
 
+        // Netflix calls every episode "Netflix": a new length is the only
+        // sign the next one started.
+        if hasContentChange || (durationChanged && StreamingTitle.canPlayStreaming(state.bundleIdentifier)) {
+            StreamingTitleManager.shared.playbackChanged(
+                bundleIdentifier: state.bundleIdentifier,
+                title: state.title
+            )
+        }
+
         let timeChanged = state.currentTime != self.elapsedTime
         let playbackRateChanged = state.playbackRate != self.playbackRate
         let shuffleChanged = state.isShuffled != self.isShuffled
@@ -1113,7 +1143,7 @@ class MusicManager: ObservableObject {
             playbackAnchor = nil
         }
 
-        if timeChanged && !predatesAnchor {
+        if timeChanged && !predatesAnchor && !ownsClock {
             self.elapsedTime = state.currentTime
             // Update current lyric based on elapsed time
             self.updateCurrentLyric(for: state.currentTime)
@@ -1154,7 +1184,7 @@ class MusicManager: ObservableObject {
         // seconds apart during this work carried a byte-identical timestamp.
         // Nearly every one of those assignments was writing a value that had
         // not changed.
-        if state.lastUpdated != self.timestampDate && !predatesAnchor {
+        if state.lastUpdated != self.timestampDate && !predatesAnchor && !ownsClock {
             self.timestampDate = state.lastUpdated
         }
 
@@ -1416,6 +1446,16 @@ class MusicManager: ObservableObject {
     }
 
     private func updateLiveStreamState(with state: PlaybackState) {
+        // A film or an episode is never live, even though Netflix and
+        // Disney+ report no length.
+        if streamingOverride != nil {
+            liveStreamUnknownDurationCount = 0
+            liveStreamEdgeObservationCount = 0
+            liveStreamCompletionObservationCount = 0
+            liveStreamCompletionReleaseCount = 0
+            if isLiveStream { isLiveStream = false }
+            return
+        }
         let duration = state.duration
         let current = max(state.currentTime, elapsedTime)
         let hasKnownDuration = duration.isFinite && duration > 0
@@ -1485,6 +1525,70 @@ class MusicManager: ObservableObject {
     /// a cover.
     private var appIconFallbackTask: Task<Void, Never>?
 
+    /// The film or episode shown in place of the track a browser reports.
+    struct StreamingOverride: Equatable {
+        /// The track it replaces, as macOS reports it.
+        let bundleIdentifier: String
+        let sourceTitle: String
+        let title: String
+        let subtitle: String
+    }
+
+    private(set) var streamingOverride: StreamingOverride?
+    /// Whether the position comes from the streaming tab, not macOS.
+    @Published private(set) var streamingClockActive = false
+
+    /// The position read from the Netflix tab.
+    @MainActor
+    func applyStreamingPosition(elapsed: TimeInterval, duration: TimeInterval) {
+        guard streamingOverride != nil else { return }
+        streamingClockActive = true
+        if songDuration != duration { songDuration = duration }
+        // A read already in flight when a seek was made describes where
+        // playback used to be.
+        if let anchor = playbackAnchor, Date() < anchor.holdUntil { return }
+        elapsedTime = elapsed
+        timestampDate = Date()
+    }
+
+    /// Names the playing film or episode, with its poster when the browser
+    /// gave none; nil goes back to what the browser reports.
+    @MainActor
+    func applyStreamingTitle(_ override: StreamingOverride?, artwork: NSImage?) {
+        guard let override else {
+            guard streamingOverride != nil else { return }
+            streamingOverride = nil
+            if streamingClockActive {
+                streamingClockActive = false
+                songDuration = 0
+                elapsedTime = 0
+            }
+            songTitle = lastArtworkTitle
+            artistName = lastArtworkArtist
+            // Back to what the browser itself gave.
+            if let artworkData { updateArtwork(artworkData) }
+            prepareLyricsForCurrentTrack()
+            return
+        }
+        // The track may have moved on while the title was looked up.
+        guard override.bundleIdentifier == lastArtworkBundleIdentifier,
+              override.sourceTitle == lastArtworkTitle else { return }
+
+        streamingOverride = override
+        if isLiveStream { isLiveStream = false }
+        if songTitle != override.title { songTitle = override.title }
+        if artistName != override.subtitle { artistName = override.subtitle }
+        discardLyrics()
+        // The poster wins over what the browser sends: Safari hands over the
+        // service's logo, Dia nothing at all.
+        if let artwork {
+            appIconFallbackTask?.cancel()
+            appIconFallbackTask = nil
+            usingAppIconForArtwork = false
+            updateAlbumArt(newAlbumArt: artwork)
+        }
+    }
+
     /// Shows the player's icon in place of a cover only if none turns up
     /// shortly. Music names the next song before it hands over its artwork,
     /// so falling back at once flashed the icon between two covers on
@@ -1496,6 +1600,7 @@ class MusicManager: ObservableObject {
             // (search, then the image) to land first in most cases.
             try? await Task.sleep(for: .milliseconds(1500))
             guard let self, !Task.isCancelled, self.artworkData == nil,
+                  self.streamingOverride == nil,
                   let appIconImage = AppIconAsNSImage(for: bundleIdentifier)
             else { return }
             self.appIconFallbackTask = nil
@@ -1745,6 +1850,11 @@ class MusicManager: ObservableObject {
     }
 
     func nextTrack() {
+        // A series on Netflix: the next episode, in the same tab.
+        if streamingOverride != nil {
+            StreamingTitleManager.shared.playAdjacentEpisode(forward: true)
+            return
+        }
         guard let controller = activeController else { return }
         Task {
             await MainActor.run {
@@ -1755,6 +1865,10 @@ class MusicManager: ObservableObject {
     }
 
     func previousTrack() {
+        if streamingOverride != nil {
+            StreamingTitleManager.shared.playAdjacentEpisode(forward: false)
+            return
+        }
         guard let controller = activeController else { return }
         // Back always lands at the start: of this track when it restarts it,
         // of the one before when it goes back. Show that now rather than when
@@ -1769,7 +1883,13 @@ class MusicManager: ObservableObject {
     }
 
     func seek(to position: TimeInterval) {
+        // A web app's player moves in ten-second steps from where it is.
+        let from = estimatedPlaybackPosition()
         anchorPlayback(at: position)
+        if streamingOverride != nil && streamingClockActive {
+            StreamingTitleManager.shared.seekNetflix(to: position, from: from)
+            return
+        }
         Task {
             await activeController?.seek(to: position)
         }
@@ -1803,6 +1923,12 @@ class MusicManager: ObservableObject {
 
         let current = estimatedPlaybackPosition()
         let magnitude = abs(offset)
+
+        // A film or an episode: ten seconds stay inside it.
+        if streamingOverride != nil {
+            seek(to: min(max(0, current + offset), duration))
+            return
+        }
 
         if offset < 0, current <= magnitude {
             previousTrack()
@@ -1912,6 +2038,12 @@ class MusicManager: ObservableObject {
         }
 
         guard !isAdvertisement else {
+            discardLyrics()
+            return
+        }
+
+        // A film or an episode: the panel shows its details instead.
+        guard streamingOverride == nil else {
             discardLyrics()
             return
         }

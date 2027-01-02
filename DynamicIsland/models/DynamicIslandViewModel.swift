@@ -98,9 +98,6 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     var homeHasPages: Bool { homePageCount >= 2 }
     /// Over the lyrics panel a vertical swipe scrolls the lyrics, not the page.
     @Published var isHoveringLyricsPanel: Bool = false
-    /// The pointer is over the tab bar while swiping between tabs is on, so a horizontal
-    /// swipe there switches tabs instead of skipping tracks (#794).
-    @Published var isHoveringSwipeableTabBar: Bool = false
     @Published var isBatteryPopoverActive: Bool = false
     @Published var isClipboardPopoverActive: Bool = false
     @Published var isColorPickerPopoverActive: Bool = false

@@ -38,7 +38,9 @@ import UIKit
 struct ContentView: View {
     @Default(.pinnedLyricContext) private var pinnedLyricContext
     @Default(.pinLyricsWhenClosed) private var pinLyricsWhenClosed
+    @Default(.pinVideoTitleWhenClosed) private var pinVideoTitleWhenClosed
     @Default(.enableLyrics) private var enableLyrics
+    @ObservedObject private var streamingTitle = StreamingTitleManager.shared
     @EnvironmentObject var vm: DynamicIslandViewModel
     @EnvironmentObject var webcamManager: WebcamManager
 
@@ -761,6 +763,9 @@ struct ContentView: View {
 
     private var mainLayoutBase: some View {
         NotchLayout()
+            // Over everything in the notch, so a button's name can reach
+            // past the header into the page below.
+            .overlayPreferenceValue(NotchTooltipAnchorKey.self) { NotchTooltipLayer(anchors: $0) }
             .frame(alignment: .top)
             // Connectivity HUD metrics already describe the complete surface.
             // Applying the regular closed-notch inset here makes that surface
@@ -1001,6 +1006,16 @@ struct ContentView: View {
         )
         .animation(nil, value: vm.notchState)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The window reaches `notchTopScreenBleedAmount` past the top of the
+        // screen. Nothing there shows on the notch's own screen, but a
+        // display arranged above it showed a dark sliver of the fill and the
+        // shadow along its bottom edge. Draw nothing past the screen's top.
+        .mask(alignment: .top) {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: isIslandMode ? 0 : notchTopScreenBleedAmount)
+                Color.black
+            }
+        }
         .background {
             GeometryReader { geometry in
                 let size = geometry.size
@@ -1551,6 +1566,8 @@ struct ContentView: View {
               .frame(width: closedActivityPlacement == .retracted ? retractedClosedContentWidth : nil)
               .animation(.smooth(duration: 0.25), value: closedActivityPlacement)
               .pinnedLyrics(isVisible: pinnedLyricsVisible,
+                  isContentHidden: isSneakPeekVisibleOnCurrentScreen || isConnectivityHUDVisible)
+              .pinnedVideoTitle(pinnedVideoTitle,
                   isContentHidden: isSneakPeekVisibleOnCurrentScreen || isConnectivityHUDVisible)
               .zIndex(2)
               
@@ -2785,8 +2802,11 @@ struct ContentView: View {
                 }
             }
         } else {
+            // The open notch waits a little longer, so a pointer that
+            // overshoots its edge and comes back doesn't close it.
+            let exitDelay: Duration = vm.notchState == .open ? .milliseconds(350) : .milliseconds(100)
             hoverTask = Task {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await Task.sleep(for: exitDelay)
                 guard !Task.isCancelled else { return }
 
                 await MainActor.run {
@@ -2894,6 +2914,7 @@ struct ContentView: View {
         let height = max(closedHeight, recordingSize?.height ?? 0) + 6
             + PinnedLyricsView.reservedHeight(isEligible: pinnedLyricsVisible,
                 availability: musicManager.lyricsAvailability, context: pinnedLyricContext)
+            + PinnedLyricsView.videoTitleHeight(line: pinnedVideoTitle)
         // The live activity's wings (album art, waveform, HUD text) reach well
         // past the physical notch. Measuring only the notch made a pointer
         // resting on a wing count as outside: the hover poll and the retained
@@ -2949,6 +2970,20 @@ struct ContentView: View {
             && point.y >= frame.minY && point.y <= frame.maxY
     }
     
+    /// The video's or film's title under the closed notch, where the lyrics
+    /// would go, while a browser or a web app plays it.
+    private var pinnedVideoTitle: String? {
+        guard pinVideoTitleWhenClosed,
+              vm.notchState == .closed, !vm.hideOnClosed,
+              !lockScreenManager.isLocked, musicManager.isPlaying else { return nil }
+        return PinnedLyricsView.videoTitleLine(
+            streaming: streamingTitle.info,
+            songTitle: musicManager.songTitle,
+            bundleIdentifier: musicManager.bundleIdentifier,
+            availability: musicManager.lyricsAvailability
+        )
+    }
+
     /// Track-level reservation. A sneak peek hides only the overlaid words.
     private var pinnedLyricsVisible: Bool {
         PinnedLyricsView.shouldReserve(
@@ -3030,6 +3065,8 @@ struct ContentView: View {
 
         switch direction {
         case .left, .right:
+            // "Swipe between tabs" in Settings › General, over the whole notch.
+            guard Defaults[.swipeBetweenTabs] else { return false }
             // Only views that scroll sideways themselves keep the swipe. The
             // vertical-scroll suppression (terminal, clipboard and notes
             // lists) guards up and down, not this.

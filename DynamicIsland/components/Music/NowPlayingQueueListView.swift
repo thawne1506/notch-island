@@ -75,7 +75,7 @@ private struct NowPlayingQueueRow: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .help(item.title)
+        .notchTooltip(item.title)
         .accessibilityLabel(Text("\(item.title), \(subtitle)"))
         .accessibilityHint(Text("Plays this song now"))
     }

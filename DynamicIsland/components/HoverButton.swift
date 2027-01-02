@@ -37,6 +37,9 @@ struct HoverButton: View {
     /// Nil keeps the text-style size; negative moves the glyph up.
     var iconPointSize: CGFloat? = nil
     var iconOffsetY: CGFloat = 0
+    /// What VoiceOver reads and the tooltip says. Nil names the button
+    /// after its icon (`defaultLabel`).
+    var label: String? = nil
     var action: () -> Void
     
     @State private var isHovering = false
@@ -94,6 +97,7 @@ struct HoverButton: View {
                 }
         }
         .buttonStyle(PlainButtonStyle())
+        .modifier(HoverButtonLabel(text: label ?? Self.defaultLabel(icon: icon, skipDirection: skipDirection)))
         .offset(x: pressOffset)
         .rotationEffect(.degrees(wiggleAngle))
         .onHover { hovering in
@@ -149,6 +153,29 @@ struct HoverButton: View {
         }
     }
 
+    /// Names the buttons the player draws, by their symbol.
+    static func defaultLabel(icon: String, skipDirection: SkipTrackGlyph.Direction?) -> String? {
+        if let skipDirection {
+            return skipDirection == .forward ? String(localized: "Next") : String(localized: "Previous")
+        }
+        switch icon {
+        case "play.fill": return String(localized: "Play")
+        case "pause.fill": return String(localized: "Pause")
+        case "stop.fill": return String(localized: "Stop")
+        case "forward.fill": return String(localized: "Next")
+        case "backward.fill": return String(localized: "Previous")
+        case "gobackward.10": return String(localized: "Back 10 Seconds")
+        case "goforward.10": return String(localized: "Forward 10 Seconds")
+        case "shuffle": return String(localized: "Shuffle")
+        case "repeat", "repeat.1": return String(localized: "Repeat")
+        case "quote.bubble", "quote.bubble.fill": return String(localized: "Lyrics")
+        case "heart", "heart.fill": return String(localized: "Love")
+        case "moon.zzz", "moon.zzz.fill": return String(localized: "Sleep Timer")
+        case "airplayaudio": return String(localized: "Sound Output")
+        default: return nil
+        }
+    }
+
     enum PressEffect {
         case nudge(CGFloat)
         case wiggle(WiggleDirection)
@@ -157,5 +184,14 @@ struct HoverButton: View {
     enum WiggleDirection {
         case clockwise
         case counterClockwise
+    }
+}
+
+/// A tooltip and a VoiceOver label, when the button has a name.
+private struct HoverButtonLabel: ViewModifier {
+    let text: String?
+
+    func body(content: Content) -> some View {
+        content.notchTooltip(text)
     }
 }

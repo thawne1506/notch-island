@@ -383,6 +383,15 @@ struct BatteryMenuView: View {
 /// header glyphs and a number set like the battery percentage.
 struct CPUTemperatureLabel: View {
     @ObservedObject private var reader = NotchTemperatureReader.shared
+    /// The unit picked in Settings › Stats, as in the CPU popover.
+    @Default(.cpuTemperatureUnit) private var unit
+
+    /// The reading in the chosen unit, whole degrees, with its symbol.
+    private func display(_ celsius: Double) -> String {
+        unit == .fahrenheit
+            ? "\(Int((celsius * 9 / 5 + 32).rounded()))°F"
+            : "\(Int(celsius.rounded()))°C"
+    }
 
     /// Plain white like the rest of the header; only a hot machine draws the eye.
     private func color(for celsius: Double) -> Color {
@@ -405,10 +414,10 @@ struct CPUTemperatureLabel: View {
                     ZStack(alignment: .trailing) {
                         // Holds the width of the widest reading so the battery
                         // beside it does not shift as the number changes.
-                        Text("100°C")
+                        Text(unit == .fahrenheit ? "212°F" : "100°C")
                             .font(.callout)
                             .hidden()
-                        Text("\(Int(celsius.rounded()))°C")
+                        Text(display(celsius))
                             .font(.callout)
                             .monospacedDigit()
                             .foregroundStyle(tint)
@@ -420,7 +429,7 @@ struct CPUTemperatureLabel: View {
                 }
                 .help("CPU temperature")
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("CPU temperature \(Int(celsius.rounded())) degrees Celsius")
+                .accessibilityLabel("CPU temperature \(display(celsius))")
                 .transition(.opacity)
             }
         }
@@ -479,9 +488,11 @@ struct DynamicIslandBatteryView: View {
                 isInLowPowerMode: isInLowPowerMode,
                 batteryWidth: batteryWidth,
                 isForNotification: isForNotification,
-                showPercentInside: showBatteryPercentInside
+                // "Show battery percentage" turns the number off in both places.
+                showPercentInside: showBatteryPercentage && showBatteryPercentInside
             )
         }
+        .accessibilityLabel(Text("Battery \(Int(levelBattery))%"))
         .scaleEffect(isPressed ? 0.95 : 1.0)
         .animation(.easeInOut(duration: 0.2), value: isPressed)
         .gesture(

@@ -562,3 +562,247 @@ final class NowPlayingQueueTests: XCTestCase {
         XCTAssertEqual(NowPlayingQueue.upcoming(from: Data(#"{"location":0,"items":[{"id":"A","title":"Solo"}]}"#.utf8), playingTitle: "Solo"), [])
     }
 }
+
+final class StreamingTitleTests: XCTestCase {
+    func testWatchTargets() {
+        XCTAssertEqual(StreamingTitle.watchTarget(fromURL: "https://www.netflix.com/watch/80077368?trackId=1")?.id, "80077368")
+        XCTAssertEqual(StreamingTitle.watchTarget(fromURL: "https://www.netflix.com/watch/80077368")?.service, .netflix)
+        XCTAssertNil(StreamingTitle.watchTarget(fromURL: "https://www.netflix.com/browse"))
+        XCTAssertEqual(StreamingTitle.watchTarget(fromURL: "https://www.disneyplus.com/en-gb/play/2f1b6f1c-aaaa")?.id, "2f1b6f1c-aaaa")
+        XCTAssertEqual(StreamingTitle.watchTarget(fromURL: "https://www.disneyplus.com/video/abc")?.service, .disneyPlus)
+        XCTAssertNil(StreamingTitle.watchTarget(fromURL: "https://www.disneyplus.com/browse/entity-1"))
+        XCTAssertNil(StreamingTitle.watchTarget(fromURL: "https://notnetflix.com/watch/1"))
+    }
+
+    func testPlayingTab() {
+        let tabs = StreamingTitle.parseTabs(
+            "https://www.netflix.com/browse\tNetflix\n"
+            + "https://www.netflix.com/watch/1\tNetflix\n"
+            + "https://www.disneyplus.com/play/x\tWatch Test Show | Disney+\n"
+        )
+        XCTAssertEqual(StreamingTitle.playingTab(in: tabs, playingTitle: "Netflix")?.url, "https://www.netflix.com/watch/1")
+        XCTAssertEqual(StreamingTitle.playingTab(in: tabs, playingTitle: "Test Show")?.url, "https://www.disneyplus.com/play/x")
+        XCTAssertEqual(StreamingTitle.playingTab(in: tabs, playingTitle: "Disney+")?.url, "https://www.disneyplus.com/play/x")
+        XCTAssertNil(StreamingTitle.playingTab(in: tabs, playingTitle: "Some Song"))
+    }
+
+    func testDisneyTitleFromTab() {
+        XCTAssertEqual(StreamingTitle.disneyTitle(fromTabTitle: "Watch Test Show | Disney+"), "Test Show")
+        XCTAssertEqual(StreamingTitle.disneyTitle(fromTabTitle: "Test Film"), "Test Film")
+        XCTAssertNil(StreamingTitle.disneyTitle(fromTabTitle: "Disney+"))
+    }
+
+    func testNetflixSeriesWithEpisode() {
+        let html = #"""
+        <script type="application/ld+json">{"@type":"TVSeries","name":"Test Show","description":"A show.","genre":"Horror","contentRating":"16+","dateCreated":"2016-7-15","numberOfSeasons":2,"image":"https://example.com/p.jpg","actors":[{"name":"Test Subject 1"},{"name":"Test Subject 2"}],"creators":[{"name":"Test Subject 3"}]}</script>
+        "__typename":"Season","x":1,"__typename":"Episode","videoId":11,"number":1,"title":"One"
+        "__typename":"Season","x":2,"__typename":"Episode","videoId":21,"number":1,"runtimeSec":3000,"shortSynopsis":"It\x27s back.","title":"Chapter\x20Two"
+        """#
+        let info = StreamingTitle.netflix(fromHTML: html, watchID: "21")
+        XCTAssertEqual(info?.title, "Test Show")
+        XCTAssertEqual(info?.isSeries, true)
+        XCTAssertEqual(info?.episode, "S2, E1 · Chapter Two")
+        XCTAssertEqual(info?.synopsis, "It's back.")
+        XCTAssertEqual(info?.year, "2016")
+        XCTAssertEqual(info?.genres, ["Horror"])
+        XCTAssertEqual(info?.rating, "16+")
+        XCTAssertEqual(info?.seasons, 2)
+        XCTAssertEqual(info?.cast, ["Test Subject 1", "Test Subject 2"])
+        XCTAssertEqual(info?.creators, ["Test Subject 3"])
+        XCTAssertEqual(info?.subtitle, "S2, E1 · Chapter Two")
+    }
+
+    func testNetflixFilm() {
+        let html = #"<script type="application/ld+json">{"@type":"Movie","name":"Test Film","dateCreated":"2021-11-12","directors":[{"name":"Test Subject 1"}]}</script>"#
+        let info = StreamingTitle.netflix(fromHTML: html, watchID: "5")
+        XCTAssertEqual(info?.isSeries, false)
+        XCTAssertNil(info?.episode)
+        XCTAssertEqual(info?.directors, ["Test Subject 1"])
+        XCTAssertEqual(info?.subtitle, "Netflix")
+        XCTAssertNil(StreamingTitle.netflix(fromHTML: "<html></html>", watchID: "5"))
+    }
+
+    func testTVmaze() {
+        let json = #"{"name":"Test Show","genres":["Drama","Fantasy"],"premiered":"2021-06-09","ended":"2023-11-09","summary":"<p>A <b>show</b> &amp; more.</p>","image":{"original":"https://example.com/o.jpg"},"_embedded":{"cast":[{"person":{"name":"Test Subject 1"}},{"person":{"name":"Test Subject 1"}}],"crew":[{"type":"Creator","person":{"name":"Test Subject 2"}},{"type":"Producer","person":{"name":"Test Subject 3"}}]}}"#
+        let info = StreamingTitle.tvmaze(from: Data(json.utf8), title: "test show", service: .disneyPlus)
+        XCTAssertEqual(info?.year, "2021–2023")
+        XCTAssertEqual(info?.synopsis, "A show & more.")
+        XCTAssertEqual(info?.cast, ["Test Subject 1"])
+        XCTAssertEqual(info?.creators, ["Test Subject 2"])
+        XCTAssertNil(StreamingTitle.tvmaze(from: Data(json.utf8), title: "Another Show", service: .disneyPlus))
+    }
+
+    func testWikidata() {
+        let search = #"{"search":[{"id":"Q1","description":"2019 song"},{"id":"Q2","description":"2019 American animated film"}]}"#
+        XCTAssertEqual(StreamingTitle.wikidataFilmID(from: Data(search.utf8)), "Q2")
+
+        func claim(_ id: String) -> String { #"{"mainsnak":{"datavalue":{"value":{"id":"\#(id)"}}}}"# }
+        let entity = #"{"entities":{"Q2":{"claims":{"P57":[\#(claim("Q10"))],"P161":[\#(claim("Q20"))],"P725":[\#(claim("Q20")),\#(claim("Q21"))],"P136":[\#(claim("Q30"))],"P577":[{"mainsnak":{"datavalue":{"value":{"time":"+2020-01-01T00:00:00Z"}}}},{"mainsnak":{"datavalue":{"value":{"time":"+2019-11-22T00:00:00Z"}}}}]},"sitelinks":{"enwiki":{"title":"Test Film"}}}}}"#
+        let film = StreamingTitle.wikidataFilm(from: Data(entity.utf8), id: "Q2")
+        XCTAssertEqual(film?.directors, ["Q10"])
+        XCTAssertEqual(film?.cast, ["Q20", "Q21"])
+        XCTAssertEqual(film?.genres, ["Q30"])
+        XCTAssertEqual(film?.year, "2019")
+        XCTAssertEqual(film?.article, "Test Film")
+
+        let labels = #"{"entities":{"Q10":{"labels":{"en":{"value":"Test Subject 1"}}}}}"#
+        XCTAssertEqual(StreamingTitle.wikidataLabels(from: Data(labels.utf8)), ["Q10": "Test Subject 1"])
+        XCTAssertEqual(StreamingTitle.wikidataGenre("science fiction film"), "Science fiction")
+    }
+}
+
+final class StreamingPlaybackTests: XCTestCase {
+    func testEpisodeNeighboursAcrossSeasons() {
+        let html = #"""
+        <script type="application/ld+json">{"@type":"TVSeries","name":"Test Show"}</script>
+        "__typename":"Season","__typename":"Episode","videoId":11,"number":1,"title":"A","__typename":"Episode","videoId":12,"number":2,"title":"B"
+        "__typename":"Season","__typename":"Episode","videoId":21,"number":1,"title":"C"
+        """#
+        XCTAssertEqual(StreamingTitle.netflixEpisodeIDs(in: html), ["11", "12", "21"])
+        let middle = StreamingTitle.netflix(fromHTML: html, watchID: "12")
+        XCTAssertEqual(middle?.previousEpisodeID, "11")
+        XCTAssertEqual(middle?.nextEpisodeID, "21")
+        let first = StreamingTitle.netflix(fromHTML: html, watchID: "11")
+        XCTAssertNil(first?.previousEpisodeID)
+        XCTAssertEqual(first?.nextEpisodeID, "12")
+        XCTAssertNil(StreamingTitle.netflix(fromHTML: html, watchID: "21")?.nextEpisodeID)
+    }
+
+    func testPlaybackJSON() {
+        let playback = StreamingTitle.netflixPlayback(fromJSON: #"{"t":61.5,"d":1800,"path":"/watch/81594703"}"#)
+        XCTAssertEqual(playback, .init(elapsed: 61.5, duration: 1800, watchID: "81594703"))
+        XCTAssertNil(StreamingTitle.netflixPlayback(fromJSON: #"{"t":null,"d":null,"path":"/browse"}"#))
+    }
+
+    func testScripts() {
+        XCTAssertEqual(StreamingTitle.appleScriptString(#"a"b\c"#), #""a\"b\\c""#)
+        XCTAssertNil(StreamingTitle.netflixNavigateScript(bundleIdentifier: "com.apple.Safari", watchID: "1\" & evil"))
+        XCTAssertTrue(StreamingTitle.netflixSeekJavaScript(to: 12.34).contains("seek(12340)"))
+        XCTAssertTrue(StreamingTitle.netflixJavaScriptScript(bundleIdentifier: "com.apple.Safari", kind: .safari, javaScript: "1").contains("do JavaScript \"1\" in t"))
+    }
+}
+
+final class DisneyPlusTitleTests: XCTestCase {
+    func testMediaDetailsBlock() {
+        let html = #"""
+        <meta property="og:image" content="https://example.com/i.jpg?a=1&amp;b=2">
+        <script>{"sections":[{"_type":"Hero","x":"{not json}"},{"_type":"MediaDetails","_id":"x","title":"Test Film","summary":"A \"film\" {with braces}.","runtimeMs":6527000,"release":"2000","genres":["Comedy"],"ratings":[{"title":"Rating:","image":{"alt":"12+"}}],"credits":[{"heading":"Director:","items":[{"displayText":"Test Subject 1"}]},{"heading":"Cast:","items":[{"displayText":"Test Subject 2"},{"displayText":"Test Subject 3"}]}],"customFields":[{"heading":"Category:","value":"Movies"}]}]}</script>
+        """#
+        let info = StreamingTitle.disneyPlus(fromHTML: html)
+        XCTAssertEqual(info?.title, "Test Film")
+        XCTAssertEqual(info?.synopsis, #"A "film" {with braces}."#)
+        XCTAssertEqual(info?.year, "2000")
+        XCTAssertEqual(info?.genres, ["Comedy"])
+        XCTAssertEqual(info?.rating, "12+")
+        XCTAssertEqual(info?.directors, ["Test Subject 1"])
+        XCTAssertEqual(info?.cast, ["Test Subject 2", "Test Subject 3"])
+        XCTAssertEqual(info?.isSeries, false)
+        XCTAssertEqual(info?.artworkURL?.absoluteString, "https://example.com/i.jpg?a=1&b=2")
+        XCTAssertNil(StreamingTitle.disneyPlus(fromHTML: "<html>404</html>"))
+    }
+
+    func testPlayKindFromContext() {
+        let movie = Data("x urn:ds:cmp:eva:movie".utf8).base64EncodedString()
+        XCTAssertEqual(StreamingTitle.disneyPlayIsMovie(url: "https://www.disneyplus.com/play/a?contextId=\(movie.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)"), true)
+        let episode = Data("x urn:ds:cmp:eva:episode".utf8).base64EncodedString()
+        XCTAssertEqual(StreamingTitle.disneyPlayIsMovie(url: "https://www.disneyplus.com/play/a?contextId=\(episode.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)"), false)
+        XCTAssertNil(StreamingTitle.disneyPlayIsMovie(url: "https://www.disneyplus.com/play/a"))
+    }
+}
+
+final class StreamingPlaybackServiceTests: XCTestCase {
+    func testDisneyPlaybackReadsItsOwnPath() {
+        let reply = StreamingTitle.playback(fromJSON: #"{"t":10,"d":6527,"path":"/eu/en-gb/play/d207a962-45f1"}"#, service: .disneyPlus)
+        XCTAssertEqual(reply, .init(elapsed: 10, duration: 6527, watchID: "d207a962-45f1"))
+        XCTAssertTrue(StreamingTitle.disneySeekJavaScript(to: 42).contains("b.currentTime=42"))
+        XCTAssertEqual(StreamingTitle.watchURLFragment(for: .netflix), "netflix.com/watch/")
+    }
+
+    func testNetflixWatchURLStartsAtWholeSeconds() {
+        XCTAssertEqual(StreamingTitle.netflixWatchURL(id: "81594704")?.absoluteString,
+                       "https://www.netflix.com/watch/81594704")
+        XCTAssertEqual(StreamingTitle.netflixWatchURL(id: "81594704", at: 61.8)?.absoluteString,
+                       "https://www.netflix.com/watch/81594704?t=61")
+        XCTAssertEqual(StreamingTitle.netflixWatchURL(id: "81594704", at: -3)?.absoluteString,
+                       "https://www.netflix.com/watch/81594704?t=0")
+        XCTAssertNil(StreamingTitle.netflixWatchURL(id: "8159/../x"))
+        XCTAssertNil(StreamingTitle.netflixWatchURL(id: ""))
+    }
+}
+
+final class NotchTooltipPlacementTests: XCTestCase {
+    func testTipNearAnEdgeMovesInside() {
+        // A 200-wide tip under a button 10 from the right edge of a 600 layer.
+        XCTAssertEqual(NotchTooltipLayer.centreX(590, width: 200, in: 600), 492)
+        XCTAssertEqual(NotchTooltipLayer.centreX(5, width: 200, in: 600), 108)
+        XCTAssertEqual(NotchTooltipLayer.centreX(300, width: 200, in: 600), 300)
+        // Wider than the layer: centred.
+        XCTAssertEqual(NotchTooltipLayer.centreX(590, width: 700, in: 600), 300)
+    }
+}
+
+final class ScrubberHoverAndScrollingLineTests: XCTestCase {
+    func testHoverTimeFollowsThePointerAlongTheTrack() {
+        XCTAssertEqual(MusicSliderView.time(atX: 50, width: 200, duration: 1800), 450)
+        XCTAssertEqual(MusicSliderView.time(atX: -10, width: 200, duration: 1800), 0)
+        XCTAssertEqual(MusicSliderView.time(atX: 250, width: 200, duration: 1800), 1800)
+        XCTAssertEqual(MusicSliderView.time(atX: 50, width: 0, duration: 1800), 0)
+    }
+
+    func testHoverTimeSitsBesideThePointer() {
+        // Room on the right: just past the pointer.
+        XCTAssertEqual(MusicSliderView.tipCentreX(pointerX: 100, tipWidth: 40, trackWidth: 300), 136)
+        // Near the end: on the pointer's left instead.
+        XCTAssertEqual(MusicSliderView.tipCentreX(pointerX: 280, tipWidth: 40, trackWidth: 300), 254)
+    }
+
+    func testOnlyALongLineScrolls() {
+        XCTAssertEqual(ScrollingLine.overflow(textWidth: 120, room: 200), 0)
+        XCTAssertEqual(ScrollingLine.overflow(textWidth: 260, room: 200), 60)
+        XCTAssertEqual(ScrollingLine.overflow(textWidth: 260, room: 0), 0)
+    }
+
+    func testMarqueeRunsOnAndWrapsAroundWithoutGoingBack() {
+        let cycle: CGFloat = 280
+        XCTAssertEqual(ScrollingLine.offset(elapsed: -1, cycle: cycle), 0)
+        XCTAssertEqual(ScrollingLine.offset(elapsed: 5, cycle: cycle), -140, accuracy: 0.001)
+        // One whole cycle (10 s at 28 pt/s) later it is where it began, and
+        // it keeps moving left from there rather than turning back.
+        XCTAssertEqual(ScrollingLine.offset(elapsed: 10, cycle: cycle), 0, accuracy: 0.001)
+        XCTAssertEqual(ScrollingLine.offset(elapsed: 11, cycle: cycle), -28, accuracy: 0.001)
+    }
+}
+
+final class PinnedVideoTitleTests: XCTestCase {
+    private let safari = "com.apple.Safari"
+    private let webApp = "com.apple.Safari.WebApp.00000000-0000-0000-0000-000000000000"
+
+    func testEpisodeLineKeepsSeasonAndEpisode() {
+        var info = StreamingTitleInfo(service: .netflix, title: "Test Show")
+        XCTAssertEqual(info.closedNotchLine, "Test Show")
+        info.episode = "S1, E5 · Test Episode"
+        XCTAssertEqual(info.closedNotchLine, "Test Show · S1, E5")
+    }
+
+    func testFilmOrEpisodeNameWinsOverTheBrowsersTitle() {
+        var info = StreamingTitleInfo(service: .netflix, title: "Test Show")
+        info.episode = "S2, E1 · Test Episode"
+        XCTAssertEqual(PinnedLyricsView.videoTitleLine(streaming: info, songTitle: "Test Show",
+            bundleIdentifier: webApp, availability: .unavailable), "Test Show · S2, E1")
+    }
+
+    func testVideoTitleInABrowser() {
+        XCTAssertEqual(PinnedLyricsView.videoTitleLine(streaming: nil, songTitle: "Test Video",
+            bundleIdentifier: safari, availability: .unavailable), "Test Video")
+        // Netflix's placeholder name says nothing.
+        XCTAssertNil(PinnedLyricsView.videoTitleLine(streaming: nil, songTitle: "Netflix",
+            bundleIdentifier: safari, availability: .unavailable))
+    }
+
+    func testLyricsAndMusicAppsKeepTheirLine() {
+        XCTAssertNil(PinnedLyricsView.videoTitleLine(streaming: nil, songTitle: "Test Song",
+            bundleIdentifier: safari, availability: .timed))
+        XCTAssertNil(PinnedLyricsView.videoTitleLine(streaming: nil, songTitle: "Test Song",
+            bundleIdentifier: "com.apple.Music", availability: .unavailable))
+    }
+}

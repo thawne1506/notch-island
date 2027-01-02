@@ -48,10 +48,19 @@ struct DynamicNotchApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("dynamic.island", systemImage: "mountain.2.fill", isInserted: $showMenuBarIcon) {
-            Button("Settings") {
+        MenuBarExtra("Notch Island", systemImage: "rectangle.topthird.inset.filled", isInserted: $showMenuBarIcon) {
+            Button("About Notch Island") {
+                NSApp.activate(ignoringOtherApps: true)
+                NSApp.orderFrontStandardAboutPanel(nil)
+            }
+            Button("Check for Updates…") {
+                updaterController.checkForUpdates(nil)
+            }
+            Divider()
+            Button("Settings…") {
                 SettingsWindowController.shared.showWindow()
             }
+            .keyboardShortcut(",", modifiers: .command)
             Divider()
             Button("Restart Notch Island") {
                 guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return }
@@ -69,7 +78,7 @@ struct DynamicNotchApp: App {
 
                 NSApplication.shared.terminate(self)
             }
-            Button("Quit", role: .destructive) {
+            Button("Quit Notch Island", role: .destructive) {
                 NSApplication.shared.terminate(self)
             }
             .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
@@ -830,6 +839,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // by the time the notch first opens.
         _ = AudioQualityMonitor.shared
         
+        // First: it tells an existing install by the later migrations' marks.
+        Defaults.Keys.migrateIntegrationPagesOff()
         // Migrate legacy progress bar settings
         Defaults.Keys.migrateProgressBarStyle()
         let hadLegacyMusicControls = Defaults.Keys.hasLegacyMusicControlSettings
@@ -1066,10 +1077,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Observe terminal settings changes
         Defaults.publisher(.enableTerminalFeature, options: []).sink { [weak self] _ in
-            self?.debouncedUpdateWindowSize()
-        }.store(in: &cancellables)
-
-        Defaults.publisher(.terminalMaxHeightFraction, options: []).sink { [weak self] _ in
             self?.debouncedUpdateWindowSize()
         }.store(in: &cancellables)
 
@@ -1599,11 +1606,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard !optionalShortcutHandlersRegistered else { return }
         optionalShortcutHandlersRegistered = true
 
-        KeyboardShortcuts.onKeyDown(for: .startDemoTimer) {
-            guard Defaults[.enableShortcuts], Defaults[.enableTimerFeature] else { return }
-            TimerManager.shared.startDemoTimer(duration: 300)
-        }
-
         KeyboardShortcuts.onKeyDown(for: .clipboardHistoryPanel) { [weak self] in
             guard let self else { return }
             guard Defaults[.enableShortcuts], Defaults[.enableClipboardManager] else { return }
@@ -1719,7 +1721,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     private func updateFeatureShortcutAvailability() {
-        updateShortcut(.startDemoTimer, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableTimerFeature])
         // An external clipboard app owns the clipboard hotkey while it is selected.
         ClipboardProviderManager.shared.syncShortcutRegistration()
         updateShortcut(.colorPickerPanel, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableColorPickerFeature])

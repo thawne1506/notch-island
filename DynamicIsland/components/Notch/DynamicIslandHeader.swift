@@ -28,6 +28,7 @@ struct DynamicIslandHeader: View {
     @ObservedObject var shelfState = ShelfStateViewModel.shared
     @ObservedObject var timerManager = TimerManager.shared
     @ObservedObject var doNotDisturbManager = DoNotDisturbManager.shared
+    @ObservedObject var recordingManager = ScreenRecordingManager.shared
     @ObservedObject var screenCleaningManager = ScreenCleaningManager.shared
     @ObservedObject var keyboardCleaningManager = KeyboardCleaningManager.shared
     @ObservedObject var caffeinateManager = CaffeinateManager.shared
@@ -50,6 +51,7 @@ struct DynamicIslandHeader: View {
     @Default(.clipboardProvider) var clipboardProvider
     @Default(.showBatteryIndicator) var showBatteryIndicator
     @Default(.showBatteryPercentInside) var showBatteryPercentInside
+    @Default(.showBatteryPercentage) var showBatteryPercentage
     @Default(.showMinimalisticBatteryIndicator) var showMinimalisticBatteryIndicator
     @Default(.enableMinimalisticUI) var enableMinimalisticUI
     @Default(.tabBarPosition) var tabBarPosition
@@ -119,7 +121,7 @@ struct DynamicIslandHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help("Camera")
+                        .notchTooltip(String(localized: "Camera"))
                     }
 
                     if enableClipboardManager
@@ -157,6 +159,7 @@ struct DynamicIslandHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .notchTooltip(String(localized: "Clipboard"))
                         .popover(isPresented: $showClipboardPopover, arrowEdge: .bottom) {
                             ClipboardPopover()
                         }
@@ -196,6 +199,7 @@ struct DynamicIslandHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .notchTooltip(String(localized: "Color Picker"))
                         .popover(isPresented: $showColorPickerPopover, arrowEdge: .bottom) {
                             ColorPickerPopover()
                         }
@@ -225,6 +229,7 @@ struct DynamicIslandHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .notchTooltip(String(localized: "Timer"))
                         .popover(isPresented: $showTimerPopover, arrowEdge: .bottom) {
                             TimerPopover()
                         }
@@ -252,6 +257,7 @@ struct DynamicIslandHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .notchTooltip(String(localized: "App Volume"))
                         .popover(isPresented: $showPerAppVolumePopover, arrowEdge: .bottom) {
                             PerAppVolumePopover()
                         }
@@ -287,6 +293,7 @@ struct DynamicIslandHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .notchTooltip(String(localized: "Keep Awake"))
                         .popover(isPresented: $showCaffeinatePopover, arrowEdge: .bottom) {
                             CaffeinatePopover()
                         }
@@ -305,7 +312,7 @@ struct DynamicIslandHeader: View {
                     if showScreenCleaningIcon {
                         QuickToggleButton(
                             isActive: screenCleaningManager.isActive,
-                            help: "Clean screen",
+                            help: String(localized: "Clean screen"),
                             action: { screenCleaningManager.toggle() }
                         ) {
                             headerGlyph(
@@ -318,7 +325,7 @@ struct DynamicIslandHeader: View {
                     if showKeyboardCleaningIcon {
                         QuickToggleButton(
                             isActive: keyboardCleaningManager.isActive,
-                            help: "Clean keyboard",
+                            help: String(localized: "Clean keyboard"),
                             action: { keyboardCleaningManager.toggle() }
                         ) {
                             headerGlyph(
@@ -340,18 +347,19 @@ struct DynamicIslandHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .notchTooltip(String(localized: "Settings…"))
                     }
                     
-                    // Screen Recording Indicator
-                    if enableScreenRecordingDetection && showRecordingIndicator && !shouldSuppressStatusIndicators {
+                    // Only while recording, so it never holds an empty slot,
+                    // and never hidden to make room: it's a privacy signal.
+                    if enableScreenRecordingDetection && showRecordingIndicator && recordingManager.isRecording {
                         RecordingIndicator()
                             .frame(width: 30, height: 30) // Same size as other header elements
                     }
 
                     if enableDoNotDisturbDetection
                         && showDoNotDisturbIndicator
-                        && doNotDisturbManager.isDoNotDisturbActive
-                        && !shouldSuppressStatusIndicators {
+                        && doNotDisturbManager.isDoNotDisturbActive {
                         FocusIndicator()
                             .frame(width: 30, height: 30)
                             .transition(.opacity)
@@ -371,7 +379,7 @@ struct DynamicIslandHeader: View {
                                 bodyWidth: 28,
                                 bodyHeight: 14,
                                 isForNotification: false,
-                                showPercentInside: showBatteryPercentInside
+                                showPercentInside: showBatteryPercentage && showBatteryPercentInside
                             )
                             .padding(.trailing, 4)
                             .transition(.opacity.combined(with: .scale(scale: 0.85)))
@@ -500,21 +508,11 @@ struct DynamicIslandHeader: View {
     }
 }
 
-private extension DynamicIslandHeader {
-    var shouldSuppressStatusIndicators: Bool {
-        settingsIconInNotch
-            && enableClipboardManager
-            && showClipboardIcon
-            && showColorPickerIcon
-            && enableTimerFeature
-    }
-}
-
 /// Quick toggle button in the notch: same capsule styling as the existing camera/clipboard/color-picker
 /// buttons, just with an added "active" highlight state.
 private struct QuickToggleButton<Glyph: View>: View {
     let isActive: Bool
-    let help: LocalizedStringKey
+    let help: String
     let action: () -> Void
     @ViewBuilder let glyph: Glyph
 
@@ -526,7 +524,7 @@ private struct QuickToggleButton<Glyph: View>: View {
                 .overlay { glyph }
         }
         .buttonStyle(PlainButtonStyle())
-        .help(help)
+        .notchTooltip(help)
         // The active state is conveyed only by icon color, which VoiceOver can't hear; add a
         // selected trait so it announces the toggle state.
         .accessibilityAddTraits(isActive ? [.isSelected] : [])

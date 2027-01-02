@@ -361,15 +361,6 @@ struct AnimationEditorView: View {
                             resetValue: 1,
                             step: 0.01
                         )
-                        Toggle(isOn: $expandWithAnimation) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Expand notch to follow animation width")
-                                    .fontWeight(.medium)
-                                Text("Enable when scaling beyond 30x20px so the Notch Island opens gracefully.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
                     }
                 }
                 

@@ -186,8 +186,8 @@ it compiles. In order:
 
 1. **Build** (§4). Zero errors; don't add warnings.
 2. **Unit tests**, when you touched logic that has them (`DynamicIslandTests/`,
-   55 files, 608 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
-   all passed on 29-12-2026 in about 5 s after the build, so a failure is yours):
+   55 files, 647 tests: lyrics parsing, LLM usage, clipboard, sizing helpers…;
+   all passed on 02-01-2027 in about 5 s after the build, so a failure is yours):
    ```bash
    xcodebuild ... -only-testing:DynamicIslandTests test     # same flags as the build
    xcodebuild ... -only-testing:DynamicIslandTests/LRCParserTests test   # one class
@@ -364,6 +364,14 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 
 ## 8. What was built in this fork (recent first)
 
+- 3.1.13 (02-01-2027): Netflix and Disney+ in a browser or a Safari web app
+  (poster, title, a Details panel, Previous/Next Episode, progress and
+  seeks; §9); the video's or film's title under the closed notch with its
+  own pin, running like a marquee when long; the time under the pointer on
+  the progress bar; the app's own tooltips in the notch (`NotchTooltip`);
+  the notch no longer paints onto a display arranged above; the "Now"
+  batch of the January product review (`docs/product-review-2027-01.md`).
+
 - 3.1.12 (01-01-2027): Up Next beside the lyrics for Apple Music (the
   MediaRemote queue read and played by `MediaQueue/NotchIslandQueue.so`
   inside perl; Spotify has none, §9); notifications inside the closed notch
@@ -478,5 +486,27 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
   users. Dia runs no AppleScript JavaScript without a launch flag, so the
   web page can't be read either. The sign-in window failed with "Oops!"
   while it claimed to be Chrome from WebKit; it now sends Safari's user agent.
+- **Netflix and Disney+ (3.1.13, `managers/StreamingTitle*.swift`).**
+  Now Playing calls every Netflix title "Netflix", with no position, and
+  ignores seeks; Safari sends the Netflix logo as artwork. The title is
+  read from the tab's address (AppleScript in browsers) and looked up on
+  `netflix.com/title/<id>` (JSON-LD, anonymous with Safari's user agent) or
+  Disney+'s entity page (the `/play/<id>` id is the entity id; Wikidata
+  picked the wrong film of the same name). Progress and seeks in a browser
+  need "Allow JavaScript from Apple Events"; Dia refuses it without a
+  launch flag.
+- **Safari web apps** (`com.apple.Safari.WebApp.<UUID>`, "Add to Dock")
+  take no AppleScript. Through Accessibility only: the address is the
+  `AXWebArea`'s `AXURL` (deep in the tree); Netflix's scrubber (an
+  `AXSlider` in milliseconds) exists only while its controls show. Keys
+  sent with `CGEvent.postToPid` reach it in the background: → / ← skip
+  10 s and bring the controls up, Shift only brings them up. Netflix drops
+  most keys sent in a row (6 at 250 ms moved 40 s), and ignores writes to
+  the slider and clicks posted to the pid, so a longer seek reopens the
+  episode with `/watch/<id>?t=<s>` through `NSWorkspace.open(_:withApplicationAt:)`,
+  which stays in the same window and behind. While a page reloads it has
+  no address for a moment: resolving then must wait, not clear. A stale
+  Accessibility entry (toggle on, `AXIsProcessTrusted` false) is fixed by
+  removing the app with − and adding it again.
 - Ideas raised, not built: a GitHub Actions release workflow (macOS runners
   are free for public repos), a beta channel in the feed, trackpad-edge gestures.

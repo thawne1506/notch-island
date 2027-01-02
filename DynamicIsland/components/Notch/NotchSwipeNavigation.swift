@@ -277,6 +277,8 @@ struct NotchPageDots: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .notchTooltip(isArranging ? nil : Self.title(for: page.id), edge: .leading)
+                .accessibilityAddTraits(index == selection ? .isSelected : [])
                 .notchArrangeable(
                     id: page.id,
                     space: "notch-pages",
@@ -295,5 +297,17 @@ struct NotchPageDots: View {
             reorder: reorder
         )
         .animation(.smooth(duration: 0.3), value: selection)
+    }
+
+    /// The page's name, for its tooltip and VoiceOver.
+    static func title(for id: String) -> String {
+        switch id {
+        case "music": return String(localized: "Music")
+        case "calendar": return String(localized: "Calendar")
+        case "weather": return String(localized: "Weather")
+        case "github": return String(localized: "GitHub")
+        case "clickup": return String(localized: "ClickUp")
+        default: return id.capitalized
+        }
     }
 }

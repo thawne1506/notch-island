@@ -5,6 +5,29 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+### Added
+- The menu bar item is Notch Island's own, with About Notch Island and Check for Updates….
+- Hovering the player's buttons, the header's buttons and the page icons beside Home shows their names, and VoiceOver reads them.
+- Screen Assistant's shortcut can be set right in its own settings pane, where turning it on used to show nothing.
+- Netflix and Disney+ in a browser: the player shows the film or episode you're watching with its poster instead of just "Netflix", and the lyrics panel becomes a Details panel with the cast, director or creators, genre, release year and synopsis. Disney+ titles are read from Disney+ itself, so a film isn't mixed up with another of the same name. For a series, the track buttons become Previous Episode and Next Episode, shown only when there is one. In Safari, Chrome, Arc, Edge and Brave, the progress bar and 10-second skips work once the browser allows JavaScript from Apple Events (a Turn On… button where the progress bar would be opens that setting); Dia doesn't allow it, so they're hidden there. Netflix added to the Dock as a Safari web app works too, once Notch Island is allowed Accessibility: progress, 10-second skips, dragging the bar and Previous/Next Episode. A long synopsis has a "more" button. Turn it off in Settings › Media.
+- While a video, film or episode plays in a browser or a web app, its title shows under the closed notch, with the season and episode for a series ("Show · S1, E5"). A title too long for the notch runs along like a cinema marquee. The pin on the Details and Up Next panels turns it on or off, as does Settings › Media.
+- Resting the pointer on the progress bar shows the time at that spot, beside the pointer.
+
+### Changed
+- New installs start with the GitHub and ClickUp pages off, so Home doesn't open on "not signed in" pages; turn them on in Settings › Home. Existing installs keep them as they were.
+- "Swipe between tabs" now does what it says: on (the default), a sideways two-finger swipe over the open notch changes tab, the same way over the tab bar as over the content; off, it never does.
+- The open notch waits a moment longer before closing when the pointer leaves it, so overshooting its edge doesn't close it.
+- The CPU temperature beside the battery follows the unit picked in Settings › Stats.
+- Music sources that rely on Now Playing (Amazon Music, NetEase, QQ Music, TIDAL, Cider) are no longer offered on Macs where macOS blocks Now Playing.
+
+### Fixed
+- With a second display arranged above the MacBook, a thin black strip of the notch no longer shows along that display's bottom edge.
+- The screen-recording and Focus indicators always show in the open notch; they were hidden whenever the Settings, Clipboard, Color Picker and Timer buttons were all on, as on a new install.
+- Turning off "Show battery percentage" hides the number inside the battery icon too. Battery options are greyed out while the battery indicator is off.
+- The lyrics panel's width and offset can be changed again: they were hidden whenever the calendar was on.
+- Settings no longer offer controls that did nothing: "Allow moving files" is greyed out while "Copy items on drag" is on, the volume and brightness steps while every HUD is off; the animation editor's "Expand notch" switch, the Start Demo Timer shortcut and two unused backlight shortcuts are gone.
+- Several Settings captions said the wrong thing (a volume control "also on the Lock Screen tab", a reminder section "above", shortcut keys that no longer matched, an old note about the music source); they now describe what happens.
+
 ## 3.1.12 (01-01-2027)
 
 ### Added

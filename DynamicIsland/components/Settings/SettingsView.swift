@@ -360,7 +360,9 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .media, title: "Sneak Peek Style", keywords: ["sneak peek", "preview"], highlightID: SettingsTab.media.highlightID(for: "Sneak Peek Style")),
         SettingsSearchEntry(tab: .media, title: "Pinned lyric context", keywords: ["pinned lyrics", "lyric context", "lyrics lines", "closed notch", "lyrics height"], highlightID: SettingsTab.media.highlightID(for: "Pinned lyric context")),
         SettingsSearchEntry(tab: .media, title: "Keep lyrics under the closed notch", keywords: ["lyrics", "pin", "pinned", "closed notch", "always show"], highlightID: SettingsTab.media.highlightID(for: "Keep lyrics under the closed notch")),
+        SettingsSearchEntry(tab: .media, title: "Keep video titles under the closed notch", keywords: ["video", "film", "movie", "episode", "season", "youtube", "netflix", "disney", "title", "pin", "closed notch"], highlightID: SettingsTab.media.highlightID(for: "Keep video titles under the closed notch")),
         SettingsSearchEntry(tab: .media, title: "Show YouTube suggestions instead of lyrics", keywords: ["youtube", "suggestions", "related", "up next", "recommended", "video", "browser"], highlightID: SettingsTab.media.highlightID(for: "Show YouTube suggestions instead of lyrics")),
+        SettingsSearchEntry(tab: .media, title: "Show film and series details instead of lyrics", keywords: ["netflix", "disney", "disney+", "film", "movie", "series", "show", "episode", "cast", "director", "genre", "poster"], highlightID: SettingsTab.media.highlightID(for: "Show film and series details instead of lyrics")),
         SettingsSearchEntry(tab: .media, title: "Show lyrics", keywords: ["lyrics", "song text", "side panel", "calendar", "inline"], highlightID: SettingsTab.media.highlightID(for: "Show lyrics")),
         // Targets the lyrics toggle rather than the Highlight picker: the picker
         // only exists while lyrics are on, so a search result pointing at it
@@ -1504,7 +1506,7 @@ struct GeneralSettings: View {
                 }
                 .settingsHighlight(id: highlightID("Swipe between tabs"))
 
-                Text("Swipe two fingers left or right over the tab bar to move to the tab on that side. Swipes over the notch's content are unchanged.")
+                Text("Swipe two fingers left or right over the open notch to move to the tab on that side. Lists that scroll sideways keep their own swipes.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -1696,6 +1698,7 @@ struct Charge: View {
     @Default(.showBatteryIndicator) private var showBatteryIndicator
     @Default(.enableMinimalisticUI) private var enableMinimalisticUI
     @Default(.showMinimalisticBatteryIndicator) private var showMinimalisticBatteryIndicator
+    @Default(.showBatteryPercentage) private var showBatteryPercentage
 
     private func highlightID(_ title: String) -> String {
         SettingsTab.battery.highlightID(for: title)
@@ -1763,14 +1766,17 @@ struct Charge: View {
                     Defaults.Toggle(key: .showBatteryPercentage) {
                         Text("Show battery percentage")
                     }
+                    .disabled(!showBatteryIndicator)
                     .settingsHighlight(id: highlightID("Show battery percentage"))
                     Defaults.Toggle(key: .showCPUTemperatureInNotch) {
                         Text("Show CPU temperature beside battery")
                     }
+                    .disabled(!showBatteryIndicator || enableMinimalisticUI)
                     .settingsHighlight(id: highlightID("Show CPU temperature beside battery"))
                     Defaults.Toggle(key: .showPowerStatusIcons) {
                         Text("Show power status icons")
                     }
+                    .disabled(!showBatteryIndicator)
                     .settingsHighlight(id: highlightID("Show power status icons"))
 
                     Defaults.Toggle(key: .showBatteryPercentInside) {
@@ -1784,6 +1790,7 @@ struct Charge: View {
                     // indicator on left this row disabled until something else
                     // redrew the view.
                     .disabled(!showBatteryIndicator
+                        || !showBatteryPercentage
                         || (enableMinimalisticUI && !showMinimalisticBatteryIndicator))
                     .settingsHighlight(id: highlightID("Show battery percentage inside icon"))
 
@@ -1793,6 +1800,10 @@ struct Charge: View {
                             .foregroundStyle(.secondary)
                     } else if enableMinimalisticUI && !showMinimalisticBatteryIndicator {
                         Text("Turn on Show battery in Minimalistic UI to use this.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if enableMinimalisticUI {
+                        Text("Minimalistic UI's battery shows no CPU temperature.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -2676,6 +2687,10 @@ private struct ExternalDisplayIntegrationsSection: View {
     @Default(.volumeFineStepPercent) var volumeFineStepPercent
     @Default(.brightnessStepPercent) var brightnessStepPercent
     @Default(.brightnessFineStepPercent) var brightnessFineStepPercent
+    @Default(.enableSystemHUD) var enableSystemHUD
+    @Default(.enableCustomOSD) var enableCustomOSD
+    @Default(.enableVerticalHUD) var enableVerticalHUD
+    @Default(.enableCircularHUD) var enableCircularHUD
     @ObservedObject private var betterDisplayManager = BetterDisplayManager.shared
     @ObservedObject private var lunarManager = LunarManager.shared
 
@@ -2706,6 +2721,11 @@ private struct ExternalDisplayIntegrationsSection: View {
 
     private var externalOwnsVolume: Bool {
         externalOwnsBrightness && enableExternalVolumeControlListener
+    }
+
+    /// The keys are handled, and so stepped, only while one of the HUDs is on.
+    private var noHUD: Bool {
+        !(enableSystemHUD || enableCustomOSD || enableVerticalHUD || enableCircularHUD)
     }
 
     private var providerStatusText: String {
@@ -2782,7 +2802,7 @@ private struct ExternalDisplayIntegrationsSection: View {
                     }
                 }
                 .settingsHighlight(id: highlightID("Volume step"))
-                .disabled(externalOwnsVolume)
+                .disabled(externalOwnsVolume || noHUD)
                 .help(externalOwnsVolume ? "Disabled while \"Enable external volume control listener\" is on in External Display Integrations \u{2014} that app owns the volume keys." : "")
 
                 Stepper(value: $volumeFineStepPercent, in: 1...25) {
@@ -2795,7 +2815,7 @@ private struct ExternalDisplayIntegrationsSection: View {
                     }
                 }
                 .settingsHighlight(id: highlightID("Volume fine step"))
-                .disabled(externalOwnsVolume)
+                .disabled(externalOwnsVolume || noHUD)
                 .help(externalOwnsVolume ? "Disabled while \"Enable external volume control listener\" is on in External Display Integrations \u{2014} that app owns the volume keys." : "")
 
                 if externalOwnsVolume {
@@ -2814,7 +2834,7 @@ private struct ExternalDisplayIntegrationsSection: View {
                     }
                 }
                 .settingsHighlight(id: highlightID("Brightness step"))
-                .disabled(externalOwnsBrightness)
+                .disabled(externalOwnsBrightness || noHUD)
                 .help(externalOwnsBrightness ? "Disabled while external display integration is on \u{2014} that app owns the brightness keys." : "")
 
                 Stepper(value: $brightnessFineStepPercent, in: 1...25) {
@@ -2827,11 +2847,16 @@ private struct ExternalDisplayIntegrationsSection: View {
                     }
                 }
                 .settingsHighlight(id: highlightID("Brightness fine step"))
-                .disabled(externalOwnsBrightness)
+                .disabled(externalOwnsBrightness || noHUD)
                 .help(externalOwnsBrightness ? "Disabled while external display integration is on \u{2014} that app owns the brightness keys." : "")
 
                 if externalOwnsBrightness {
                     Text("Disabled while external display brightness integration is active.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if noHUD {
+                    Text("Turn on one of the HUD styles above to change the step size.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -3146,7 +3171,7 @@ struct HUD: View {
             } header: {
                 Text("Audio feedback")
             } footer: {
-                Text("Requires Accessibility permission so Dynamic Island can intercept the hardware volume keys.")
+                Text("Applies to every HUD style. Requires Accessibility permission so Notch Island can intercept the hardware volume keys.")
                     .foregroundStyle(.secondary)
                     .font(.caption)
             }
@@ -3489,16 +3514,15 @@ struct Media: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if MusicManager.shared.isNowPlayingDeprecated {
-                        HStack {
-                            Text("YouTube Music requires this third-party app to be installed: ")
-                                .foregroundStyle(.secondary)
-                                .font(.caption)
-                            Link("https://github.com/th-ch/youtube-music", destination: URL(string: "https://github.com/th-ch/youtube-music")!)
-                                .font(.caption)
-                                .foregroundColor(.blue) // Ensures it's visibly a link
-                        }
+                        Text("macOS doesn't let this Mac read Now Playing, so sources that rely on it fall back to Apple Music.")
                     } else {
-                        Text(String(localized: "'Now Playing' was the only option on previous versions and works with all media apps."))
+                        Text("Now Playing shows whatever plays on the Mac, a browser tab included.")
+                    }
+                    if mediaController == .youtubeMusic {
+                        HStack(spacing: 4) {
+                            Text("YouTube Music needs this app:")
+                            Link("th-ch/youtube-music", destination: URL(string: "https://github.com/th-ch/youtube-music")!)
+                        }
                     }
                     if mediaController == .amazonMusic || mediaController == .netEaseCloudMusic || mediaController == .qqMusic || mediaController == .tidal || mediaController == .cider {
                         Text(mediaController.description)
@@ -3607,7 +3631,7 @@ struct Media: View {
                     HStack {
                         Text("Parallax Effect Intensity")
                         Spacer()
-                        Text("\(parallaxEffectIntensity, specifier: "%0.1f")")
+                        Text("\(Int(parallaxEffectIntensity))")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -3646,6 +3670,10 @@ struct Media: View {
                 .settingsHighlight(id: highlightID("Sneak Peek Style"))
             } header: {
                 Text("Sneak peek")
+            } footer: {
+                Text("Also turns the timer's and AirPods' sneak peeks on or off.")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
             }
 
             Section {
@@ -3673,6 +3701,16 @@ struct Media: View {
                             .foregroundStyle(.secondary)
                     }
                     .settingsHighlight(id: highlightID("Show YouTube suggestions instead of lyrics"))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Defaults.Toggle(key: .showStreamingTitleDetails) {
+                            Text("Show film and series details instead of lyrics")
+                        }
+                        Text("While Netflix or Disney+ plays in one of those browsers, the player shows what you're watching with its poster, and the lyrics panel shows its cast, director, genre and year. The title is looked up on Netflix, TVmaze or Wikidata.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .settingsHighlight(id: highlightID("Show film and series details instead of lyrics"))
                 }
 
                 if enableLyrics && !enableMinimalisticUI && showStandardMediaControls {
@@ -3782,11 +3820,19 @@ struct Media: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text(
-                    showCalendar
-                        ? "Lyrics sit on one line under the artist name, since the calendar is using the rest of the notch. Turn the calendar off to give them a full panel beside the player."
-                        : "Lyrics get their own panel beside the player. Turn the calendar on to move them under the artist name instead."
-                )
+                if !enableMinimalisticUI && showStandardMediaControls {
+                    Defaults.Toggle(key: .pinVideoTitleWhenClosed) {
+                        Text("Keep video titles under the closed notch")
+                    }
+                    .settingsHighlight(id: highlightID("Keep video titles under the closed notch"))
+
+                    Text("While a browser or a web app plays a video, film or episode, shows its title (with the season and episode) below the closed notch. Can also be toggled from the pin on the details panel.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Text("Lyrics get their own panel beside the player. The calendar has its own Home page.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -3800,7 +3846,7 @@ struct Media: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                if enableLyrics && !enableMinimalisticUI && !showCalendar && showStandardMediaControls {
+                if enableLyrics && !enableMinimalisticUI && showStandardMediaControls {
                     Slider(value: $lyricsPanelWidth, in: 180...420, step: 10) {
                         HStack {
                             Text("Side lyrics width")
@@ -3820,10 +3866,6 @@ struct Media: View {
                         }
                     }
                     .settingsHighlight(id: highlightID("Side lyrics horizontal offset"))
-
-                    Text("These controls apply when the calendar is disabled.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             } header: {
                 Text("Lyrics")
@@ -3870,7 +3912,7 @@ struct Media: View {
                     }
                     .disabled(!showMediaOutputControl)
                     Text(showMediaOutputControl
-                         ? "Keeps a volume slider under the playback controls on the lock screen, instead of leaving it behind the output button. The volume keys move it while the Mac is locked, where the notch cannot draw. Also on the Lock Screen tab."
+                         ? "Keeps a volume slider under the playback controls on the lock screen, instead of leaving it behind the output button. The volume keys move it while the Mac is locked, where the notch cannot draw."
                          : "Needs the \"Change Media Output\" control above, which the lock screen panel takes its volume slider from.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -3951,8 +3993,11 @@ struct Media: View {
     // Only show controller options that are available on this macOS version
     private var availableMediaControllers: [MediaControllerType] {
         if MusicManager.shared.isNowPlayingDeprecated {
-            // Keep the current choice listed so the picker never goes blank.
-            return MediaControllerType.allCases.filter { $0 != .nowPlaying || $0 == mediaController }
+            // Amazon Music, NetEase, QQ, TIDAL and Cider are read through Now
+            // Playing too, so they go with it. The current choice stays listed
+            // so the picker never goes blank.
+            let needNowPlaying: Set<MediaControllerType> = [.nowPlaying, .amazonMusic, .netEaseCloudMusic, .qqMusic, .tidal, .cider]
+            return MediaControllerType.allCases.filter { !needNowPlaying.contains($0) || $0 == mediaController }
         } else {
             return MediaControllerType.allCases
         }
@@ -4096,7 +4141,8 @@ struct CalendarSettings: View {
                 Section(header: Text("All-Day Events")) {
                     Toggle("Hide all-day events", isOn: $hideAllDayEvents)
                         .settingsHighlight(id: highlightID("Hide all-day events"))
-                        .disabled(!showCalendar)
+                        // It filters the reminder live activity too.
+                        .disabled(!showCalendar && !enableReminderLiveActivity)
 
                     Text("Turn this off to include all-day entries in the notch calendar and reminder live activity.")
                         .font(.caption)
@@ -4701,6 +4747,8 @@ struct Shelf: View {
                 Defaults.Toggle(key: .allowMoveOnDrag) {
                     Text("Allow moving files when dragging out")
                 }
+                // Copying on drag always copies, so moving has nothing to do.
+                .disabled(copyOnDrag)
                 .settingsHighlight(id: highlightID("Allow moving files when dragging out"))
 
                 Defaults.Toggle(key: .autoRemoveShelfItems) {
@@ -5501,6 +5549,10 @@ struct Appearance: View {
                 HStack {
                     Text("App icon")
                 }
+            } footer: {
+                Text("Changes the icon while the app runs (in the Dock while Settings is open). Finder and Launchpad keep the original icon.")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
             }
         }
         .onAppear(perform: enforceLockScreenGlassConsistency)
@@ -6504,7 +6556,7 @@ struct LockScreenSettings: View {
                         Text("Show lock screen reminder")
                     }
                     .disabled(!enableReminderLiveActivity)
-                    .help(enableReminderLiveActivity ? "" : "Requires the reminder live activity, which is off in the section above.")
+                    .help(enableReminderLiveActivity ? "" : "Requires the reminder live activity, which is off in Settings › Calendar.")
                     .settingsHighlight(id: highlightID("Show lock screen reminder"))
 
                     if !enableReminderLiveActivity {
@@ -7519,29 +7571,6 @@ struct Shortcuts: View {
                 Section {
                     HStack {
                         VStack(alignment: .leading) {
-                            KeyboardShortcuts.Recorder("Start Demo Timer:", name: .startDemoTimer)
-                                .disabled(!enableShortcuts || !enableTimerFeature)
-                            if !enableTimerFeature {
-                                Text("Timer feature is disabled")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .padding(.top, 2)
-                            }
-                        }
-                        Spacer()
-                    }
-                } header: {
-                    Text("Timer")
-                } footer: {
-                    Text("Starts a 5-minute demo timer to test the timer live activity feature. Only works when timer feature is enabled.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                Section {
-                    HStack {
-                        VStack(alignment: .leading) {
                             KeyboardShortcuts.Recorder("Clipboard History:", name: .clipboardHistoryPanel)
                                 .disabled(!enableShortcuts || !enableClipboardManager)
                             if !enableClipboardManager {
@@ -7608,7 +7637,7 @@ struct Shortcuts: View {
                 } header: {
                     Text("Terminal")
                 } footer: {
-                    Text("Opens the terminal tab in the notch. Default is Ctrl+`. Only works when terminal feature is enabled.")
+                    Text("Opens the terminal tab in the notch. Only works when the terminal feature is enabled.")
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.secondary)
                         .font(.caption)
@@ -7631,7 +7660,7 @@ struct Shortcuts: View {
                 } header: {
                     Text("Color picker")
                 } footer: {
-                    Text("Opens the color picker panel for screen color capture. Default is Cmd+Shift+P. Only works when color picker feature is enabled.")
+                    Text("Opens the color picker panel for screen color capture. Only works when the color picker feature is enabled.")
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.secondary)
                         .font(.caption)
@@ -9357,10 +9386,14 @@ struct ScreenAssistantSettings: View {
                     Text("Enable Screen Assistant")
                 }
                 .settingsHighlight(id: highlightID("Enable Screen Assistant"))
+                // The shortcut is the only way to open it, so it's set here too.
+                if enableScreenAssistant {
+                    KeyboardShortcuts.Recorder("Open with shortcut:", name: .screenAssistantPanel)
+                }
             } header: {
                 Text("AI assistant")
             } footer: {
-                Text("AI-powered assistant that can analyze files, images, and provide conversational help. Set a shortcut in Shortcuts to open it quickly.")
+                Text("AI-powered assistant that can analyze files, images, and provide conversational help. It opens only with its shortcut: set one above.")
             }
 
             if enableScreenAssistant {
@@ -9534,7 +9567,7 @@ struct ColorPickerSettings: View {
             } header: {
                 Text("Color picker")
             } footer: {
-                Text("Enable screen color picking functionality. Use Cmd+Shift+P to quickly access the color picker.")
+                Text("Enable screen color picking functionality. Its shortcut is set in Settings › Shortcuts.")
             }
 
             if enableColorPickerFeature {
@@ -9959,7 +9992,6 @@ struct TerminalSettings: View {
     @Default(.terminalFontFamily) var terminalFontFamily
     @Default(.terminalFontSize) var terminalFontSize
     @Default(.terminalOpacity) var terminalOpacity
-    @Default(.terminalMaxHeightFraction) var terminalMaxHeightFraction
     @Default(.terminalCursorStyle) var terminalCursorStyle
     @Default(.terminalScrollbackLines) var terminalScrollbackLines
     @Default(.terminalOptionAsMeta) var terminalOptionAsMeta
@@ -9971,10 +10003,6 @@ struct TerminalSettings: View {
 
     private func highlightID(_ title: String) -> String {
         SettingsTab.terminal.highlightID(for: title)
-    }
-
-    private var formattedMaxHeight: String {
-        "\(Int(terminalMaxHeightFraction * 100))% of screen"
     }
 
     /// All monospaced font families available on the system.
@@ -10050,6 +10078,10 @@ struct TerminalSettings: View {
                     .settingsHighlight(id: highlightID("Shell path"))
                 } header: {
                     Text("Shell")
+                } footer: {
+                    Text("A new shell path is used the next time the terminal starts.")
+                        .foregroundStyle(.secondary)
+                        .font(.caption)
                 }
 
                 // MARK: Appearance

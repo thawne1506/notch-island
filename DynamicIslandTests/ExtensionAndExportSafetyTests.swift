@@ -1,4 +1,5 @@
 import XCTest
+import Defaults
 @testable import NotchIsland
 
 /// What may leave the Mac in a settings export, and what the extension
@@ -19,6 +20,14 @@ final class ExtensionAndExportSafetyTests: XCTestCase {
         for key in ["githubDefaultSort", "githubShowsDrafts", "clickupDefaultSort", "showGitHubHomePage"] {
             XCTAssertTrue(SettingsPorter.isPortable(key), key)
         }
+    }
+
+    func testIntegrationPagesStayOnOnlyForEarlierInstalls() {
+        // A new install has written nothing yet: the pages start off.
+        XCTAssertFalse(Defaults.Keys.integrationPagesStayOn(stored: [:]))
+        XCTAssertFalse(Defaults.Keys.integrationPagesStayOn(stored: ["showCalendar": true]))
+        // Every install since 3.1.5 ran the lyrics migration.
+        XCTAssertTrue(Defaults.Keys.integrationPagesStayOn(stored: ["didMigrateLyricsOnByDefault": true]))
     }
 
     func testBrowserHandshakesAreTurnedAway() {

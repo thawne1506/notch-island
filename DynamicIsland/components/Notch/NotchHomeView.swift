@@ -240,9 +240,11 @@ struct LyricsSidePanelView: View {
     @ObservedObject private var musicManager = MusicManager.shared
     @EnvironmentObject private var vm: DynamicIslandViewModel
     @Default(.pinLyricsWhenClosed) private var pinLyricsWhenClosed
+    @Default(.pinVideoTitleWhenClosed) private var pinVideoTitleWhenClosed
     @Default(.showYouTubeRelatedVideos) private var showYouTubeRelatedVideos
     @ObservedObject private var youTubeRelated = YouTubeRelatedManager.shared
     @ObservedObject private var queue = NowPlayingQueueManager.shared
+    @ObservedObject private var streaming = StreamingTitleManager.shared
     @State private var suppressionToken = UUID()
     @State private var isSuppressing = false
     private var artistLineColor: Color {
@@ -295,11 +297,18 @@ struct LyricsSidePanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text(showsYouTubeRelated || showsQueue ? "Up Next" : "Lyrics")
+                Text(streamingInfo != nil ? "Details" : showsYouTubeRelated || showsQueue ? "Up Next" : "Lyrics")
                     .font(.headline)
                     .foregroundStyle(artistLineColor)
                 Spacer()
-                if !showsYouTubeRelated {
+                if let streamingInfo {
+                    Text(streamingInfo.service.name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.5))
+                }
+                if playsVideo {
+                    videoTitlePinButton
+                } else if !showsYouTubeRelated {
                     if !showsQueue {
                         pinButton
                     }
@@ -312,7 +321,9 @@ struct LyricsSidePanelView: View {
             .padding(.top, 10)
             .padding(.bottom, 6)
 
-            if showsYouTubeRelated {
+            if let streamingInfo {
+                StreamingTitleDetailsView(info: streamingInfo, accent: artistLineColor)
+            } else if showsYouTubeRelated {
                 YouTubeRelatedListView(manager: youTubeRelated, accent: artistLineColor)
             } else if showsQueue {
                 NowPlayingQueueListView(manager: queue, accent: artistLineColor) {
@@ -348,6 +359,13 @@ struct LyricsSidePanelView: View {
         }
     }
 
+    /// A film or an episode playing on Netflix or Disney+: its details
+    /// take the lyrics' place.
+    private var streamingInfo: StreamingTitleInfo? {
+        guard let info = streaming.info, info.title == musicManager.songTitle else { return nil }
+        return info
+    }
+
     /// Suggestions replace the lyrics while a YouTube video plays in a browser.
     private var showsYouTubeRelated: Bool {
         showYouTubeRelatedVideos && youTubeRelated.isActive
@@ -373,8 +391,7 @@ struct LyricsSidePanelView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(showsQueue ? "Show lyrics" : "Show what plays next")
-        .accessibilityLabel(showsQueue ? "Show lyrics" : "Show Up Next")
+        .notchTooltip(showsQueue ? String(localized: "Show Lyrics") : String(localized: "Show Up Next"))
     }
 
     private var youTubeRelatedKey: String {
@@ -400,12 +417,45 @@ struct LyricsSidePanelView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(pinLyricsWhenClosed
-            ? "Stop showing lyrics under the closed notch"
-            : "Keep showing lyrics under the closed notch")
+        .notchTooltip(pinLyricsWhenClosed
+            ? String(localized: "Stop showing lyrics under the closed notch")
+            : String(localized: "Keep showing lyrics under the closed notch"))
         .accessibilityLabel(pinLyricsWhenClosed
             ? "Unpin lyrics from closed notch"
             : "Pin lyrics to closed notch")
+    }
+
+    /// A video, film or episode plays in a browser or a web app: the pin
+    /// keeps its title, rather than lyrics, under the closed notch.
+    private var playsVideo: Bool {
+        streamingInfo != nil || showsYouTubeRelated || PinnedLyricsView.videoTitleLine(
+            streaming: streaming.info,
+            songTitle: musicManager.songTitle,
+            bundleIdentifier: musicManager.bundleIdentifier,
+            availability: musicManager.lyricsAvailability
+        ) != nil
+    }
+
+    private var videoTitlePinButton: some View {
+        Button {
+            withAnimation(.smooth) {
+                pinVideoTitleWhenClosed.toggle()
+            }
+        } label: {
+            Image(systemName: pinVideoTitleWhenClosed ? "pin.fill" : "pin")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(pinVideoTitleWhenClosed ? artistLineColor : Color.white.opacity(0.5))
+                .rotationEffect(.degrees(pinVideoTitleWhenClosed ? 0 : 45))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .notchTooltip(pinVideoTitleWhenClosed
+            ? String(localized: "Stop showing the title under the closed notch")
+            : String(localized: "Keep showing the title under the closed notch"))
+        .accessibilityLabel(pinVideoTitleWhenClosed
+            ? "Unpin title from closed notch"
+            : "Pin title to closed notch")
     }
 
     // Prevent lyrics scrolling to close the expanded notch
@@ -493,6 +543,7 @@ struct AlbumArtView: View {
 
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityLabel(Text("Open the Playing App"))
             .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
             
             albumArtDarkOverlay
@@ -555,7 +606,7 @@ struct AudioQualityBadge: View {
         }
         .foregroundStyle(.white.opacity(0.6))
         .lineLimit(1)
-        .help("\(quality.title): \(quality.detail)")
+        .notchTooltip("\(quality.title): \(quality.detail)")
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(quality.title), \(quality.detail)")
     }
@@ -568,6 +619,7 @@ struct MusicControlsView: View {
     @ObservedObject private var audioQuality = AudioQualityMonitor.shared
     @ObservedObject private var sleepTimer = SleepTimerManager.shared
     @ObservedObject private var youTubeRelated = YouTubeRelatedManager.shared
+    @ObservedObject private var streaming = StreamingTitleManager.shared
     @State private var sliderValue: Double = MusicManager.shared.estimatedPlaybackPosition()
     @State private var dragging: Bool = false
     @State private var lastDragged: Date = .distantPast
@@ -686,7 +738,66 @@ struct MusicControlsView: View {
         !musicManager.isPlaying || musicManager.isLiveStream || musicManager.playbackRate <= 0
     }
 
+    @ViewBuilder
     private var musicSlider: some View {
+        if streaming.needsAccessibility {
+            accessibilityNeeded
+                .padding(.top, 5)
+                .frame(height: 36)
+        } else if streamingInfo != nil, streaming.needsJavaScriptPermission {
+            streamingProgressUnavailable
+                .padding(.top, 5)
+                .frame(height: 36)
+        } else {
+            progressSlider
+        }
+    }
+
+    /// Where the progress bar would be while the browser won't share the
+    /// player's position: says so, with the way to allow it, right where
+    /// its absence shows.
+    private var streamingProgressUnavailable: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.circle")
+                .font(.system(size: 12, weight: .medium))
+            Text(streaming.progressUnavailableMessage)
+                .font(.caption)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            if let title = streaming.javaScriptSettingsButtonTitle {
+                Button(title) { streaming.openJavaScriptSettings() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.7))
+                    .notchTooltip(streaming.javaScriptPermissionHint)
+            }
+        }
+        .foregroundStyle(.white.opacity(0.6))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A film or show plays in a web app, which only Accessibility can read.
+    private var accessibilityNeeded: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.circle")
+                .font(.system(size: 12, weight: .medium))
+            Text("Allow Accessibility to show what's playing.")
+                .font(.caption)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button("Open Settings") { streaming.openAccessibilitySettings() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.7))
+                .notchTooltip(String(localized: "Turn on Notch Island in Privacy & Security › Accessibility"))
+        }
+        .foregroundStyle(.white.opacity(0.6))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var progressSlider: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: isProgressTimelinePaused)) { timeline in
             MusicSliderView(
                 sliderValue: $sliderValue,
@@ -911,20 +1022,29 @@ struct MusicControlsView: View {
                 MusicManager.shared.togglePlay()
             }
         case .trackBackward:
-            playbackButton(
-                icon: "backward.fill",
-                press: nil,
-                skipDirection: .backward
-            ) {
-                musicManager.previousTrack()
+            if let streamingInfo {
+                // A film or an episode: only an episode that exists.
+                episodeButton(forward: false, available: streamingInfo.previousEpisodeID != nil)
+            } else {
+                playbackButton(
+                    icon: "backward.fill",
+                    press: nil,
+                    skipDirection: .backward
+                ) {
+                    musicManager.previousTrack()
+                }
             }
         case .trackForward:
-            playbackButton(
-                icon: "forward.fill",
-                press: nil,
-                skipDirection: .forward
-            ) {
-                musicManager.nextTrack()
+            if let streamingInfo {
+                episodeButton(forward: true, available: streamingInfo.nextEpisodeID != nil)
+            } else {
+                playbackButton(
+                    icon: "forward.fill",
+                    press: nil,
+                    skipDirection: .forward
+                ) {
+                    musicManager.nextTrack()
+                }
             }
         case .seekBackward:
             playbackButton(
@@ -933,6 +1053,7 @@ struct MusicControlsView: View {
             ) {
                 musicManager.seek(by: -seekInterval)
             }
+            .streamingControlAvailable(canSeekStream)
         case .seekForward:
             playbackButton(
                 icon: "goforward.10",
@@ -940,6 +1061,7 @@ struct MusicControlsView: View {
             ) {
                 musicManager.seek(by: seekInterval)
             }
+            .streamingControlAvailable(canSeekStream)
         case .shuffle:
             HoverButton(
                 icon: "shuffle",
@@ -983,6 +1105,32 @@ struct MusicControlsView: View {
         }
     }
 
+    /// The film or episode playing on Netflix or Disney+, if any.
+    private var streamingInfo: StreamingTitleInfo? {
+        guard let info = streaming.info, info.title == musicManager.songTitle else { return nil }
+        return info
+    }
+
+    /// Previous or next episode. Kept in place, invisible, where there is
+    /// none, so the row doesn't shift.
+    private func episodeButton(forward: Bool, available: Bool) -> some View {
+        HoverButton(
+            icon: forward ? "forward.end.fill" : "backward.end.fill",
+            scale: .medium,
+            label: forward ? String(localized: "Next Episode") : String(localized: "Previous Episode")
+        ) {
+            forward ? musicManager.nextTrack() : musicManager.previousTrack()
+        }
+        .streamingControlAvailable(available)
+    }
+
+    /// Skips work on a film or an episode only while its tab's position can
+    /// be read (the browser runs the page's JavaScript for the app, or a
+    /// web app's scrubber was seen).
+    private var canSeekStream: Bool {
+        streamingInfo == nil || musicManager.streamingClockActive
+    }
+
     private func playbackButton(
         icon: String,
         press: HoverButton.PressEffect?,
@@ -997,6 +1145,15 @@ struct MusicControlsView: View {
         ) {
             action()
         }
+    }
+}
+
+private extension View {
+    /// Kept in place, invisible, where unavailable, so the row doesn't shift.
+    func streamingControlAvailable(_ available: Bool) -> some View {
+        opacity(available ? 1 : 0)
+            .allowsHitTesting(available)
+            .accessibilityHidden(!available)
     }
 }
 
@@ -1419,6 +1576,10 @@ struct MusicSliderView: View {
     /// Shown centred between the two time labels (stacked layout only).
     var centerAccessory: AnyView? = nil
 
+    @State private var hoverX: CGFloat?
+    @State private var trackWidth: CGFloat = 0
+    @State private var trackHeight: CGFloat = 0
+
     enum TimeLabelLayout {
         case stacked
         case inline
@@ -1551,6 +1712,26 @@ struct MusicSliderView: View {
                 draggingTrackHeight: draggingTrackHeight,
                 desaturatesWhenIdle: desaturatesWhenIdle
             )
+            .background {
+                GeometryReader { geometry in
+                    Color.clear
+                        .onAppear {
+                            trackWidth = geometry.size.width
+                            trackHeight = geometry.size.height
+                        }
+                        .onChange(of: geometry.size) { _, size in
+                            trackWidth = size.width
+                            trackHeight = size.height
+                        }
+                }
+            }
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location): hoverX = location.x
+                case .ended: hoverX = nil
+                }
+            }
+            .overlay(alignment: .topLeading) { hoverTimeTip }
         } else {
             // Non-interactive fallback matching CustomSlider's idle appearance:
             // gray track + colored fill at current estimated position. No seeking
@@ -1584,6 +1765,43 @@ struct MusicSliderView: View {
             }
             .frame(height: restingTrackHeight)
         }
+    }
+
+    /// The time under the pointer, over the bar, while the pointer rests on
+    /// it: where a click would go. Hidden while dragging, where the time
+    /// label below already follows the thumb.
+    @ViewBuilder
+    private var hoverTimeTip: some View {
+        if let hoverX, !dragging, trackWidth > 0 {
+            let time = MusicSliderView.time(atX: hoverX, width: trackWidth, duration: duration)
+            let text = timeString(from: time)
+            let tipWidth = NotchTooltipLayer.width(of: text)
+            // Level with the pointer, just past its arrow, so nothing above
+            // the bar is covered.
+            NotchTooltipLayer.bubble(Text(text).monospacedDigit())
+                .fixedSize()
+                .position(x: MusicSliderView.tipCentreX(pointerX: hoverX, tipWidth: tipWidth, trackWidth: trackWidth),
+                          y: trackHeight / 2)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Clear of the pointer's arrow, which points up and left from its tip.
+    static let tipPointerGap: CGFloat = 16
+
+    /// A tip beside the pointer: to its right, or to its left when there's
+    /// no room before the track's end.
+    static func tipCentreX(pointerX: CGFloat, tipWidth: CGFloat, trackWidth: CGFloat) -> CGFloat {
+        let right = pointerX + tipPointerGap + tipWidth / 2
+        if right + tipWidth / 2 <= trackWidth { return right }
+        return pointerX - 6 - tipWidth / 2
+    }
+
+    /// The time at `x` along a track `width` wide.
+    static func time(atX x: CGFloat, width: CGFloat, duration: Double) -> Double {
+        guard width > 0, duration.isFinite, duration > 0 else { return 0 }
+        return Double(min(max(x / width, 0), 1)) * duration
     }
 
     private var sliderTint: Color {
@@ -1805,7 +2023,6 @@ struct SleepTimerButton: View {
             isPopoverPresented.toggle()
         }
         .accessibilityLabel("Sleep timer")
-        .help("Sleep timer")
         .popover(isPresented: $isPopoverPresented, arrowEdge: .bottom) {
             SleepTimerPopover {
                 isPopoverPresented = false
@@ -2130,7 +2347,7 @@ struct SleepTimerBadge: View {
             }
             .foregroundStyle(.white.opacity(0.6))
             .lineLimit(1)
-            .help("Sleep timer")
+            .notchTooltip(String(localized: "Sleep Timer"))
             .transition(.opacity)
         }
     }
@@ -2199,7 +2416,7 @@ private struct MediaOutputPickerButton: View {
                 }
                 .buttonStyle(.plain)
                 .onHover { hovering = $0 }
-                .help(String(localized: "Sound output"))
+                .notchTooltip(String(localized: "Sound Output"))
             } else {
                 HoverButton(icon: buttonIcon, iconColor: .white, scale: .medium, action: togglePopover)
             }

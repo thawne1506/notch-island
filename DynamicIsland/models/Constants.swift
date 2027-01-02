@@ -1160,7 +1160,7 @@ extension Defaults.Keys {
     /// A weather page at the end of Home's pages.
     static let showWeatherHomePage = Key<Bool>("showWeatherHomePage", default: true)
     /// A page of the user's open pull requests, from the GitHub CLI's sign-in.
-    static let showGitHubHomePage = Key<Bool>("showGitHubHomePage", default: true)
+    static let showGitHubHomePage = Key<Bool>("showGitHubHomePage", default: false)
     /// The repository the GitHub page shows, as "owner/name"; empty for all.
     static let githubRepositoryFilter = Key<String>("githubRepositoryFilter", default: "")
     /// Which open pull requests the GitHub page lists: ready ones, drafts.
@@ -1172,7 +1172,7 @@ extension Defaults.Keys {
     static let githubDefaultSortAscending = Key<Bool>("githubDefaultSortAscending", default: false)
     /// A page of the ClickUp tasks assigned to the user, signed in with
     /// ClickUp or a personal API token, either kept in the Keychain.
-    static let showClickUpHomePage = Key<Bool>("showClickUpHomePage", default: true)
+    static let showClickUpHomePage = Key<Bool>("showClickUpHomePage", default: false)
     /// The space the ClickUp page shows, by id; empty for all.
     static let clickupSpaceFilter = Key<String>("clickupSpaceFilter", default: "")
     /// The list the ClickUp page shows within that space, by id; empty for all.
@@ -1221,8 +1221,9 @@ extension Defaults.Keys {
     /// Left/right arrow keys seek while the notch is open on the home view.
     static let arrowKeySeekEnabled = Key<Bool>("arrowKeySeekEnabled", default: false)
     static let reverseScrollGestures = Key<Bool>("reverseScrollGestures", default: false)
-    /// Two-finger horizontal swipes over the tab bar switch tabs (#794).
-    static let swipeBetweenTabs = Key<Bool>("swipeBetweenTabs", default: false)
+    /// Two-finger horizontal swipes over the open notch switch tabs. On by
+    /// default: until 3.1.13 such swipes switched tabs whatever this said.
+    static let swipeBetweenTabs = Key<Bool>("swipeBetweenTabs", default: true)
     
         // MARK: Media playback
     static let coloredSpectrogram = Key<Bool>("coloredSpectrogram", default: true)
@@ -1489,7 +1490,6 @@ extension Defaults.Keys {
     static let terminalFontFamily = Key<String>("terminalFontFamily", default: "")
     static let terminalFontSize = Key<Double>("terminalFontSize", default: 12.0)
     static let terminalOpacity = Key<Double>("terminalOpacity", default: 1.0)
-    static let terminalMaxHeightFraction = Key<Double>("terminalMaxHeightFraction", default: 0.4)
     static let terminalCursorStyle = Key<String>("terminalCursorStyle", default: "blinkBlock")
     static let terminalScrollbackLines = Key<Int>("terminalScrollbackLines", default: 1000)
     static let terminalOptionAsMeta = Key<Bool>("terminalOptionAsMeta", default: true)
@@ -1702,6 +1702,7 @@ extension Defaults.Keys {
     static let capsLockIndicatorTintMode = Key<CapsLockIndicatorTintMode>("capsLockIndicatorTintMode", default: .white)
     static let didMigrateCapsLockTintMode = Key<Bool>("didMigrateCapsLockTintMode", default: false)
     static let didMigrateLyricsOnByDefault = Key<Bool>("didMigrateLyricsOnByDefault", default: false)
+    static let didMigrateIntegrationPagesOff = Key<Bool>("didMigrateIntegrationPagesOff", default: false)
     static let didMigrateClipboardShortcutToV = Key<Bool>("didMigrateClipboardShortcutToV", default: false)
     static let showCapsLockLabel = Key<Bool>("showCapsLockLabel", default: false)
     
@@ -1716,6 +1717,10 @@ extension Defaults.Keys {
     /// While a YouTube video plays in a browser, the lyrics panel lists the
     /// videos YouTube suggests next instead of lyrics.
     static let showYouTubeRelatedVideos = Key<Bool>("showYouTubeRelatedVideos", default: true)
+    /// While Netflix or Disney+ plays in a browser, the player names the
+    /// film or episode with its poster, and the lyrics panel shows its
+    /// cast, crew, genre and year.
+    static let showStreamingTitleDetails = Key<Bool>("showStreamingTitleDetails", default: true)
 
     /// Whether the sung line is swept or simply lit.
     static let lyricHighlightStyle = Key<LyricHighlightStyle>("lyricHighlightStyle", default: .sweep)
@@ -1729,6 +1734,9 @@ extension Defaults.Keys {
     /// Keeps the current line under the closed notch after the panel is gone.
     static let pinnedLyricContext = Key<PinnedLyricContext>("pinnedLyricContext", default: .current)
     static let pinLyricsWhenClosed = Key<Bool>("pinLyricsWhenClosed", default: false)
+    /// Shows a video's title, or a film's with its season and episode, under
+    /// the closed notch while a browser or a web app plays it.
+    static let pinVideoTitleWhenClosed = Key<Bool>("pinVideoTitleWhenClosed", default: true)
     static let lyricsPanelWidth = Key<CGFloat>("lyricsPanelWidth", default: 320)
     static let lyricsPanelOffset = Key<CGFloat>("lyricsPanelOffset", default: 0)
     static let showLiveCanvasInDynamicIsland = Key<Bool>("showLiveCanvasInDynamicIsland", default: false)
@@ -1885,6 +1893,30 @@ extension Defaults.Keys {
     static var hasLegacyMusicControlSettings: Bool {
         ["showShuffleAndRepeat", "showMediaOutputControl", "musicAuxLeftControl", "musicAuxRightControl"]
             .contains { UserDefaults.standard.object(forKey: $0) != nil }
+    }
+
+    /// From 3.1.13 the GitHub and ClickUp pages start off, so a new install
+    /// doesn't open on "not signed in" pages. Installs from before keep them
+    /// as they were: an existing install is one that ran any earlier
+    /// migration. Call before the other migrations.
+    static func migrateIntegrationPagesOff() {
+        guard !Defaults[.didMigrateIntegrationPagesOff] else { return }
+        // What was written, not the registered defaults `object(forKey:)`
+        // also answers with.
+        let stored = Bundle.main.bundleIdentifier
+            .flatMap { UserDefaults.standard.persistentDomain(forName: $0) } ?? [:]
+        if integrationPagesStayOn(stored: stored) {
+            for key in [Defaults.Keys.showGitHubHomePage, .showClickUpHomePage] where stored[key.name] == nil {
+                Defaults[key] = true
+            }
+        }
+        Defaults[.didMigrateIntegrationPagesOff] = true
+    }
+
+    /// Whether `stored` (the settings written so far) is an install from
+    /// before 3.1.13, which had the GitHub and ClickUp pages on.
+    static func integrationPagesStayOn(stored: [String: Any]) -> Bool {
+        stored["didMigrateLyricsOnByDefault"] != nil
     }
 
     /// Up to 3.1.4, the first-launch profile picker turned lyrics off for
