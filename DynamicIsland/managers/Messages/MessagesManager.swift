@@ -1601,7 +1601,10 @@ final class MessagesManager: NSObject, ObservableObject {
         if (!stuck) { stuckSince = 0; return; }
         if (!stuckSince) { stuckSince = Date.now(); return; }
         const lastReload = Number(sessionStorage.getItem('notchIslandReload') || 0);
-        if (Date.now() - stuckSince > 12000 && Date.now() - lastReload > 60000) {
+        // Facebook's own loading block says it is stuck sooner than a chat
+        // that merely looks short, which may really hold so few.
+        const patience = loadingBlock ? 4000 : 12000;
+        if (Date.now() - stuckSince > patience && Date.now() - lastReload > 60000) {
           sessionStorage.setItem('notchIslandReload', String(Date.now()));
           if (short) sessionStorage.setItem(shortKey, '1');
           location.reload();
@@ -1729,3 +1732,4 @@ private final class ScriptMessageProxy: NSObject, WKScriptMessageHandler {
         }
     }
 }
+

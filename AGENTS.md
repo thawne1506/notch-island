@@ -364,6 +364,14 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
 
 ## 8. What was built in this fork (recent first)
 
+- 3.1.14 (02-01-2027): YouTube playlists and the user's own Mix beside
+  the player (Your Mix / Playlist | Related, read from the page by
+  JavaScript or Accessibility); YouTube Music's Up Next with click-to-play
+  (Dia: AX focus + Return, §9) and artwork looked up by name; a recede
+  animation between tracks (`MusicManager.isChangingTrack`) instead of the
+  calendar flashing; the Music page renamed Media; site logos on the
+  browser icon (`SiteIcon`).
+
 - 3.1.13 (02-01-2027): Netflix and Disney+ in a browser or a Safari web app
   (poster, title, a Details panel, Previous/Next Episode, progress and
   seeks; §9); the video's or film's title under the closed notch with its
@@ -446,6 +454,19 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
   to the window's bottom edge. To check transitions, relaunch the app, click
   through the tabs and take `screencapture` shots in a loop (synthetic
   clicks; recording blocks hover).
+- YouTube's panel shows the playlist whole ("Your Mix" for `RD…`, "Playlist"
+  otherwise; only while one plays) beside Related, the playing entry found
+  by the tab's `&index=` (a mix repeats videos). A
+  mix (`list=RD…`) is made per account, so the anonymous `youtubei/v1/next`
+  reply lists other videos: Up Next is read from the page's playlist panel
+  by JavaScript (`pagePlaylistJavaScript`) where allowed, else through
+  Accessibility (Dia): the rows are `AXLink`s to `watch?v=…&list=…&index=N`
+  holding the title and channel as static texts (`upNext(fromPageLinks:)`).
+  Only the tab on screen in each window is in the tree.
+- Between two tracks (`MusicManager.isChangingTrack`): a "nothing playing"
+  report right after a track (a YouTube page loading the next video) is held
+  back up to 4 s, so the player neither blanks nor leaves Home (which
+  slid the calendar in); the artwork and names recede meanwhile.
 - Up Next works only where a browser can be scripted and the playing tab can
   be told apart; verified in Safari (and Dia's permission prompt), not yet
   in Chrome, Arc, Edge, Brave or Zigzag, or with several YouTube tabs open.
@@ -508,5 +529,19 @@ to 3.1.2. 3.1.3 is the first release signed with the certificate.
   no address for a moment: resolving then must wait, not clear. A stale
   Accessibility entry (toggle on, `AXIsProcessTrusted` false) is fixed by
   removing the app with − and adding it again.
+- **YouTube Music Up Next** (`managers/YouTubeMusicQueue.swift`): the
+  queue is read from the page, by JavaScript where allowed, else through
+  Accessibility (Dia): the `contents` group with class
+  `ytmusic-player-queue`, one child per track (`song-title`, `byline`,
+  `duration`); the playing row is the one whose thumbnail button reads
+  "Pause <title>" where the rest read "Play <title>" (page language). No
+  video IDs or thumbnails in the tree. Chromium offers no AXPress there and
+  ignores mouse clicks posted to its pid; what plays a track in Dia is
+  setting `AXFocused` on its thumbnail button, checking the app's focused
+  element is that button, then posting Return to the pid (works with Dia
+  in the background, on another display). Setting the tab's URL instead
+  reloads it and YouTube Music asks "Leave music.youtube.com?": kept only
+  as the last resort (song search on `youtubei/v1/search`, WEB_REMIX,
+  matched by title and length).
 - Ideas raised, not built: a GitHub Actions release workflow (macOS runners
   are free for public repos), a beta channel in the feed, trackpad-edge gestures.

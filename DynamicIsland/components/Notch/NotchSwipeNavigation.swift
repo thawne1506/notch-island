@@ -302,7 +302,7 @@ struct NotchPageDots: View {
     /// The page's name, for its tooltip and VoiceOver.
     static func title(for id: String) -> String {
         switch id {
-        case "music": return String(localized: "Music")
+        case "music": return String(localized: "Media")
         case "calendar": return String(localized: "Calendar")
         case "weather": return String(localized: "Weather")
         case "github": return String(localized: "GitHub")

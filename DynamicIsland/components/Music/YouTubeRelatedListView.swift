@@ -2,8 +2,9 @@
 //  YouTubeRelatedListView.swift
 //  DynamicIsland
 //
-//  The videos YouTube suggests next, shown in the lyrics panel while a
-//  YouTube video plays in a browser. Clicking one plays it in that tab.
+//  What YouTube plays next (the rest of the playlist, or Autoplay's pick)
+//  and the videos it suggests, shown in the lyrics panel while a YouTube
+//  video plays in a browser. Clicking one plays it in that tab.
 //
 
 import SwiftUI
@@ -15,41 +16,116 @@ struct YouTubeRelatedListView: View {
 
     var body: some View {
         switch manager.state {
-        case .loaded(let videos):
+        case .loaded(let related):
+            if manager.section == .playlist, let playlist = manager.playlist, !playlist.videos.isEmpty {
+                playlistList(playlist)
+            } else if related.isEmpty {
+                placeholder("rectangle.stack", "No related videos")
+            } else {
+                ScrollView(.vertical) {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(related) { video in
+                            YouTubeRelatedRow(video: video, accent: accent, isPlaying: false) {
+                                Task { await manager.play(video) }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 8)
+                }
+                .scrollIndicators(.never)
+            }
+        case .loading:
+            ProgressView()
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed:
+            placeholder("wifi.exclamationmark", "Couldn't load suggestions")
+        case .inactive:
+            EmptyView()
+        }
+    }
+
+    /// The whole playlist, played entries included, like YouTube's own
+    /// panel: the one playing is marked and kept in view, scrolled to as
+    /// the panel opens and whenever the playlist moves on.
+    private func playlistList(_ playlist: YouTubePlaylist) -> some View {
+        ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(videos) { video in
-                        YouTubeRelatedRow(video: video, accent: accent) {
-                            Task { await manager.play(video) }
+                    Label {
+                        Text(playlist.title)
+                            .lineLimit(1)
+                    } icon: {
+                        Image(systemName: playlist.isMix ? "music.note.list" : "list.bullet.rectangle")
+                    }
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 2)
+                    .help(playlist.title)
+                    .opacity(playlist.title.isEmpty ? 0 : 1)
+
+                    if manager.playlistMayDiffer {
+                        Text("YouTube makes each account its own mix, so yours may list other videos.")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.4))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 6)
+                            .padding(.bottom, 2)
+                    }
+
+                    ForEach(Array(playlist.videos.enumerated()), id: \.offset) { index, video in
+                        YouTubeRelatedRow(video: video, accent: accent, isPlaying: index == playlist.currentIndex) {
+                            Task { await manager.playPlaylistEntry(at: index) }
                         }
+                        .id(index)
                     }
                 }
                 .padding(.horizontal, 6)
                 .padding(.bottom, 8)
             }
             .scrollIndicators(.never)
-        case .loading:
-            ProgressView()
-                .controlSize(.small)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .failed:
-            VStack(spacing: 6) {
-                Image(systemName: "wifi.exclamationmark")
-                    .font(.system(size: 18))
-                Text("Couldn't load suggestions")
-                    .font(.system(size: 11, weight: .medium))
-            }
-            .foregroundStyle(.white.opacity(0.5))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .inactive:
-            EmptyView()
+            .onAppear { scroll(proxy, to: playlist.currentIndex, animated: false) }
+            .onChange(of: playlist.currentIndex) { _, index in scroll(proxy, to: index, animated: true) }
+            .onChange(of: playlist.videos.count) { _, _ in scroll(proxy, to: playlist.currentIndex, animated: false) }
         }
+    }
+
+    /// Brings the playing entry into view near the top, with the one before
+    /// it still showing above.
+    private func scroll(_ proxy: ScrollViewProxy, to index: Int?, animated: Bool) {
+        guard let index else { return }
+        let target = max(0, index - 1)
+        // A moment's wait: on first appearance the rows aren't laid out yet.
+        DispatchQueue.main.async {
+            if animated {
+                withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(target, anchor: .top) }
+            } else {
+                proxy.scrollTo(target, anchor: .top)
+            }
+        }
+    }
+
+    private func placeholder(_ symbol: String, _ message: LocalizedStringKey) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 18))
+            Text(message)
+                .font(.system(size: 11, weight: .medium))
+                .multilineTextAlignment(.center)
+        }
+        .foregroundStyle(.white.opacity(0.5))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
 private struct YouTubeRelatedRow: View {
     let video: YouTubeRelatedVideo
     let accent: Color
+    /// The playlist's entry playing now: highlighted, with a moving
+    /// waveform on its thumbnail, as Apple Music marks the song playing.
+    let isPlaying: Bool
     let action: () -> Void
     @State private var isHovering = false
 
@@ -85,7 +161,7 @@ private struct YouTubeRelatedRow: View {
             .padding(6)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(.white.opacity(isHovering ? 0.1 : 0))
+                    .fill(.white.opacity(isPlaying ? 0.14 : isHovering ? 0.1 : 0))
             )
             .contentShape(Rectangle())
         }
@@ -93,6 +169,7 @@ private struct YouTubeRelatedRow: View {
         .onHover { isHovering = $0 }
         .help(video.title)
         .accessibilityLabel(Text("\(video.title), \(video.channel)"))
+        .accessibilityAddTraits(isPlaying ? .isSelected : [])
         .accessibilityHint(Text("Plays this video in the browser tab"))
     }
 
@@ -105,9 +182,21 @@ private struct YouTubeRelatedRow: View {
             }
         }
         .frame(width: 64, height: 36)
+        .overlay {
+            if isPlaying {
+                ZStack {
+                    Color.black.opacity(0.55)
+                    // Pulses rather than lighting bar by bar: always legible.
+                    Image(systemName: "waveform")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .symbolEffect(.pulse, options: .repeating)
+                }
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         .overlay(alignment: .bottomTrailing) {
-            if let duration = video.duration {
+            if !isPlaying, let duration = video.duration {
                 Text(duration)
                     .font(.system(size: 8.5, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)

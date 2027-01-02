@@ -224,11 +224,16 @@ struct DynamicIslandArtworkSourceView: View {
 
 struct MusicPlayerView: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
+    @ObservedObject private var musicManager = MusicManager.shared
     let albumArtNamespace: Namespace.ID
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            // Between two tracks the artwork recedes, as Apple Music's does
+            // when it pauses, and springs back with the next one's.
             AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace)
+                .scaleEffect(musicManager.isChangingTrack ? 0.88 : 1)
+                .opacity(musicManager.isChangingTrack ? 0.5 : 1)
             MusicControlsView()
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -244,6 +249,7 @@ struct LyricsSidePanelView: View {
     @Default(.showYouTubeRelatedVideos) private var showYouTubeRelatedVideos
     @ObservedObject private var youTubeRelated = YouTubeRelatedManager.shared
     @ObservedObject private var queue = NowPlayingQueueManager.shared
+    @ObservedObject private var musicQueue = YouTubeMusicQueueManager.shared
     @ObservedObject private var streaming = StreamingTitleManager.shared
     @State private var suppressionToken = UUID()
     @State private var isSuppressing = false
@@ -297,9 +303,18 @@ struct LyricsSidePanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text(streamingInfo != nil ? "Details" : showsYouTubeRelated || showsQueue ? "Up Next" : "Lyrics")
-                    .font(.headline)
-                    .foregroundStyle(artistLineColor)
+                if showsYouTubeRelated && streamingInfo == nil, let playlist = youTubeRelated.playlist,
+                   !playlist.videos.isEmpty {
+                    youTubeSectionPicker(isMix: playlist.isMix)
+                } else if showsYouTubeRelated && streamingInfo == nil {
+                    Text("Related")
+                        .font(.headline)
+                        .foregroundStyle(artistLineColor)
+                } else {
+                    Text(streamingInfo != nil ? "Details" : showsQueue ? "Up Next" : "Lyrics")
+                        .font(.headline)
+                        .foregroundStyle(artistLineColor)
+                }
                 Spacer()
                 if let streamingInfo {
                     Text(streamingInfo.service.name)
@@ -308,11 +323,16 @@ struct LyricsSidePanelView: View {
                 }
                 if playsVideo {
                     videoTitlePinButton
+                    // A video in YouTube Music's queue (no lyrics) still
+                    // offers the queue.
+                    if streamingInfo == nil && !showsYouTubeRelated && hasUpNext {
+                        queueToggle
+                    }
                 } else if !showsYouTubeRelated {
                     if !showsQueue {
                         pinButton
                     }
-                    if queue.hasSomethingToShow {
+                    if hasUpNext {
                         queueToggle
                     }
                 }
@@ -325,6 +345,8 @@ struct LyricsSidePanelView: View {
                 StreamingTitleDetailsView(info: streamingInfo, accent: artistLineColor)
             } else if showsYouTubeRelated {
                 YouTubeRelatedListView(manager: youTubeRelated, accent: artistLineColor)
+            } else if showsQueue, musicQueue.queue != nil {
+                YouTubeMusicQueueListView(manager: musicQueue, accent: artistLineColor)
             } else if showsQueue {
                 NowPlayingQueueListView(manager: queue, accent: artistLineColor) {
                     MusicManager.shared.songTitle
@@ -345,6 +367,14 @@ struct LyricsSidePanelView: View {
         // change, and only while the panel shows.
         .task(id: musicManager.songTitle) {
             await queue.refresh(playingTitle: musicManager.songTitle)
+        }
+        // YouTube Music's queue, when it plays in a browser: read from the
+        // page, again on every song change while the panel shows.
+        .task(id: musicManager.songTitle) {
+            await musicQueue.refresh(
+                bundleIdentifier: musicManager.bundleIdentifier,
+                playingTitle: musicManager.songTitle
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(panelBackground)
@@ -373,7 +403,15 @@ struct LyricsSidePanelView: View {
 
     /// The queue replaces the lyrics while its button is on.
     private var showsQueue: Bool {
-        !showsYouTubeRelated && queue.showsQueue && queue.hasSomethingToShow
+        guard !showsYouTubeRelated else { return false }
+        if musicQueue.queue != nil { return musicQueue.showsQueue }
+        return queue.showsQueue && queue.hasSomethingToShow
+    }
+
+    /// Whether the panel offers Up Next: the player's own queue, or YouTube
+    /// Music's read from its page.
+    private var hasUpNext: Bool {
+        musicQueue.queue != nil || queue.hasSomethingToShow
     }
 
     /// Switches between the lyrics and what plays next, like the two buttons
@@ -381,7 +419,11 @@ struct LyricsSidePanelView: View {
     private var queueToggle: some View {
         Button {
             withAnimation(.smooth(duration: 0.25)) {
-                queue.showsQueue.toggle()
+                if musicQueue.queue != nil {
+                    musicQueue.showsQueue.toggle()
+                } else {
+                    queue.showsQueue.toggle()
+                }
             }
         } label: {
             Image(systemName: showsQueue ? "quote.bubble" : "list.bullet")
@@ -392,6 +434,26 @@ struct LyricsSidePanelView: View {
         }
         .buttonStyle(.plain)
         .notchTooltip(showsQueue ? String(localized: "Show Lyrics") : String(localized: "Show Up Next"))
+    }
+
+    /// The playlist (a mix YouTube made for the user: "Your Mix") or
+    /// Related, like the Playing Next / History control at the top of
+    /// Apple Music's queue. Only while a playlist plays. Drawn in SwiftUI in
+    /// the segmented control's shape: AppKit's dims its labels and drops
+    /// the first click in the notch's panel, which never becomes the key
+    /// window.
+    private func youTubeSectionPicker(isMix: Bool) -> some View {
+        NotchSegmentedControl(
+            selection: Binding(
+                get: { youTubeRelated.section },
+                set: { youTubeRelated.section = $0 }
+            ),
+            segments: [
+                (YouTubeRelatedManager.Section.playlist,
+                 isMix ? String(localized: "Your Mix") : String(localized: "Playlist")),
+                (YouTubeRelatedManager.Section.related, String(localized: "Related")),
+            ]
+        )
     }
 
     private var youTubeRelatedKey: String {
@@ -470,6 +532,10 @@ struct AlbumArtView: View {
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var vm: DynamicIslandViewModel
     @Default(.showLiveCanvasInDynamicIsland) private var showLiveCanvasInDynamicIsland
+    @ObservedObject private var streaming = StreamingTitleManager.shared
+    @ObservedObject private var youTubeRelated = YouTubeRelatedManager.shared
+    @ObservedObject private var siteIcons = SiteIconStore.shared
+    @ObservedObject private var musicQueue = YouTubeMusicQueueManager.shared
     let albumArtNamespace: Namespace.ID
 
     private var usesLiveCanvasArtwork: Bool {
@@ -574,14 +640,62 @@ struct AlbumArtView: View {
     @ViewBuilder
     private var appIconOverlay: some View {
         if vm.notchState == .open && !musicManager.usingAppIconForArtwork {
-            AppIcon(for: musicManager.bundleIdentifier ?? "com.apple.Music")
+            let bundle = musicManager.bundleIdentifier ?? "com.apple.Music"
+            Group {
+                if StreamingTitle.canPlayStreaming(bundle) {
+                    browserIcon(bundle)
+                } else {
+                    AppIcon(for: bundle)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 36, height: 36)
+                        .offset(x: 10, y: 10)
+                }
+            }
+            .transition(.scale.combined(with: .opacity).animation(.bouncy.delay(0.3)))
+            .zIndex(2)
+        }
+    }
+
+    /// A browser, a little larger, with the logo of the site playing in it
+    /// at its corner, the way macOS badges a document with its app. A web
+    /// app shows the browser it was made with.
+    private func browserIcon(_ bundle: String) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            AppIcon(for: StreamingTitle.browser(ofWebApp: bundle) ?? bundle)
                 .resizable()
                 .scaledToFill()
-                .frame(width: 36, height: 36)
-                .offset(x: 10, y: 10)
-                .transition(.scale.combined(with: .opacity).animation(.bouncy.delay(0.3)))
-                .zIndex(2)
+                .frame(width: 44, height: 44)
+            if let site = playingSite, let logo = siteIcons.icon(for: site) {
+                Image(nsImage: logo)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+                    .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                    .offset(x: 3, y: 3)
+                    .transition(.scale.combined(with: .opacity))
+            }
         }
+        // Lower than it is wide would take the site's logo past the
+        // notch's bottom edge.
+        .offset(x: 12, y: 6)
+        .animation(.smooth(duration: 0.25), value: playingSite)
+        .task(id: playingSite) {
+            if let site = playingSite { await siteIcons.load(site) }
+        }
+    }
+
+    /// The site the browser plays from, when it is one whose logo is known:
+    /// a film or an episode looked up, a YouTube video, or YouTube Music
+    /// (known once its queue is read).
+    private var playingSite: URL? {
+        if let info = streaming.info, info.title == musicManager.songTitle {
+            return SiteIcon.site(for: info.service)
+        }
+        if youTubeRelated.isActive { return SiteIcon.youTube }
+        return musicQueue.queue != nil ? SiteIcon.youTubeMusic : nil
     }
 }
 
@@ -693,6 +807,14 @@ struct MusicControlsView: View {
     }
 
     private func songInfo(width: CGFloat) -> some View {
+        trackNames(width: width)
+            // Fades and softens between two tracks; the next one's names
+            // come in sharp with the artwork.
+            .opacity(musicManager.isChangingTrack ? 0.35 : 1)
+            .blur(radius: musicManager.isChangingTrack ? 2.5 : 0)
+    }
+
+    private func trackNames(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             MusicTitleMarqueeView(
                 text: musicManager.songTitle,
@@ -1209,7 +1331,8 @@ struct NotchHomeView: View {
         /// SF Symbol for the page's indicator beside the Home pages.
         var icon: NotchPageIcon {
             switch self {
-            case .music: return .symbol("music.note")
+            // Music, videos and films alike.
+            case .music: return .symbol("play.rectangle.on.rectangle")
             case .calendar: return .symbol("calendar")
             case .weather: return .symbol("cloud.fill")
             case .github: return .asset("Github")
@@ -1517,13 +1640,17 @@ struct NotchHomeView: View {
             // the sizing maths expected: at a fixed width it ran past the
             // page, under the page icons, on a 13" MacBook Air. Its priority
             // lets it take that width first while the player keeps its minimum.
+            // As tall as the page, down to the notch's bottom edge, rather
+            // than the player's height, which left an empty strip below it.
             LyricsSidePanelView()
                 .frame(
                     minWidth: SideLyricsLayout.minimumLyricsPanelWidth,
                     maxWidth: max(SideLyricsLayout.minimumLyricsPanelWidth, lyricsPanelWidth),
+                    maxHeight: .infinity,
                     alignment: .topLeading
                 )
                 .layoutPriority(1)
+                .padding(.bottom, -Self.sideLyricsBottomReach)
                 .padding(.leading, max(0, -lyricsPanelOffset))
                 .offset(x: lyricsPanelOffset)
 
@@ -1533,6 +1660,12 @@ struct NotchHomeView: View {
             }
         }
     }
+
+    /// How far the side panel reaches into Home's bottom margin, so it ends
+    /// the notch's own inset (12 pt) above its flat bottom edge, not 20 pt:
+    /// the gap read as an empty strip. Only the panel: the player staying
+    /// put keeps the app icon at its artwork's corner inside the notch.
+    static let sideLyricsBottomReach: CGFloat = 8
 
     private var mirrorIsVisible: Bool {
         Defaults[.showMirror] && webcamManager.cameraAvailable && vm.notchState == .open

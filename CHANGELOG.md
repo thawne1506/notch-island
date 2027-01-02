@@ -5,6 +5,22 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+## 3.1.14 (02-01-2027)
+
+### Added
+- While a YouTube playlist or Mix plays in a browser, the panel beside the player shows it whole, as YouTube's own panel does: the video playing is highlighted with a moving waveform and scrolled into view as the notch opens and as the playlist moves on, and the ones already played stay. A switch at its top (Your Mix, or Playlist, and Related) shows the videos YouTube suggests instead. A Mix is made for your account, so it is read from the page itself: through JavaScript from Apple Events where the browser allows it, otherwise (Dia) through Accessibility; if neither works, a note says yours may list other videos. Without a playlist the panel shows Related alone.
+- YouTube Music in a browser gets Up Next, as Apple Music has: the button beside Lyrics shows the queue the page plays from, the track playing highlighted and scrolled into view. Click a track to play it in the page, without reloading it (in Dia through Accessibility). Where the page doesn't give the tracks' artwork (Dia), it is looked up on YouTube Music as the rows come into view. The browser's icon carries YouTube Music's logo meanwhile.
+
+### Fixed
+- Skipping to the next or previous video on YouTube no longer flashes the calendar or an empty player while the page loads the next one: the artwork shrinks and dims and the names fade until the next video is there, then it springs in. Skipping in Apple Music and Spotify does the same, briefly.
+- Picking a video from the YouTube list no longer sometimes sends the panel back to lyrics.
+- The lyrics, Up Next and Details panel reaches down to the bottom of the open notch instead of stopping at the player's height.
+- A Messenger chat stuck on Facebook's loading spinner reloads after a few seconds instead of twelve.
+
+### Changed
+- The player's page beside Home is now called Media, with a play icon, since it shows videos and films as well as music.
+- When something plays in a browser, the browser's icon beside the artwork is a little larger and carries the logo of the site playing (YouTube, Netflix, Disney+) at its corner. A web app shows the browser it was made with.
+
 ## 3.1.13 (02-01-2027)
 
 ### Added

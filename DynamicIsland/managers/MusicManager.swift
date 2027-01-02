@@ -614,6 +614,68 @@ class MusicManager: ObservableObject {
         "me", "unknown"
     ]
 
+    /// Between two tracks: skipped from the notch, or a browser tab loading
+    /// the next video (which reports nothing playing for a second or two).
+    /// The track that was playing stays on screen, drawn receding, until
+    /// the next one is named; the player doesn't blank or leave meanwhile.
+    @Published private(set) var isChangingTrack = false
+    private var trackChangeTimeout: Task<Void, Never>?
+    /// The "nothing playing" report held back meanwhile; applied if no
+    /// track follows, as when the music really stopped.
+    private var heldGapState: PlaybackState?
+    private var trackChangeFromTitle = ""
+    private var applyingHeldGap = false
+    /// Long enough for a YouTube page to load the next video.
+    private static let trackChangeGapGrace: Duration = .seconds(4)
+    /// A skip the player answers without a gap (Apple Music, Spotify) or
+    /// one that restarts the same track ends sooner.
+    private static let trackChangeSkipGrace: Duration = .seconds(2)
+
+    /// A report with no track in it: an empty or placeholder title and artist.
+    static func isTrackGap(title: String, artist: String) -> Bool {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmedArtist = artist.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return (trimmedTitle.isEmpty || placeholderTitles.contains(trimmedTitle))
+            && (trimmedArtist.isEmpty || placeholderArtists.contains(trimmedArtist))
+    }
+
+    @MainActor
+    private func beginTrackChange(grace: Duration) {
+        guard hasActiveSession else { return }
+        if !isChangingTrack {
+            trackChangeFromTitle = songTitle
+            withAnimation(.smooth(duration: 0.3)) { isChangingTrack = true }
+        }
+        trackChangeTimeout?.cancel()
+        trackChangeTimeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: grace)
+            guard let self, !Task.isCancelled else { return }
+            let held = self.heldGapState
+            self.endTrackChange()
+            if let held {
+                self.applyingHeldGap = true
+                self.updateFromPlaybackState(held)
+                self.applyingHeldGap = false
+            }
+        }
+    }
+
+    /// A track picked outside the player's own controls (a queue row in
+    /// the notch): the player recedes until the new track reports in.
+    @MainActor
+    func beginTrackChangeFromElsewhere() {
+        beginTrackChange(grace: Self.trackChangeGapGrace)
+    }
+
+    @MainActor
+    private func endTrackChange() {
+        trackChangeTimeout?.cancel()
+        trackChangeTimeout = nil
+        heldGapState = nil
+        guard isChangingTrack else { return }
+        withAnimation(.spring(duration: 0.5, bounce: 0.15)) { isChangingTrack = false }
+    }
+
     var hasActiveSession: Bool {
         if isPlaying { return true }
         let trimmedTitle = songTitle.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -966,6 +1028,15 @@ class MusicManager: ObservableObject {
     @MainActor
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     func updateFromPlaybackState(_ state: PlaybackState) {
+        // Between two tracks: hold on to the one shown (see `isChangingTrack`).
+        if !applyingHeldGap, Self.isTrackGap(title: state.title, artist: state.artist), hasActiveSession {
+            heldGapState = state
+            beginTrackChange(grace: Self.trackChangeGapGrace)
+            return
+        }
+        if isChangingTrack, state.title != trackChangeFromTitle {
+            endTrackChange()
+        }
         let advertisement = Self.isLikelyAdvertisement(state)
         let advertisementChanged = advertisement != isAdvertisement
         let advertisementStarted = advertisement && !isAdvertisement
@@ -1859,6 +1930,7 @@ class MusicManager: ObservableObject {
         Task {
             await MainActor.run {
                 beginManualTrackArtworkHandoff()
+                beginTrackChange(grace: Self.trackChangeSkipGrace)
             }
             await controller.nextTrack()
         }
@@ -1877,6 +1949,7 @@ class MusicManager: ObservableObject {
         Task {
             await MainActor.run {
                 beginManualTrackArtworkHandoff()
+                beginTrackChange(grace: Self.trackChangeSkipGrace)
             }
             await controller.previousTrack()
         }

@@ -75,9 +75,19 @@ enum StreamingTitle {
     /// Web apps made from a site: Safari's "Add to Dock", and the apps
     /// Chrome, Edge and Brave install. None takes scripts.
     static func isWebApp(_ bundleIdentifier: String?) -> Bool {
-        guard let bundleIdentifier else { return false }
-        return ["com.apple.Safari.WebApp.", "com.google.Chrome.app.", "com.microsoft.edgemac.app.", "com.brave.Browser.app."]
-            .contains { bundleIdentifier.hasPrefix($0) }
+        browser(ofWebApp: bundleIdentifier) != nil
+    }
+
+    private static let webAppPrefixes = [
+        "com.apple.Safari.WebApp.", "com.google.Chrome.app.", "com.microsoft.edgemac.app.", "com.brave.Browser.app.",
+    ]
+
+    /// The browser a web app was made with ("com.apple.Safari" for a
+    /// Safari web app); nil for anything else.
+    static func browser(ofWebApp bundleIdentifier: String?) -> String? {
+        guard let bundleIdentifier,
+              let prefix = webAppPrefixes.first(where: { bundleIdentifier.hasPrefix($0) }) else { return nil }
+        return String(prefix.dropLast(prefix.hasSuffix(".WebApp.") ? ".WebApp.".count : ".app.".count))
     }
 
     /// Whether Netflix or Disney+ can play in this app: a browser or a web app.

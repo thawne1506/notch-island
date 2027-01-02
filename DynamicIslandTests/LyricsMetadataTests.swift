@@ -405,6 +405,114 @@ final class YouTubeRelatedTests: XCTestCase {
         XCTAssertEqual(second.thumbnailURL?.absoluteString, "https://i.ytimg.com/c.jpg")
     }
 
+    func testPlaylistIDFromWatchLinks() {
+        XCTAssertEqual(YouTubeRelated.playlistID(fromURL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&index=2"), "RDdQw4w9WgXcQ")
+        XCTAssertNil(YouTubeRelated.playlistID(fromURL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        XCTAssertNil(YouTubeRelated.playlistID(fromURL: "https://www.youtube.com/playlist?list=PL123456"))
+        XCTAssertNil(YouTubeRelated.playlistID(fromURL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL%22x"))
+        XCTAssertEqual(YouTubeRelated.watchURL(for: "dQw4w9WgXcQ", playlistID: "PLab_-9").absoluteString,
+                       "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLab_-9")
+        XCTAssertEqual(YouTubeRelated.watchURL(for: "dQw4w9WgXcQ", playlistID: "bad\"id").absoluteString,
+                       "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    }
+
+    func testPlaylistKeepsEveryEntryAndMarksThePlayingOne() throws {
+        let json = """
+        {"contents":{"twoColumnWatchNextResults":{"playlist":{"playlist":{
+          "title":"Mix - Test Subject 1","playlistId":"RDaaaaaaaaaaa","currentIndex":1,"contents":[
+            {"playlistPanelVideoRenderer":{"videoId":"aaaaaaaaaaa","title":{"simpleText":"First"},"selected":false,
+              "navigationEndpoint":{"watchEndpoint":{"index":0}}}},
+            {"playlistPanelVideoRenderer":{"videoId":"bbbbbbbbbbb","title":{"simpleText":"Playing"},"selected":true,
+              "navigationEndpoint":{"watchEndpoint":{"index":1}}}},
+            {"playlistPanelVideoRenderer":{"videoId":"ccccccccccc","title":{"simpleText":"Next"},
+              "shortBylineText":{"runs":[{"text":"Test Subject 2"}]},"lengthText":{"simpleText":"3:24"},
+              "thumbnail":{"thumbnails":[{"url":"https://i.ytimg.com/s.jpg","width":168},{"url":"https://i.ytimg.com/l.jpg","width":336}]},
+              "selected":false}}
+          ]}}}}}
+        """
+        let playlist = try XCTUnwrap(YouTubeRelated.playlist(from: Data(json.utf8)))
+        XCTAssertEqual(playlist.id, "RDaaaaaaaaaaa")
+        XCTAssertTrue(playlist.isMix)
+        XCTAssertEqual(playlist.title, "Mix - Test Subject 1")
+        XCTAssertEqual(playlist.videos.map(\.id), ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"])
+        XCTAssertEqual(playlist.positions, [1, 2, 3])
+        XCTAssertEqual(playlist.currentIndex, 1)
+        XCTAssertEqual(playlist.videos[2].channel, "Test Subject 2")
+        XCTAssertEqual(playlist.videos[2].duration, "3:24")
+        XCTAssertEqual(playlist.videos[2].thumbnailURL?.absoluteString, "https://i.ytimg.com/l.jpg")
+        XCTAssertNil(YouTubeRelated.playlist(from: Data(#"{"contents":{"twoColumnWatchNextResults":{}}}"#.utf8)))
+    }
+
+    func testPagePlaylistReadsTheUsersOwnMix() throws {
+        let json = #"""
+        {"title":" Mix - Test Subject 1 ","items":[
+          {"id":"aaaaaaaaaaa","i":1,"s":false,"t":"Played","c":"Test Subject 1","d":"5:11"},
+          {"id":"ccccccccccc","i":2,"s":true,"t":"\n  Playing ","c":" Test Subject 2 ","d":"\n 4:39 "},
+          {"id":"bad","i":3,"s":false,"t":"Not a video","c":"","d":""},
+          {"id":"ddddddddddd","i":4,"s":false,"t":"Later","c":"Test Subject 3","d":""}
+        ]}
+        """#
+        let page = try XCTUnwrap(YouTubeRelated.pagePlaylist(fromJSON: json, playlistID: "RDaaaaaaaaaaa"))
+        XCTAssertEqual(page.title, "Mix - Test Subject 1")
+        XCTAssertEqual(page.videos.map(\.id), ["aaaaaaaaaaa", "ccccccccccc", "ddddddddddd"])
+        XCTAssertEqual(page.positions, [1, 2, 4])
+        XCTAssertEqual(page.currentIndex, 1)
+        XCTAssertEqual(page.videos[1].title, "Playing")
+        XCTAssertEqual(page.videos[1].channel, "Test Subject 2")
+        XCTAssertEqual(page.videos[1].duration, "4:39")
+        XCTAssertNil(page.videos[2].duration)
+        XCTAssertEqual(page.videos[1].thumbnailURL?.absoluteString, "https://i.ytimg.com/vi/ccccccccccc/mqdefault.jpg")
+        XCTAssertNil(YouTubeRelated.pagePlaylist(fromJSON: "", playlistID: "RDaaaaaaaaaaa"))
+    }
+
+    func testPageLinksGiveTheWholeMix() throws {
+        let list = "RDaaaaaaaaaaa"
+        func link(_ id: String, _ index: Int, _ texts: [String]) -> YouTubeRelated.PageLink {
+            .init(url: "https://www.youtube.com/watch?v=\(id)&list=\(list)&index=\(index)&pp=8AUB", texts: texts)
+        }
+        let links = [
+            link("aaaaaaaaaaa", 1, []),
+            link("aaaaaaaaaaa", 1, ["Playing", "Test Subject 1"]),
+            link("bbbbbbbbbbb", 3, ["Third", " Test Subject 3 "]),
+            link("ccccccccccc", 2, []),
+            link("ccccccccccc", 2, ["Second", "Test Subject 2"]),
+            // Another playlist, and the first video again later in the mix.
+            .init(url: "https://www.youtube.com/watch?v=ddddddddddd&list=PLother&index=4", texts: ["Other"]),
+            link("aaaaaaaaaaa", 5, ["Playing again", "Test Subject 1"]),
+        ]
+        let known = [YouTubeRelatedVideo(id: "ccccccccccc", title: "", channel: "", views: nil,
+                                         published: nil, duration: "4:39", thumbnailURL: nil)]
+        let playlist = try XCTUnwrap(YouTubeRelated.playlist(
+            fromPageLinks: links, videoID: "aaaaaaaaaaa", playlistID: list,
+            playingPosition: nil, title: "Mix", known: known))
+        XCTAssertEqual(playlist.videos.map(\.title), ["Playing", "Second", "Third", "Playing again"])
+        XCTAssertEqual(playlist.positions, [1, 2, 3, 5])
+        XCTAssertEqual(playlist.currentIndex, 0)
+        XCTAssertEqual(playlist.videos[1].channel, "Test Subject 2")
+        XCTAssertEqual(playlist.videos[1].duration, "4:39")
+        XCTAssertEqual(playlist.videos[2].channel, "Test Subject 3")
+        XCTAssertNil(playlist.videos[2].duration)
+
+        // The tab's own &index= tells the repeat apart.
+        let later = try XCTUnwrap(YouTubeRelated.playlist(
+            fromPageLinks: links, videoID: "aaaaaaaaaaa", playlistID: list,
+            playingPosition: 5, title: "Mix", known: []))
+        XCTAssertEqual(later.currentIndex, 3)
+
+        // No row of the playing video: the page shows another list.
+        XCTAssertNil(YouTubeRelated.playlist(fromPageLinks: links, videoID: "eeeeeeeeeee", playlistID: list,
+                                             playingPosition: nil, title: "", known: []))
+    }
+
+    func testSwitchKeepsThePlaylistAndItsEntry() throws {
+        let script = try XCTUnwrap(YouTubeRelated.switchTabScript(
+            bundleIdentifier: "com.apple.Safari", currentVideoID: "aaaaaaaaaaa", newVideoID: "bbbbbbbbbbb",
+            playlistID: "RDaaaaaaaaaaa", position: 7))
+        XCTAssertTrue(script.contains("watch?v=bbbbbbbbbbb&list=RDaaaaaaaaaaa&index=7"))
+        XCTAssertEqual(YouTubeRelated.Tab(url: "https://www.youtube.com/watch?v=bbbbbbbbbbb&list=RDx&index=7", title: "").playlistPosition, 7)
+    }
+
+
     func testUnexpectedReplyGivesNoVideos() {
         XCTAssertTrue(YouTubeRelated.relatedVideos(from: Data("{}".utf8)).isEmpty)
         XCTAssertTrue(YouTubeRelated.relatedVideos(from: Data("not json".utf8)).isEmpty)
@@ -773,6 +881,38 @@ final class ScrubberHoverAndScrollingLineTests: XCTestCase {
     }
 }
 
+final class SiteIconTests: XCTestCase {
+    func testLargestIconComesFirst() {
+        let page = URL(string: "https://www.example.com/")!
+        let html = """
+        <link rel="shortcut icon" href="/favicon.ico">
+        <link rel="icon" href="https://www.example.com/img/favicon_32x32.png" sizes="32x32">
+        <link rel='icon' sizes='144x144' href='/img/favicon_144x144.png'>
+        <link rel="mask-icon" href="/mask.svg">
+        <link rel="stylesheet" href="/style.css">
+        """
+        XCTAssertEqual(SiteIcon.iconURLs(inHTML: html, page: page).map(\.absoluteString), [
+            "https://www.example.com/img/favicon_144x144.png",
+            "https://www.example.com/img/favicon_32x32.png",
+            "https://www.example.com/favicon.ico",
+        ])
+    }
+
+    func testAppleTouchIconWithoutSizeCountsAsLarge() {
+        let page = URL(string: "https://www.example.com/")!
+        let html = #"<link rel="icon" href="/a.png" sizes="64x64"><link rel="apple-touch-icon" href="/touch.png">"#
+        XCTAssertEqual(SiteIcon.iconURLs(inHTML: html, page: page).first?.absoluteString,
+                       "https://www.example.com/touch.png")
+    }
+
+    func testWebAppsShowTheirBrowser() {
+        XCTAssertEqual(StreamingTitle.browser(ofWebApp: "com.apple.Safari.WebApp.00000000-0000-0000-0000-000000000000"), "com.apple.Safari")
+        XCTAssertEqual(StreamingTitle.browser(ofWebApp: "com.google.Chrome.app.abcdef"), "com.google.Chrome")
+        XCTAssertNil(StreamingTitle.browser(ofWebApp: "com.apple.Safari"))
+        XCTAssertTrue(StreamingTitle.isWebApp("com.brave.Browser.app.abcdef"))
+    }
+}
+
 final class PinnedVideoTitleTests: XCTestCase {
     private let safari = "com.apple.Safari"
     private let webApp = "com.apple.Safari.WebApp.00000000-0000-0000-0000-000000000000"
@@ -804,5 +944,91 @@ final class PinnedVideoTitleTests: XCTestCase {
             bundleIdentifier: safari, availability: .timed))
         XCTAssertNil(PinnedLyricsView.videoTitleLine(streaming: nil, songTitle: "Test Song",
             bundleIdentifier: "com.apple.Music", availability: .unavailable))
+    }
+}
+
+final class TrackGapTests: XCTestCase {
+    func testNothingPlayingReportsAreGaps() {
+        XCTAssertTrue(MusicManager.isTrackGap(title: "", artist: ""))
+        XCTAssertTrue(MusicManager.isTrackGap(title: "  ", artist: "Unknown"))
+        XCTAssertTrue(MusicManager.isTrackGap(title: "Not Playing", artist: ""))
+        XCTAssertFalse(MusicManager.isTrackGap(title: "Vết Mưa", artist: ""))
+        XCTAssertFalse(MusicManager.isTrackGap(title: "", artist: "Test Subject 1"))
+    }
+}
+
+final class YouTubeMusicQueueTests: XCTestCase {
+    func testPlayerPageAndList() {
+        let page = "https://music.youtube.com/watch?v=7A2IpdzV9GU&list=RDAMVM7A2IpdzV9GU"
+        XCTAssertTrue(YouTubeMusicQueue.isPlayerPage(page))
+        XCTAssertFalse(YouTubeMusicQueue.isPlayerPage("https://www.youtube.com/watch?v=7A2IpdzV9GU"))
+        XCTAssertFalse(YouTubeMusicQueue.isPlayerPage("https://music.youtube.com/library"))
+        XCTAssertEqual(YouTubeMusicQueue.listID(fromURL: page), "RDAMVM7A2IpdzV9GU")
+        XCTAssertEqual(YouTubeMusicQueue.playerURL(videoID: "abcdefghijk", listID: "RDAMVM7A2IpdzV9GU")?.absoluteString,
+                       "https://music.youtube.com/watch?v=abcdefghijk&list=RDAMVM7A2IpdzV9GU")
+        XCTAssertNil(YouTubeMusicQueue.playerURL(videoID: "bad\"id", listID: nil))
+    }
+
+    func testQueueFromPageJSON() throws {
+        let json = """
+        {"title":"Test Radio","items":[
+          {"t":"Song One","a":"Test Subject 1","d":"3:18","id":"aaaaaaaaaaa","s":false,"img":"https://lh3.googleusercontent.com/x"},
+          {"t":" Song Two ","a":"Test Subject 2","d":"4:01","id":"bbbbbbbbbbb","s":true,"img":""},
+          {"t":"","a":"","d":"","id":"","s":false,"img":""}
+        ]}
+        """
+        let queue = try XCTUnwrap(YouTubeMusicQueue.queue(fromJSON: json))
+        XCTAssertEqual(queue.source, "Test Radio")
+        XCTAssertEqual(queue.tracks.count, 2)
+        XCTAssertEqual(queue.currentIndex, 1)
+        XCTAssertEqual(queue.tracks[1].title, "Song Two")
+        XCTAssertEqual(queue.tracks[0].videoID, "aaaaaaaaaaa")
+        XCTAssertNil(queue.tracks[1].thumbnailURL)
+    }
+
+    func testPlayingRowIsTheOneWithTheOtherVerb() throws {
+        let rows = [
+            YouTubeMusicQueue.AXRow(title: "Song One", artist: "A", duration: "3:00", playLabel: "Phát Song One"),
+            YouTubeMusicQueue.AXRow(title: "Song Two", artist: "B", duration: "3:10", playLabel: "Tạm dừng Song Two"),
+            YouTubeMusicQueue.AXRow(title: "Song Three", artist: "C", duration: "2:50", playLabel: "Phát Song Three")
+        ]
+        let queue = try XCTUnwrap(YouTubeMusicQueue.queue(fromRows: rows, source: "Mix", playingTitle: "Song One"))
+        XCTAssertEqual(queue.currentIndex, 1)
+        XCTAssertEqual(queue.source, "Mix")
+    }
+
+    func testPlayingRowFallsBackToTheTitle() throws {
+        let rows = [
+            YouTubeMusicQueue.AXRow(title: "Song One", artist: "A", duration: nil, playLabel: ""),
+            YouTubeMusicQueue.AXRow(title: "Sóng Two", artist: "B", duration: nil, playLabel: "")
+        ]
+        let queue = try XCTUnwrap(YouTubeMusicQueue.queue(fromRows: rows, source: "", playingTitle: "song two"))
+        XCTAssertEqual(queue.currentIndex, 1)
+    }
+
+    func testSearchPicksTheSameTitleAndLength() {
+        func item(_ id: String, _ title: String, _ details: String) -> String {
+            """
+            {"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"\(id)"},
+              "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://lh3.example/\(id)=w60"},{"url":"https://lh3.example/\(id)=w120"}]}}},
+              "flexColumns":[
+              {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"\(title)"}]}}},
+              {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Test Subject 1"},{"text":" • "},{"text":"\(details)"}]}}}
+            ]}}
+            """
+        }
+        let data = Data("""
+        {"contents":{"list":[\(item("rrrrrrrrrrr", "Song One (Remix)", "4:40")),
+                             \(item("lllllllllll", "Song One", "5:02")),
+                             \(item("ooooooooooo", "Song One", "3:18"))]}}
+        """.utf8)
+        let track = YouTubeMusicTrack(title: "Song One", artist: "Test Subject 1", duration: "3:18", videoID: nil, thumbnailURL: nil)
+        let match = YouTubeMusicQueue.match(inSearch: data, for: track)
+        XCTAssertEqual(match?.videoID, "ooooooooooo")
+        XCTAssertEqual(match?.thumbnailURL?.absoluteString, "https://lh3.example/ooooooooooo=w120")
+        let other = YouTubeMusicTrack(title: "Song One", artist: "", duration: "9:99", videoID: nil, thumbnailURL: nil)
+        XCTAssertEqual(YouTubeMusicQueue.match(inSearch: data, for: other)?.videoID, "lllllllllll")
+        let missing = YouTubeMusicTrack(title: "Nothing", artist: "", duration: nil, videoID: nil, thumbnailURL: nil)
+        XCTAssertNil(YouTubeMusicQueue.match(inSearch: data, for: missing))
     }
 }

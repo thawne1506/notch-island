@@ -31,6 +31,22 @@ struct YouTubeRelatedVideo: Identifiable, Equatable, Sendable {
     var watchURL: URL { YouTubeRelated.watchURL(for: id) }
 }
 
+/// The playlist or mix a YouTube video plays from, whole: the videos
+/// already played stay, as on YouTube's own panel.
+struct YouTubePlaylist: Equatable, Sendable {
+    let id: String
+    let title: String
+    let videos: [YouTubeRelatedVideo]
+    /// Each video's place in the playlist, as YouTube counts it in
+    /// `&index=` (from 1), so a click plays that very entry.
+    let positions: [Int]
+    /// Where the playing video is in `videos`; nil when it isn't listed.
+    let currentIndex: Int?
+
+    /// A mix ("RD…") is made by YouTube for each account.
+    var isMix: Bool { id.hasPrefix("RD") }
+}
+
 /// The playing video's counts, short as YouTube writes them ("1.8B").
 /// Any of them may be missing (likes or comments turned off).
 struct YouTubeVideoStats: Equatable, Sendable {
@@ -76,6 +92,32 @@ enum YouTubeRelated {
         URL(string: "https://www.youtube.com/watch?v=\(videoID)")!
     }
 
+    /// The watch page of `videoID` inside the playlist `playlistID`, so
+    /// YouTube keeps playing the playlist after it. Without a valid
+    /// playlist ID, the video alone.
+    static func watchURL(for videoID: String, playlistID: String?, position: Int? = nil) -> URL {
+        guard let playlistID, isPlaylistID(playlistID) else { return watchURL(for: videoID) }
+        let index = position.map { $0 > 0 ? "&index=\($0)" : "" } ?? ""
+        return URL(string: "https://www.youtube.com/watch?v=\(videoID)&list=\(playlistID)\(index)")!
+    }
+
+    /// The playlist or mix a watch page plays from (`list=`), nil without one.
+    static func playlistID(fromURL string: String) -> String? {
+        guard videoID(fromURL: string) != nil,
+              let value = URLComponents(string: string)?.queryItems?.first(where: { $0.name == "list" })?.value,
+              isPlaylistID(value) else { return nil }
+        return value
+    }
+
+    /// Playlist IDs ("PL…", mixes "RD…", "UU…", "WL") use the same
+    /// characters as video IDs, in various lengths. Checked before one goes
+    /// into a URL or a script.
+    static func isPlaylistID(_ value: String) -> Bool {
+        (2...64).contains(value.count) && value.unicodeScalars.allSatisfy { scalar in
+            CharacterSet.alphanumerics.contains(scalar) && scalar.isASCII || scalar == "-" || scalar == "_"
+        }
+    }
+
     // MARK: YouTube's reply
 
     /// The suggested videos in a `youtubei/v1/next` reply, in YouTube's order,
@@ -102,6 +144,172 @@ enum YouTubeRelated {
         }
         collect(results)
         return videos
+    }
+
+    /// The playlist the video plays from, in the same reply, nil without
+    /// one. The anonymous reply's mix is YouTube's own; the signed-in
+    /// user's differs (see `pagePlaylistJavaScript`).
+    static func playlist(from data: Data) -> YouTubePlaylist? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let playlist = dig(root, "contents", "twoColumnWatchNextResults", "playlist", "playlist") as? [String: Any],
+              let items = playlist["contents"] as? [[String: Any]] else { return nil }
+        var videos: [YouTubeRelatedVideo] = []
+        var positions: [Int] = []
+        var current: Int?
+        let renderers = items.compactMap { $0["playlistPanelVideoRenderer"] as? [String: Any] }
+        for (offset, renderer) in renderers.enumerated() {
+            guard let video = playlistVideo(renderer) else { continue }
+            if renderer["selected"] as? Bool == true, current == nil { current = videos.count }
+            let index = dig(renderer, "navigationEndpoint", "watchEndpoint", "index") as? Int
+            videos.append(video)
+            positions.append(index.map { $0 + 1 } ?? offset + 1)
+        }
+        if current == nil, let index = playlist["currentIndex"] as? Int {
+            current = positions.firstIndex(of: index + 1)
+        }
+        return YouTubePlaylist(
+            id: playlist["playlistId"] as? String ?? "",
+            title: playlist["title"] as? String ?? text(playlist["title"]) ?? text(playlist["titleText"]) ?? "",
+            videos: videos,
+            positions: positions,
+            currentIndex: current
+        )
+    }
+
+    // MARK: The page's own playlist
+
+    /// Reads the playlist panel of the watch page, every entry, as
+    /// `{title, items: [{id, i, s, t, c, d}]}` (`i` its `&index=`, `s` true
+    /// for the one playing), or "" without a panel. A mix ("RD…") is made
+    /// for the signed-in account, so only the page knows the one the user
+    /// hears; an anonymous request gets another. The page may hold the
+    /// panel twice (beside and below the player): the fuller one is read.
+    static let pagePlaylistJavaScript = """
+    (() => {
+      let best = null;
+      for (const panel of document.querySelectorAll('ytd-playlist-panel-renderer')) {
+        const items = panel.querySelectorAll('ytd-playlist-panel-video-renderer');
+        if (items.length && (!best || items.length > best.items.length)) best = { panel, items };
+      }
+      if (!best) return '';
+      const text = (root, selector) => ((root.querySelector(selector) || {}).textContent || '').trim();
+      const out = [];
+      for (const item of best.items) {
+        const link = item.querySelector('a#wc-endpoint') || item.querySelector('a[href*="watch"]');
+        const href = (link && link.getAttribute('href')) || '';
+        const match = href.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+        if (!match) continue;
+        const index = href.match(/[?&]index=([0-9]+)/);
+        out.push({ id: match[1], i: index ? Number(index[1]) : 0, s: item.hasAttribute('selected'),
+                   t: text(item, '#video-title'), c: text(item, '#byline'),
+                   d: text(item, '.ytBadgeShapeText, .ytdThumbnailOverlayTimeStatusRendererText, ytd-thumbnail-overlay-time-status-renderer #text, .yt-badge-shape__text, .badge-shape-wiz__text') });
+      }
+      return JSON.stringify({ title: text(best.panel, 'h3'), items: out });
+    })()
+    """
+
+    /// What `pagePlaylistJavaScript` returned, nil when the page had no
+    /// playlist panel.
+    static func pagePlaylist(fromJSON json: String, playlistID: String) -> YouTubePlaylist? {
+        guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              let items = object["items"] as? [[String: Any]], !items.isEmpty else { return nil }
+        var videos: [YouTubeRelatedVideo] = []
+        var positions: [Int] = []
+        var current: Int?
+        for (offset, item) in items.enumerated() {
+            guard let id = item["id"] as? String, isVideoID(id),
+                  let title = (item["t"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !title.isEmpty else { continue }
+            let duration = (item["d"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if item["s"] as? Bool == true, current == nil { current = videos.count }
+            let index = (item["i"] as? Int).flatMap { $0 > 0 ? $0 : nil }
+            videos.append(YouTubeRelatedVideo(
+                id: id,
+                title: title,
+                channel: (item["c"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+                views: nil,
+                published: nil,
+                duration: duration?.isEmpty == false ? duration : nil,
+                thumbnailURL: URL(string: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg")
+            ))
+            positions.append(index ?? offset + 1)
+        }
+        guard !videos.isEmpty else { return nil }
+        return YouTubePlaylist(
+            id: playlistID,
+            title: (object["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+            videos: videos,
+            positions: positions,
+            currentIndex: current
+        )
+    }
+
+    /// A link on the page as accessibility shows it: its address and the
+    /// texts inside it (a playlist row holds the title, then the channel).
+    struct PageLink: Equatable, Sendable {
+        let url: String
+        let texts: [String]
+    }
+
+    /// The playlist from its rows read through accessibility, where a
+    /// browser won't run JavaScript (Dia): each row links to
+    /// `watch?v=…&list=<playlistID>&index=N`. The playing entry is the one
+    /// at `playingPosition` (the tab's own `&index=`) when it shows
+    /// `videoID`, else the first showing it; nil when none does (the page
+    /// shows another list). Lengths come from `known` (the fetched lists),
+    /// since the page reads them out in words ("4 minutes, 39 seconds").
+    static func playlist(fromPageLinks links: [PageLink], videoID: String, playlistID: String,
+                         playingPosition: Int?, title: String, known: [YouTubeRelatedVideo]) -> YouTubePlaylist? {
+        var rows: [Int: (id: String, texts: [String])] = [:]
+        for link in links {
+            guard let items = URLComponents(string: link.url)?.queryItems,
+                  items.first(where: { $0.name == "list" })?.value == playlistID,
+                  let id = items.first(where: { $0.name == "v" })?.value, isVideoID(id),
+                  let index = items.first(where: { $0.name == "index" })?.value.flatMap(Int.init) else { continue }
+            let texts = link.texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            // The thumbnail and the row link to the same place; the row has the texts.
+            if let existing = rows[index], existing.texts.count >= texts.count { continue }
+            rows[index] = (id, texts)
+        }
+        let lengths = Dictionary(known.map { ($0.id, $0.duration) }, uniquingKeysWith: { first, _ in first })
+        var videos: [YouTubeRelatedVideo] = []
+        var positions: [Int] = []
+        for index in rows.keys.sorted() {
+            let row = rows[index]!
+            guard let rowTitle = row.texts.first else { continue }
+            videos.append(YouTubeRelatedVideo(
+                id: row.id,
+                title: rowTitle,
+                channel: row.texts.count > 1 ? row.texts[row.texts.count - 1] : "",
+                views: nil,
+                published: nil,
+                duration: lengths[row.id] ?? nil,
+                thumbnailURL: URL(string: "https://i.ytimg.com/vi/\(row.id)/mqdefault.jpg")
+            ))
+            positions.append(index)
+        }
+        let atPosition = playingPosition.flatMap { position in
+            positions.firstIndex(of: position).flatMap { videos[$0].id == videoID ? $0 : nil }
+        }
+        guard let current = atPosition ?? videos.firstIndex(where: { $0.id == videoID }) else { return nil }
+        return YouTubePlaylist(id: playlistID, title: title, videos: videos, positions: positions, currentIndex: current)
+    }
+
+    /// One video of a playlist's panel.
+    private static func playlistVideo(_ renderer: [String: Any]) -> YouTubeRelatedVideo? {
+        guard let id = renderer["videoId"] as? String, isVideoID(id),
+              let title = text(renderer["title"]) else { return nil }
+        let overlays = renderer["thumbnailOverlays"] as? [[String: Any]] ?? []
+        return YouTubeRelatedVideo(
+            id: id,
+            title: title,
+            channel: text(renderer["shortBylineText"]) ?? text(renderer["longBylineText"]) ?? "",
+            views: nil,
+            published: nil,
+            duration: text(renderer["lengthText"])
+                ?? overlays.lazy.compactMap { text(dig($0, "thumbnailOverlayTimeStatusRenderer", "text")) }.first,
+            thumbnailURL: bestThumbnail(dig(renderer, "thumbnail", "thumbnails") as? [[String: Any]] ?? [])
+        )
     }
 
     /// The watched video's own counts in the same reply. YouTube sends one
@@ -285,6 +493,11 @@ enum YouTubeRelated {
         let url: String
         let title: String
         var videoID: String? { YouTubeRelated.videoID(fromURL: url) }
+        var playlistID: String? { YouTubeRelated.playlistID(fromURL: url) }
+        /// The entry of the playlist playing (`&index=`, from 1).
+        var playlistPosition: Int? {
+            URLComponents(string: url)?.queryItems?.first(where: { $0.name == "index" })?.value.flatMap(Int.init)
+        }
     }
 
     /// A script listing the browser's YouTube tabs as `url<TAB>title` lines,
@@ -337,8 +550,10 @@ enum YouTubeRelated {
     /// A script pointing the tab that shows `currentVideoID` at `newVideoID`.
     /// Finds the tab again rather than keeping its position, which changes
     /// as windows and tabs move. Returns true when a tab was switched.
-    /// Both IDs must pass `isVideoID`, which keeps them safe to embed.
-    static func switchTabScript(bundleIdentifier: String, currentVideoID: String, newVideoID: String) -> String? {
+    /// Both IDs must pass `isVideoID`, which keeps them safe to embed; a
+    /// `playlistID` that doesn't pass `isPlaylistID` is left out.
+    static func switchTabScript(bundleIdentifier: String, currentVideoID: String, newVideoID: String,
+                                playlistID: String? = nil, position: Int? = nil) -> String? {
         guard isVideoID(currentVideoID), isVideoID(newVideoID) else { return nil }
         return """
         tell application id "\(bundleIdentifier)"
@@ -348,7 +563,7 @@ enum YouTubeRelated {
                     repeat with i from 1 to count of urls
                         set u to item i of urls
                         if u is not missing value and u contains "\(currentVideoID)" then
-                            set URL of tab i of w to "\(watchURL(for: newVideoID).absoluteString)"
+                            set URL of tab i of w to "\(watchURL(for: newVideoID, playlistID: playlistID, position: position).absoluteString)"
                             return true
                         end if
                     end repeat
