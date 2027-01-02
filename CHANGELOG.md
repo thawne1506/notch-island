@@ -5,6 +5,8 @@ also its release notes on [GitHub Releases](https://github.com/thawne1506/notch-
 
 ## Unreleased
 
+## 3.1.13 (02-01-2027)
+
 ### Added
 - The menu bar item is Notch Island's own, with About Notch Island and Check for Updates….
 - Hovering the player's buttons, the header's buttons and the page icons beside Home shows their names, and VoiceOver reads them.
